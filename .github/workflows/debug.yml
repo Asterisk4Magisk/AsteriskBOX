@@ -105,10 +105,18 @@ jobs:
       - name: Assemble debug APKs
         run: ./gradlew --no-daemon :app:assembleDebug
 
-      - name: Upload debug APKs
+      - name: Upload arm64-v8a debug APK
         uses: actions/upload-artifact@v7
         with:
-          name: AsteriskBOX-debug-${{ github.run_number }}
-          path: app/build/outputs/apk/debug/*.apk
+          name: AsteriskBOX-debug-arm64-v8a-${{ github.run_number }}
+          path: app/build/outputs/apk/debug/*-arm64-v8a-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload universal debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: AsteriskBOX-debug-universal-${{ github.run_number }}
+          path: app/build/outputs/apk/debug/*-universal-debug.apk
           if-no-files-found: error
           retention-days: 14
