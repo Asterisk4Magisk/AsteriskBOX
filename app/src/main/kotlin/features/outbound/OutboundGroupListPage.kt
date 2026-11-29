@@ -2311,7 +2311,16 @@ private fun OutboundGroupEditorSheet(
             item(key = "full-routing-import") {
                 SettingsSwitchRow(
                     title = stringResource(R.string.outbound_group_full_routing_import),
-                    summary = stringResource(R.string.outbound_group_full_routing_import_summary),
+                    summary = if (fullConfigImport) {
+                        val count = remember(group?.fullRoutingConfig) {
+                            nativePolicyGroupTags(group?.fullRoutingConfig.orEmpty()).size
+                        }
+                        if (group?.fullRoutingConfig.isNullOrBlank()) {
+                            stringResource(R.string.outbound_group_full_routing_waiting)
+                        } else {
+                            stringResource(R.string.outbound_group_full_routing_loaded, count)
+                        }
+                    } else stringResource(R.string.outbound_group_full_routing_import_summary),
                     horizontalPadding = 0.dp,
                     icon = Icons.Rounded.Security,
                     checked = fullConfigImport,

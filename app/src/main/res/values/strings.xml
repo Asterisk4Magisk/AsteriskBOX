@@ -1796,4 +1796,6 @@
     <string name="routing_imported_rule_sets">Rule sets (%1$d)</string>
     <string name="routing_imported_groups">Policy groups (%1$d)</string>
     <string name="routing_imported_dns">DNS (%1$d servers, %2$d rules)</string>
+    <string name="outbound_group_full_routing_waiting">No full profile stored yet. Save and import the original JSON file or refresh the subscription.</string>
+    <string name="outbound_group_full_routing_loaded">Stored native policy groups: %1$d. Restart the proxy to activate them.</string>
 </resources>

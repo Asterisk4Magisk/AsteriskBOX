@@ -14,6 +14,7 @@ import features.importing.sanitizePersistedImportSummary
 import features.outbound.ImportedSingBoxOutbound
 import features.outbound.planOutboundImport
 import features.outbound.parseFullRoutingImport
+import features.outbound.detectFullRoutingContent
 import features.subscription.compileSubscriptionAliasFilter
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.cancellation.CancellationException
@@ -161,13 +162,14 @@ internal class OutboundSubscriptionUpdater(
                     val (outcome, fullConfig) = try {
                         onStage(ImportStage.PARSE)
                         preparePermits.withPermit {
-                            if (group.fullConfigImport) {
-                                withContext(Dispatchers.Default) {
-                                    parseFullRoutingImport(prepared.content).let { it.outcome to it.config }
-                                }
-                            } else {
-                                parse(prepared.content, group, initialState) to null
+                            val native = withContext(Dispatchers.Default) {
+                                val content = detectFullRoutingContent(prepared.content)
+                                if (content != null || group.fullConfigImport) {
+                                    parseFullRoutingImport(content ?: prepared.content)
+                                } else null
                             }
+                            if (native != null) native.outcome to native.config
+                            else parse(prepared.content, group, initialState) to null
                         }
                     } catch (error: CancellationException) {
                         throw error

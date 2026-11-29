@@ -104,6 +104,7 @@ import app.modes.SingBoxProxySortDelay
 import app.modes.SingBoxProxySortName
 import app.selectableManagedOutbounds
 import app.withSelectorSelection
+import features.outbound.activeNativePolicyGroupTags
 import engine.singbox.config.APP_GLOBAL_SELECTOR
 import engine.singbox.plugin.PluginOutbounds
 import engine.singbox.runtime.SingBoxProxiesState
@@ -262,14 +263,19 @@ fun SingBoxProxyPage(
     } else {
         outboundDisplayNames
     }
+    val nativePolicyTags = remember(appState.outboundGroups) { appState.activeNativePolicyGroupTags() }
     val visibleProxies = remember(
         proxies,
+        nativePolicyTags,
         managedGroupNames,
         globalGroupName,
         outboundDisplayNames,
         unavailableLabel,
     ) {
-        val prioritized = prioritizeGlobalSingBoxProxyGroup(proxies)
+        // Show real core policy groups in the original subscription order.
+        val nativeGroups = nativePolicyTags.mapNotNull { tag -> proxies.groups.firstOrNull { it.name == tag } }
+        val prioritized = if (nativeGroups.isEmpty()) prioritizeGlobalSingBoxProxyGroup(proxies)
+        else proxies.copy(groups = nativeGroups + proxies.groups.filterNot { it.name in nativePolicyTags })
         prioritized.copy(
             groups = prioritized.groups.map { group ->
                 group.copy(

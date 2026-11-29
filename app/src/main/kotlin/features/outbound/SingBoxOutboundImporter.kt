@@ -4,6 +4,7 @@
 package features.outbound
 
 import app.AppState
+import app.modes.SingBoxProxyGroupLayoutExpandable
 import app.OutboundState
 import app.isManagedSingBoxTag
 import app.managedOutboundGroupSelectorTag
@@ -467,8 +468,11 @@ internal fun AppState.planOutboundImport(
     return OutboundImportPlan(
         state = if (fullConfig == null) appliedState else appliedState.copy(
             outboundGroups = appliedState.outboundGroups.map { group ->
-                if (group.id == groupId) group.copy(fullRoutingConfig = fullConfig) else group
+                if (group.id == groupId) group.copy(fullConfigImport = true, fullRoutingConfig = fullConfig) else group
             },
+            singBoxProxyGroupLayout = if (outboundGroups.none {
+                it.fullConfigImport && it.fullRoutingConfig.isNotBlank()
+            }) SingBoxProxyGroupLayoutExpandable else appliedState.singBoxProxyGroupLayout,
         ),
         outcome = ImportOutcome(
             format = preliminaryOutcome.format,

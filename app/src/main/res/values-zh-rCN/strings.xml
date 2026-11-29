@@ -1769,4 +1769,6 @@
     <string name="routing_imported_rule_sets">规则集（%1$d）</string>
     <string name="routing_imported_groups">策略组（%1$d）</string>
     <string name="routing_imported_dns">DNS（%1$d 个服务器，%2$d 条规则）</string>
+    <string name="outbound_group_full_routing_waiting">尚未导入完整配置。保存后重新导入原始 JSON 文件或更新订阅。</string>
+    <string name="outbound_group_full_routing_loaded">已保存 %1$d 个原生策略组，重启代理后生效。</string>
 </resources>

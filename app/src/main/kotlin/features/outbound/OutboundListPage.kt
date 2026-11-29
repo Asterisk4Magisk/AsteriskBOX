@@ -290,8 +290,9 @@ internal fun OutboundListPage(
             val initialGroup = stateStore.state.value.outboundGroups.firstOrNull { it.id == targetGroupId }
                 ?: return
             val (result, fullConfig) = withContext(Dispatchers.Default) {
-                if (initialGroup.fullConfigImport) {
-                    parseFullRoutingImport(content).let { it.outcome to it.config }
+                val nativeContent = detectFullRoutingContent(content)
+                if (nativeContent != null || initialGroup.fullConfigImport) {
+                    parseFullRoutingImport(nativeContent ?: content).let { it.outcome to it.config }
                 } else {
                     parseOutboundImportContent(content, formatter) to null
                 }
