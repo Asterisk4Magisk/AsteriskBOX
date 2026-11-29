@@ -263,7 +263,7 @@ fun SingBoxProxyPage(
     } else {
         outboundDisplayNames
     }
-    val nativePolicyTags = remember(appState.outboundGroups) { appState.activeNativePolicyGroupTags() }
+    val nativePolicyTags = remember(appState.outboundGroups, appState.outbounds) { appState.activeNativePolicyGroupTags() }
     val visibleProxies = remember(
         proxies,
         nativePolicyTags,
@@ -318,7 +318,8 @@ fun SingBoxProxyPage(
     val sortSnapshot = if (refreshDelaySort) delaySortSnapshot ?: latestDelaySort.value else latestDelaySort.value
     var searchQuery by rememberSaveable { mutableStateOf("") }
     val selectedGroup = visibleProxies.groups.firstOrNull { group -> group.name == resolvedSelectedGroupName }
-    val groupLayout = if (appState.singBoxProxyGroupLayout == SingBoxProxyGroupLayoutExpandable) {
+    val groupLayout = if (nativePolicyTags.any { it in groupNames } ||
+        appState.singBoxProxyGroupLayout == SingBoxProxyGroupLayoutExpandable) {
         SingBoxProxyGroupLayoutExpandable
     } else {
         SingBoxProxyGroupLayoutTabs

@@ -208,8 +208,12 @@ internal object SingBoxConfigCompiler {
         )
         val profile = runtimeState.outboundGroups.firstOrNull {
             it.enabled && it.fullConfigImport && it.fullRoutingConfig.isNotBlank()
-        } ?: return generated
-        return applyFullRoutingProfile(generated, parseSingBoxJson(profile.fullRoutingConfig), runtimeState, runMode)
+        }
+        return if (profile != null) {
+            applyFullRoutingProfile(generated, parseSingBoxJson(profile.fullRoutingConfig), runtimeState, runMode)
+        } else {
+            applyBuiltInRouting(generated, runtimeState)
+        }
     }
 
     private fun compileGeneratedRoot(

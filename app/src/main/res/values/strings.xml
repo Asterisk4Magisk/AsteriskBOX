@@ -1787,8 +1787,8 @@
     <string name="license_title">Third Party Licenses</string>
     <string name="settings_about_project">About project</string>
     <string name="settings_open_source_licenses">Open source licenses</string>
-    <string name="outbound_group_full_routing_import">sing-box full routing configuration</string>
-    <string name="outbound_group_full_routing_import_summary">Import native routing, DNS and policy groups from JSON. The first enabled full-configuration group takes precedence. Update or import again after enabling.</string>
+    <string name="outbound_group_full_routing_import">sing-box routing / policy groups</string>
+    <string name="outbound_group_full_routing_import_summary">Use built-in business routing for ordinary nodes, or preserve the original policy when importing a full JSON profile.</string>
     <string name="routing_imported_profile">Imported sing-box profile</string>
     <string name="routing_imported_profile_summary">Read-only subscription rules. Edit the source profile and update its outbound group; disable full routing mode to return to manual rules.</string>
     <string name="routing_imported_profile_unavailable">The stored profile cannot be read.</string>
@@ -1798,4 +1798,5 @@
     <string name="routing_imported_dns">DNS (%1$d servers, %2$d rules)</string>
     <string name="outbound_group_full_routing_waiting">No full profile stored yet. Save and import the original JSON file or refresh the subscription.</string>
     <string name="outbound_group_full_routing_loaded">Stored native policy groups: %1$d. Restart the proxy to activate them.</string>
+    <string name="outbound_group_builtin_routing_summary">Built-in routing enabled. Policy groups are generated from enabled node groups on proxy restart; no full JSON required.</string>
 </resources>

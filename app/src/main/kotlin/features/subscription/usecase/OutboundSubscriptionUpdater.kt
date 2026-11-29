@@ -164,9 +164,14 @@ internal class OutboundSubscriptionUpdater(
                         preparePermits.withPermit {
                             val native = withContext(Dispatchers.Default) {
                                 val content = detectFullRoutingContent(prepared.content)
-                                if (content != null || group.fullConfigImport) {
-                                    parseFullRoutingImport(content ?: prepared.content)
-                                } else null
+                                if (content != null) {
+                                    parseFullRoutingImport(content)
+                                } else {
+                                    require(group.fullRoutingConfig.isBlank()) {
+                                        "Subscription no longer contains a complete routing profile"
+                                    }
+                                    null
+                                }
                             }
                             if (native != null) native.outcome to native.config
                             else parse(prepared.content, group, initialState) to null

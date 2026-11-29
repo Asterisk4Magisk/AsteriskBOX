@@ -2316,7 +2316,7 @@ private fun OutboundGroupEditorSheet(
                             nativePolicyGroupTags(group?.fullRoutingConfig.orEmpty()).size
                         }
                         if (group?.fullRoutingConfig.isNullOrBlank()) {
-                            stringResource(R.string.outbound_group_full_routing_waiting)
+                            stringResource(R.string.outbound_group_builtin_routing_summary)
                         } else {
                             stringResource(R.string.outbound_group_full_routing_loaded, count)
                         }

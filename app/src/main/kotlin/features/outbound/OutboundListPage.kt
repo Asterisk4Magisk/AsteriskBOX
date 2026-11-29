@@ -291,9 +291,12 @@ internal fun OutboundListPage(
                 ?: return
             val (result, fullConfig) = withContext(Dispatchers.Default) {
                 val nativeContent = detectFullRoutingContent(content)
-                if (nativeContent != null || initialGroup.fullConfigImport) {
-                    parseFullRoutingImport(nativeContent ?: content).let { it.outcome to it.config }
+                if (nativeContent != null) {
+                    parseFullRoutingImport(nativeContent).let { it.outcome to it.config }
                 } else {
+                    require(initialGroup.fullRoutingConfig.isBlank()) {
+                        "This group contains a full JSON profile. Import a complete profile or disable full routing before adding individual nodes."
+                    }
                     parseOutboundImportContent(content, formatter) to null
                 }
             }
