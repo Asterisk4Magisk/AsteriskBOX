@@ -63,6 +63,7 @@ import features.resources.runtime.singBoxRuleSetFiles
 import features.resources.runtime.skipsBundledCoreConfigCheck
 import features.resources.singBoxRuleSetFormatOrNull
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
@@ -522,6 +523,16 @@ internal fun compileTunInbound(
     }
 }
 
+/**
+ * Older imports (or hand-edited configs) can still carry `packet_encoding: none`, which makes the
+ * core reject the entire configuration at startup. Strip it while compiling so persisted data from
+ * before the import fix keeps working without a re-import.
+ */
+private fun MutableMap<String, JsonElement>.dropUnknownPacketEncoding() {
+    val value = (get("packet_encoding") as? JsonPrimitive)?.contentOrNull ?: return
+    if (value.isBlank() || value.equals("none", ignoreCase = true)) remove("packet_encoding")
+}
+
 internal fun compileOutbounds(root: JsonObject, appState: AppState): JsonArray {
     val enabledGroups = appState.outboundGroups
         .filter { group -> group.enabled }
@@ -538,6 +549,7 @@ internal fun compileOutbounds(root: JsonObject, appState: AppState): JsonArray {
                     outbound.groupId to JsonObject(
                         buildMap {
                             putAll(parsed)
+                            dropUnknownPacketEncoding()
                             put("type", JsonPrimitive(outbound.type))
                             put("tag", JsonPrimitive(outbound.tag))
                             outbound.inheritedGroupDetour(groupDetours[outbound.groupId].orEmpty(), parsed)
