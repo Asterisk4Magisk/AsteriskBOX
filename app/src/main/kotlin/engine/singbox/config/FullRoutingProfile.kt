@@ -34,27 +34,63 @@ internal fun prepareFullRoutingProfile(source: JsonObject): JsonObject {
         tag
     }
     require(tags.distinct().size == tags.size) { "Duplicate outbound tag" }
-    val ruleSets = route["rule_set"].profileObjects().map { ruleSet ->
-        require(!isManagedSingBoxTag(ruleSet.stringOrNull("tag").orEmpty())) { "Reserved rule-set tag" }
+    val httpClients = source["http_clients"].profileObjects()
+    val defaultClient = route.stringOrNull("default_http_client").orEmpty()
+    val ruleSets = route["rule_set"].profileObjects().flatMap { ruleSet ->
+        val rawTag = ruleSet["tag"]
+        val names = if (rawTag is JsonArray) {
+            rawTag.map { (it as? JsonPrimitive)?.takeIf { value -> value.isString }?.content.orEmpty() }
+        } else listOf(ruleSet.stringOrNull("tag").orEmpty())
+        require(names.isNotEmpty() && names.all { it.isNotBlank() && !isManagedSingBoxTag(it) }) {
+            "Missing or reserved rule-set tag"
+        }
+        require(names.size == 1 || ruleSet.stringOrNull("type") == "remote") {
+            "Multiple rule-set tags require a remote rule-set"
+        }
+        names.map { name ->
+            JsonObject(ruleSet.toMutableMap().apply {
+                put("tag", JsonPrimitive(name))
+                if (names.size > 1) {
+                    val url = ruleSet.stringOrNull("url").orEmpty()
+                    require("{tag}" in url) { "Multiple rule-set tags require a URL placeholder" }
+                    put("url", JsonPrimitive(url.replace("{tag}", name)))
+                }
+            })
+        }
+    }.map { ruleSet ->
         require(ruleSet.stringOrNull("type") != "local") {
             "Imported local rule-set paths are not supported; use remote or inline rules"
         }
         val detour = ruleSet["download_detour"]
-        if (detour == null) ruleSet else JsonObject(ruleSet.toMutableMap().apply {
+        JsonObject(ruleSet.toMutableMap().apply {
             remove("download_detour")
-            if ("http_client" !in this) put("http_client", JsonObject(mapOf("detour" to detour)))
+            if (detour != null && "http_client" !in this) {
+                put("http_client", JsonObject(mapOf("detour" to detour)))
+            }
+            if (ruleSet.stringOrNull("type") == "remote" && "http_client" !in this &&
+                defaultClient.isBlank() && httpClients.isEmpty()) {
+                val finalTag = route.stringOrNull("final")?.takeIf(String::isNotBlank) ?: tags.first()
+                put("http_client", JsonObject(mapOf("detour" to JsonPrimitive(finalTag))))
+            }
         })
+    }
+    require(ruleSets.map { it.stringOrNull("tag") }.distinct().size == ruleSets.size) {
+        "Duplicate rule-set tag"
     }
     val preparedRoute = JsonObject(route.toMutableMap().apply {
         if ("rule_set" in this) put("rule_set", JsonArray(ruleSets))
-        if (ruleSets.any { it.stringOrNull("type") == "remote" && "http_client" !in it } &&
-            "default_http_client" !in this) {
-            put("default_http_client", JsonObject(emptyMap()))
+        if (defaultClient.isBlank()) {
+            remove("default_http_client")
+            // The existing core validator requires an explicit default if a remote set has no client.
+            httpClients.firstOrNull()?.stringOrNull("tag")?.let {
+                put("default_http_client", JsonPrimitive(it))
+            }
         }
     })
     val profile = buildJsonObject {
         put("outbounds", JsonArray(source["outbounds"].profileObjects()))
         source["endpoints"]?.let { put("endpoints", JsonArray(it.profileObjects())) }
+        if (httpClients.isNotEmpty()) put("http_clients", JsonArray(httpClients))
         source["dns"]?.let { put("dns", it as? JsonObject ?: error("Invalid DNS configuration")) }
         put("route", preparedRoute)
         // Retain source inbound tags only, for mapping inbound match conditions.
@@ -76,7 +112,8 @@ private fun rejectProfileFileReferences(element: JsonElement) {
     when (element) {
         is JsonArray -> element.forEach(::rejectProfileFileReferences)
         is JsonObject -> element.forEach { (key, value) ->
-            require(!key.endsWith("_path") && key !in setOf("file", "files", "paths")) {
+            require((!key.endsWith("_path") || key == "process_path") &&
+                key !in setOf("file", "files", "paths", "dhcp_lease_files")) {
                 "External file references are not supported in imported routing profiles"
             }
             if (element.stringOrNull("type") == "hosts" && key == "path") {
@@ -185,6 +222,7 @@ internal fun applyFullRoutingProfile(
     }
     val result = generated.updated("outbounds", JsonArray(outbounds))
         .updated("endpoints", JsonArray(baseEndpoints + nativeEndpoints))
+        .updated("http_clients", profile["http_clients"])
         .updated("dns", dns)
         .updated("route", route)
         .updated("experimental", JsonObject(mapOf("cache_file" to JsonObject(cache))))

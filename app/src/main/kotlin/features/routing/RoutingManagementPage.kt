@@ -62,6 +62,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.AppState
+import engine.singbox.config.parseSingBoxJson
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonArray
 import app.LocalAppServices
 import app.LocalAppStateStore
 import app.LocalIsWideScreen
@@ -135,6 +138,13 @@ internal fun RoutingManagementPage(
     val tipNotifier = LocalAppServices.current.tipNotifier
     val scope = rememberCoroutineScope()
     val isWideScreen = LocalIsWideScreen.current
+    val activeProfile = appState.outboundGroups.firstOrNull {
+        it.enabled && it.fullConfigImport && it.fullRoutingConfig.isNotBlank()
+    }
+    val importedProfile = remember(activeProfile?.fullRoutingConfig) {
+        activeProfile?.fullRoutingConfig?.let { runCatching { parseSingBoxJson(it) }.getOrNull() }
+    }
+    val importedRuleCount = ((importedProfile?.get("route") as? JsonObject)?.get("rules") as? JsonArray)?.size
     var editingRouteSettings by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<SingBoxRouteRuleState?>(null) }
     var pendingEnableRuleId by remember { mutableStateOf<Int?>(null) }
@@ -209,7 +219,7 @@ internal fun RoutingManagementPage(
                         Text(stringResource(R.string.routing_title))
                         val countMotion = AsteriskMotion.fastEffects<Float>()
                         AnimatedContent(
-                            targetState = appState.routeRules.size,
+                            targetState = importedRuleCount ?: appState.routeRules.size,
                             transitionSpec = AsteriskMotion.fadeThrough(countMotion),
                             label = "routing-rule-count",
                         ) { count ->
@@ -230,10 +240,12 @@ internal fun RoutingManagementPage(
                     }
                 },
                 actions = {
-                    IconButton(
-                        onClick = { navigator.push(app.navigation.Route.RouteRuleEdit()) },
-                    ) {
-                        Icon(Icons.Rounded.Add, stringResource(R.string.routing_add_rule))
+                    if (activeProfile == null) {
+                        IconButton(
+                            onClick = { navigator.push(app.navigation.Route.RouteRuleEdit()) },
+                        ) {
+                            Icon(Icons.Rounded.Add, stringResource(R.string.routing_add_rule))
+                        }
                     }
                 },
             )
@@ -244,7 +256,14 @@ internal fun RoutingManagementPage(
             outerPadding = padding,
             isWideScreen = isWideScreen,
         )
-        RoutingRuleGrid(
+        if (activeProfile != null) {
+            ImportedRoutingProfileContent(
+                name = activeProfile.name,
+                profile = importedProfile,
+                contentPadding = pageListPadding(contentPadding, bottomExtra = 24.dp),
+                onOpenRouteSettings = { editingRouteSettings = true },
+            )
+        } else RoutingRuleGrid(
             rules = appState.routeRules,
             pendingEnableRuleId = pendingEnableRuleId,
             contentPadding = pageListPadding(contentPadding, bottomExtra = 24.dp),

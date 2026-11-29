@@ -1789,4 +1789,11 @@
     <string name="settings_open_source_licenses">Open source licenses</string>
     <string name="outbound_group_full_routing_import">sing-box full routing configuration</string>
     <string name="outbound_group_full_routing_import_summary">Import native routing, DNS and policy groups from JSON. The first enabled full-configuration group takes precedence. Update or import again after enabling.</string>
+    <string name="routing_imported_profile">Imported sing-box profile</string>
+    <string name="routing_imported_profile_summary">Read-only subscription rules. Edit the source profile and update its outbound group; disable full routing mode to return to manual rules.</string>
+    <string name="routing_imported_profile_unavailable">The stored profile cannot be read.</string>
+    <string name="routing_imported_rules">Routing rules (%1$d)</string>
+    <string name="routing_imported_rule_sets">Rule sets (%1$d)</string>
+    <string name="routing_imported_groups">Policy groups (%1$d)</string>
+    <string name="routing_imported_dns">DNS (%1$d servers, %2$d rules)</string>
 </resources>
