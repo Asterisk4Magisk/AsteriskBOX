@@ -2032,6 +2032,7 @@ private fun OutboundGroupEditorSheet(
     val updateInterval = updateIntervalInput.text
     var updateViaProxy by remember(editorSession) { mutableStateOf(group?.updateViaProxy == true) }
     var strictImport by remember(editorSession) { mutableStateOf(group?.strictImport == true) }
+    var fullConfigImport by remember(editorSession) { mutableStateOf(group?.fullConfigImport == true) }
     var ageSecretKeyInput by remember(editorSession) { mutableStateOf(TextFieldValue(group?.ageSecretKey.orEmpty())) }
     val ageSecretKey = ageSecretKeyInput.text
     val validUrl = url.isBlank() || url.isValidManualSubscriptionUrl()
@@ -2060,7 +2061,8 @@ private fun OutboundGroupEditorSheet(
         updateInterval != group?.updateInterval.orEmpty() ||
         userAgent != initialUserAgentOption.resolveUserAgent(initialCustomUserAgent) ||
         ageSecretKey != group?.ageSecretKey.orEmpty() || updateViaProxy != (group?.updateViaProxy == true) ||
-        strictImport != (group?.strictImport == true)
+        strictImport != (group?.strictImport == true) ||
+        fullConfigImport != (group?.fullConfigImport == true)
     SideEffect { onDirtyChanged(show && dirty) }
 
     val title = stringResource(if (group == null) R.string.outbound_group_add else R.string.outbound_group_edit)
@@ -2088,6 +2090,8 @@ private fun OutboundGroupEditorSheet(
             updateViaProxy = updateViaProxy,
             ageSecretKey = ageSecretKey.trim(),
             strictImport = strictImport,
+            fullConfigImport = fullConfigImport,
+            fullRoutingConfig = if (fullConfigImport) group?.fullRoutingConfig.orEmpty() else "",
         )
         onSave(edited.clearingSubscriptionMetadataChangedFrom(group))
     }
@@ -2302,6 +2306,16 @@ private fun OutboundGroupEditorSheet(
                     choices = landingLabels,
                     selected = landing,
                     onSelect = { landing = it },
+                )
+            }
+            item(key = "full-routing-import") {
+                SettingsSwitchRow(
+                    title = stringResource(R.string.outbound_group_full_routing_import),
+                    summary = stringResource(R.string.outbound_group_full_routing_import_summary),
+                    horizontalPadding = 0.dp,
+                    icon = Icons.Rounded.Security,
+                    checked = fullConfigImport,
+                    onCheckedChange = { fullConfigImport = it },
                 )
             }
             item(key = "subscription-options") {
@@ -2533,6 +2547,7 @@ private fun OutboundGroupState.clearingSubscriptionMetadataChangedFrom(
         )
     }
     if (
+        fullConfigImport != previous.fullConfigImport ||
         aliasFilter != previous.aliasFilter ||
         userAgent != previous.userAgent ||
         requestHeaders != previous.requestHeaders ||

@@ -78,6 +78,10 @@ adb shell am broadcast -n org.asterisk.zcc.abox/features.automation.BroadcastCon
 
 更新在后台执行，不会启动代理。广播送达不代表更新完成，结果请查看应用日志的 `BroadcastControl` 标签。
 
+## 完整 sing-box 分流配置
+
+在节点分组编辑中开启 **sing-box 完整分流配置**，然后更新 URL 订阅或导入本地 JSON 文件。保留原生策略组、DNS、路由、规则集、兜底出站与 endpoints。多个完整分组同时启用时使用列表中第一个已有配置的分组；关闭该分组可恢复普通分流。完整配置更新沿用校验及持久化流程，失败不覆盖上一次有效配置。分流规则以订阅为准，原有节点模式不变。应用仍负责 VPN/ROOT 入站及服务，订阅的实验性 API 不会启用。仅接受当前内核支持的语法；暂不支持引用本地文件的规则集，单份配置上限 1 MiB，完整配置不应用节点名称过滤。
+
 ## 开发
 
 构建前初始化 submodule：

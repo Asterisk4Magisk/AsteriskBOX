@@ -287,15 +287,26 @@ internal fun OutboundListPage(
         var stage = ImportStage.PARSE
         try {
             val formatter = context.singBoxOutboundConfigFormatter(stateStore.state.value.runMode)
-            val result = withContext(Dispatchers.Default) {
-                parseOutboundImportContent(content, formatter)
+            val initialGroup = stateStore.state.value.outboundGroups.firstOrNull { it.id == targetGroupId }
+                ?: return
+            val (result, fullConfig) = withContext(Dispatchers.Default) {
+                if (initialGroup.fullConfigImport) {
+                    parseFullRoutingImport(content).let { it.outcome to it.config }
+                } else {
+                    parseOutboundImportContent(content, formatter) to null
+                }
             }
             val snapshot = stateStore.state.value
+            check(snapshot.outboundGroups.firstOrNull { it.id == targetGroupId }?.fullConfigImport == initialGroup.fullConfigImport) {
+                "Import mode changed during import"
+            }
             val plan = snapshot.planOutboundImport(
                 groupId = targetGroupId,
                 parsed = result,
-                replaceGroup = false,
+                replaceGroup = fullConfig != null,
                 strict = false,
+                allowEmpty = fullConfig != null,
+                fullConfig = fullConfig,
             )
             if (!plan.committed) {
                 importResultPresentation = plan.outcome.toImportResultPresentation(
@@ -307,6 +318,14 @@ internal fun OutboundListPage(
             stage = ImportStage.VALIDATE
             withContext(Dispatchers.IO) {
                 validateSingBoxRuntimeConfiguration(context, candidateState)
+                if (fullConfig != null) {
+                    validateSingBoxRuntimeConfiguration(context, candidateState.copy(
+                        outboundGroups = candidateState.outboundGroups.map { group ->
+                            if (group.id == targetGroupId) group.copy(enabled = true)
+                            else if (group.fullConfigImport) group.copy(enabled = false) else group
+                        },
+                    ))
+                }
             }
             stage = ImportStage.COMMIT
             when (val persistResult = services.outboundRepository.persistImport(snapshot, candidateState)) {

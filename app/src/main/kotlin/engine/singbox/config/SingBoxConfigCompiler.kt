@@ -194,7 +194,7 @@ internal object SingBoxConfigCompiler {
                 managedRuleSets.mapTo(mutableSetOf(), SingBoxManagedRuleSet::tag),
             )
             .withPrunedDnsServerReferences()
-        return compileGeneratedRoot(
+        val generated = compileGeneratedRoot(
             appState = runtimeState,
             runMode = runMode,
             exposePorts = exposePorts,
@@ -206,6 +206,10 @@ internal object SingBoxConfigCompiler {
                 RootInboundUidPolicy()
             },
         )
+        val profile = runtimeState.outboundGroups.firstOrNull {
+            it.enabled && it.fullConfigImport && it.fullRoutingConfig.isNotBlank()
+        } ?: return generated
+        return applyFullRoutingProfile(generated, parseSingBoxJson(profile.fullRoutingConfig), runtimeState, runMode)
     }
 
     private fun compileGeneratedRoot(

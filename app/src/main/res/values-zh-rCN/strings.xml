@@ -1760,4 +1760,6 @@
     <string name="license_title">第三方开源许可</string>
     <string name="settings_about_project">关于项目</string>
     <string name="settings_open_source_licenses">开源许可</string>
+    <string name="outbound_group_full_routing_import">sing-box 完整分流配置</string>
+    <string name="outbound_group_full_routing_import_summary">从 JSON 导入原生路由、DNS 和策略组。优先使用首个已启用的完整配置分组。开启后请重新更新订阅或导入文件。</string>
 </resources>

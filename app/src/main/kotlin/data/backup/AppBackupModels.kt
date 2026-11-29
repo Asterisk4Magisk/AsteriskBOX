@@ -200,6 +200,8 @@ internal data class AppBackupOutboundGroup(
     val ageSecretKey: String = "",
     val enabled: Boolean = true,
     val strictImport: Boolean = false,
+    val fullConfigImport: Boolean = false,
+    val fullRoutingConfig: String = "",
     val lastUpdateAttemptAtMillis: Long = 0L,
     val lastUpdatedAtMillis: Long = 0L,
     val lastUpdateStatus: String = OutboundGroupUpdateStatus.NEVER.name,

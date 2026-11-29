@@ -394,6 +394,7 @@ internal fun AppState.planOutboundImport(
     replaceGroup: Boolean,
     strict: Boolean,
     allowEmpty: Boolean = false,
+    fullConfig: String? = null,
 ): OutboundImportPlan {
     require(outboundGroups.any { group -> group.id == groupId }) {
         "Outbound group does not exist: $groupId"
@@ -464,7 +465,11 @@ internal fun AppState.planOutboundImport(
             removedManagedReferenceMutations(source, stored)
         }
     return OutboundImportPlan(
-        state = appliedState,
+        state = if (fullConfig == null) appliedState else appliedState.copy(
+            outboundGroups = appliedState.outboundGroups.map { group ->
+                if (group.id == groupId) group.copy(fullRoutingConfig = fullConfig) else group
+            },
+        ),
         outcome = ImportOutcome(
             format = preliminaryOutcome.format,
             detectedCount = preliminaryOutcome.detectedCount,
