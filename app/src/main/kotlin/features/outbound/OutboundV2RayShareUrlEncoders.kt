@@ -19,6 +19,7 @@ import utils.intOrZero
 import utils.objectValue
 import utils.stringListValue
 import utils.stringOrEmpty
+import utils.stringOrNull
 
 internal fun encodeV2RayOutboundShareUrl(
     type: String,
@@ -54,9 +55,8 @@ private fun JsonObject.encodeVlessShareUrl(remarks: String): String {
     val parameters = buildList {
         add("encryption" to stringOrEmpty("encryption").ifBlank { "none" })
         stringOrEmpty("flow").takeIf(String::isNotBlank)?.let { add("flow" to it) }
-        stringOrEmpty("packet_encoding").takeIf(String::isNotBlank)?.let {
-            add("packetEncoding" to it)
-        }
+        val packetEncoding = stringOrNull("packet_encoding")?.ifEmpty { "none" }
+        if (!packetEncoding.isNullOrBlank()) add("packetEncoding" to packetEncoding)
         addAll(transportParameters)
         xray.finalmask?.let { add("fm" to it) }
         addAll(tls.securityParameters())
