@@ -481,7 +481,7 @@ internal object MihomoYamlOutboundParser {
                     )
                     putIfTrue("global_padding", bool("global-padding"))
                     putIfTrue("authenticated_length", bool("authenticated-length"))
-                    putNotBlank("packet_encoding", stringOrEmpty("packet-encoding"))
+                    putNotBlank("packet_encoding", stringOrEmpty("packet-encoding").normalizedPacketEncoding())
                 }
                 "trojan" -> putNotBlank("password", stringOrEmpty("password"))
                 "hysteria" -> {
@@ -497,7 +497,7 @@ internal object MihomoYamlOutboundParser {
                 "vless" -> {
                     putNotBlank("uuid", stringOrEmpty("uuid"))
                     putNotBlank("flow", stringOrEmpty("flow"))
-                    putNotBlank("packet_encoding", stringOrEmpty("packet-encoding"))
+                    putNotBlank("packet_encoding", stringOrEmpty("packet-encoding").normalizedPacketEncoding())
                     // VLESS Encryption runs on the VLESS (Xray) plugin.
                     putNotBlank(
                         "encryption",
@@ -1124,7 +1124,7 @@ private object ProxyUrlOutboundParser {
                     putPositive("alter_id", query.intOrZero("alterId", "alter-id", "aid"))
                     putNotBlank(
                         "packet_encoding",
-                        query.first("packetEncoding", "packet_encoding"),
+                        query.first("packetEncoding", "packet_encoding").normalizedPacketEncoding(),
                     )
                 }
                 "trojan" -> putNotBlank("password", authentication)
@@ -1137,7 +1137,10 @@ private object ProxyUrlOutboundParser {
                 "vless" -> {
                     putNotBlank("uuid", credentials.first)
                     putNotBlank("flow", query.first("flow"))
-                    putNotBlank("packet_encoding", query.first("packetEncoding", "packet_encoding"))
+                    putNotBlank(
+                        "packet_encoding",
+                        query.first("packetEncoding", "packet_encoding").normalizedPacketEncoding(),
+                    )
                     putNotBlank("encryption", vlessEncryption.takeUnless { it.equals("none", ignoreCase = true) }.orEmpty())
                     vlessXrayFinalmask(query)?.let { mask -> put("xray_finalmask", mask) }
                 }
@@ -2079,6 +2082,15 @@ private fun kotlinx.serialization.json.JsonObjectBuilder.putListable(
 ) {
     if (values.isNotEmpty()) put(name, JsonArray(values.map(::JsonPrimitive)))
 }
+
+/**
+ * sing-box only accepts `packetaddr` and `xudp` for `packet_encoding`. mihomo configs and
+ * share links routinely spell the disabled state as `none`, and writing that through makes the
+ * core reject the whole configuration (`unknown packet encoding: none`). Treat it as unset,
+ * the same way `encryption: none` is handled.
+ */
+private fun String.normalizedPacketEncoding(): String =
+    takeUnless { it.equals("none", ignoreCase = true) }.orEmpty()
 
 private fun kotlinx.serialization.json.JsonObjectBuilder.putNotBlank(name: String, value: String) {
     if (value.isNotBlank()) put(name, value)
