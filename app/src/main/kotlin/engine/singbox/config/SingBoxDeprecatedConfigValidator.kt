@@ -69,7 +69,8 @@ internal object SingBoxDeprecatedConfigValidator {
             val item = outbound as? JsonObject ?: return@forEachIndexed
             val pointer = "/outbounds/$index"
             when ((item["type"] as? JsonPrimitive)?.contentOrNull) {
-                "block", "dns", "wireguard" -> deprecated("$pointer/type")
+                // sing-box restored block in 1.11.10 for selectable rejection groups.
+                "dns", "wireguard" -> deprecated("$pointer/type")
                 "direct" -> {
                     rejectField(item, "override_address", pointer)
                     rejectField(item, "override_port", pointer)

@@ -118,3 +118,7 @@ The Android NDK version is pinned by `ProjectConfig.NDK_VERSION` in [`buildSrc/s
 - [@android/material3](https://developer.android.com/develop/ui/compose/designsystems/material3)
 - [@mayaxcn/china-ip-list](https://github.com/mayaxcn/china-ip-list)
 - [@xchacha20-poly1305/husi](https://github.com/xchacha20-poly1305/husi)
+
+## Full sing-box routing profiles
+
+Enable **sing-box full routing configuration** in the outbound group editor, then update a subscription or import a local JSON file. The first enabled group with a stored profile supplies routing; disable it to return to managed routing. Native routing, DNS, rule sets and policy groups retain their tags. VPN/ROOT inbounds, services and experimental APIs remain app-owned. Invalid updates retain the previous profile. Use current-core syntax and remote or inline rule sets. External file references are not supported. Each profile is limited to 1 MiB. Alias filtering is not applied to full profiles.

@@ -1763,4 +1763,16 @@
     <string name="license_title">第三方开源许可</string>
     <string name="settings_about_project">关于项目</string>
     <string name="settings_open_source_licenses">开源许可</string>
+    <string name="outbound_group_full_routing_import">sing-box 分流与策略组</string>
+    <string name="outbound_group_full_routing_import_summary">普通节点使用内置业务分流，完整 JSON 保留原生分流规则。</string>
+    <string name="routing_imported_profile">sing-box 原生分流方案</string>
+    <string name="routing_imported_profile_summary">订阅规则只读。修改源配置后更新节点分组；关闭完整分流模式可恢复手动规则。</string>
+    <string name="routing_imported_profile_unavailable">无法读取已保存的分流方案。</string>
+    <string name="routing_imported_rules">分流规则（%1$d）</string>
+    <string name="routing_imported_rule_sets">规则集（%1$d）</string>
+    <string name="routing_imported_groups">策略组（%1$d）</string>
+    <string name="routing_imported_dns">DNS（%1$d 个服务器，%2$d 条规则）</string>
+    <string name="outbound_group_full_routing_waiting">尚未导入完整配置。保存后重新导入原始 JSON 文件或更新订阅。</string>
+    <string name="outbound_group_full_routing_loaded">已保存 %1$d 个原生策略组，重启代理后生效。</string>
+    <string name="outbound_group_builtin_routing_summary">已启用内置业务分流，重启代理后自动生成策略组，无需完整 JSON 文件。</string>
 </resources>

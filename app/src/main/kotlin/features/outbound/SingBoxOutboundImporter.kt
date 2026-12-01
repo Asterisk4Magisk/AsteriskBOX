@@ -4,6 +4,7 @@
 package features.outbound
 
 import app.AppState
+import app.modes.SingBoxProxyGroupLayoutExpandable
 import app.OutboundState
 import app.isManagedSingBoxTag
 import app.managedOutboundGroupSelectorTag
@@ -394,6 +395,7 @@ internal fun AppState.planOutboundImport(
     replaceGroup: Boolean,
     strict: Boolean,
     allowEmpty: Boolean = false,
+    fullConfig: String? = null,
 ): OutboundImportPlan {
     require(outboundGroups.any { group -> group.id == groupId }) {
         "Outbound group does not exist: $groupId"
@@ -464,7 +466,14 @@ internal fun AppState.planOutboundImport(
             removedManagedReferenceMutations(source, stored)
         }
     return OutboundImportPlan(
-        state = appliedState,
+        state = if (fullConfig == null) appliedState else appliedState.copy(
+            outboundGroups = appliedState.outboundGroups.map { group ->
+                if (group.id == groupId) group.copy(fullConfigImport = true, fullRoutingConfig = fullConfig) else group
+            },
+            singBoxProxyGroupLayout = if (outboundGroups.none {
+                it.fullConfigImport && it.fullRoutingConfig.isNotBlank()
+            }) SingBoxProxyGroupLayoutExpandable else appliedState.singBoxProxyGroupLayout,
+        ),
         outcome = ImportOutcome(
             format = preliminaryOutcome.format,
             detectedCount = preliminaryOutcome.detectedCount,

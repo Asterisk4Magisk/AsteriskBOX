@@ -13,6 +13,8 @@ import utils.resolveSubscriptionName
 import features.importing.sanitizePersistedImportSummary
 import features.outbound.ImportedSingBoxOutbound
 import features.outbound.planOutboundImport
+import features.outbound.parseFullRoutingImport
+import features.outbound.detectFullRoutingContent
 import features.subscription.compileSubscriptionAliasFilter
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.cancellation.CancellationException
@@ -157,10 +159,22 @@ internal class OutboundSubscriptionUpdater(
                 }
 
                 is SubscriptionPreparation.Success -> {
-                    val outcome = try {
+                    val (outcome, fullConfig) = try {
                         onStage(ImportStage.PARSE)
                         preparePermits.withPermit {
-                            parse(prepared.content, group, initialState)
+                            val native = withContext(Dispatchers.Default) {
+                                val content = detectFullRoutingContent(prepared.content)
+                                if (content != null) {
+                                    parseFullRoutingImport(content)
+                                } else {
+                                    require(group.fullRoutingConfig.isBlank()) {
+                                        "Subscription no longer contains a complete routing profile"
+                                    }
+                                    null
+                                }
+                            }
+                            if (native != null) native.outcome to native.config
+                            else parse(prepared.content, group, initialState) to null
                         }
                     } catch (error: CancellationException) {
                         throw error
@@ -172,10 +186,10 @@ internal class OutboundSubscriptionUpdater(
                             error = error,
                         )
                     }
-                    val filteredOutcome = if (aliasFilter == null) outcome else withContext(Dispatchers.Default) {
+                    val filteredOutcome = if (aliasFilter == null || fullConfig != null) outcome else withContext(Dispatchers.Default) {
                         outcome.withoutAliasMatches(aliasFilter)
                     }
-                    val allowEmpty = filteredOutcome.accepted.size < outcome.accepted.size && outcome.skippedCount == 0
+                    val allowEmpty = fullConfig != null || (filteredOutcome.accepted.size < outcome.accepted.size && outcome.skippedCount == 0)
                     val commit = validationCommitMutex.withLock {
                         commitParsed(
                             groupId = groupId,
@@ -184,6 +198,7 @@ internal class OutboundSubscriptionUpdater(
                             prepared = prepared,
                             outcome = filteredOutcome,
                             allowEmpty = allowEmpty,
+                            fullConfig = fullConfig,
                             onStage = onStage,
                         )
                     }
@@ -263,6 +278,7 @@ internal class OutboundSubscriptionUpdater(
         prepared: SubscriptionPreparation.Success,
         outcome: ImportOutcome<ImportedSingBoxOutbound>,
         allowEmpty: Boolean,
+        fullConfig: String?,
         onStage: (ImportStage) -> Unit,
     ): CommitResult {
         repeat(MaxCommitAttempts) {
@@ -278,6 +294,7 @@ internal class OutboundSubscriptionUpdater(
                 replaceGroup = true,
                 strict = currentGroup.strictImport,
                 allowEmpty = allowEmpty,
+                fullConfig = fullConfig,
             )
             if (!plan.committed) {
                 val message = plan.outcome.issues.lastOrNull()?.message
@@ -346,6 +363,12 @@ internal class OutboundSubscriptionUpdater(
             try {
                 onStage(ImportStage.VALIDATE)
                 validate(candidate)
+                if (fullConfig != null) {
+                    validate(candidate.copy(outboundGroups = candidate.outboundGroups.map { group ->
+                        if (group.id == groupId) group.copy(enabled = true)
+                        else if (group.fullConfigImport) group.copy(enabled = false) else group
+                    }))
+                }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
@@ -502,6 +525,7 @@ internal class OutboundSubscriptionUpdater(
     private fun OutboundGroupState.fetchIdentity(): FetchIdentity = FetchIdentity(
         url = url,
         aliasFilter = aliasFilter,
+        fullConfigImport = fullConfigImport,
         userAgent = userAgent,
         requestHeaders = requestHeaders,
         updateViaProxy = updateViaProxy,
@@ -587,6 +611,7 @@ internal class OutboundSubscriptionUpdater(
     private data class FetchIdentity(
         val url: String,
         val aliasFilter: String,
+        val fullConfigImport: Boolean,
         val userAgent: String,
         val requestHeaders: Map<String, String>?,
         val updateViaProxy: Boolean,

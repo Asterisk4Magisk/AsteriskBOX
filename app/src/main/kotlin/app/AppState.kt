@@ -215,7 +215,9 @@ internal fun AppState.outboundConfigChangedFrom(previous: AppState): Boolean {
             current.name != prior.name ||
             current.enabled != prior.enabled ||
             current.detour != prior.detour ||
-            current.landing != prior.landing
+            current.landing != prior.landing ||
+            current.fullConfigImport != prior.fullConfigImport ||
+            current.fullRoutingConfig != prior.fullRoutingConfig
     }
 }
 

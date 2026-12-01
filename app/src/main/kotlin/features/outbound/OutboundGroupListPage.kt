@@ -112,6 +112,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.DefaultOutboundSubscriptionUserAgent
 import app.AppState
+import engine.singbox.config.validateSingBoxRuntimeConfiguration
 import app.selectableGroupDetourOutbounds
 import app.selectableGroupLandingOutbounds
 import app.LocalAppServices
@@ -406,10 +407,15 @@ internal fun OutboundGroupListPage(
                 val file = withContext(Dispatchers.IO) { appContext.readGroupImportFile(uri) }
                 stage = ImportStage.PARSE
                 val formatter = appContext.singBoxOutboundConfigFormatter(stateStore.state.value.runMode)
-                val parsed = withContext(Dispatchers.Default) {
-                    parseOutboundImportContent(file.content, formatter)
+                val (parsed, fullConfig) = withContext(Dispatchers.Default) {
+                    val nativeContent = detectFullRoutingContent(file.content)
+                    if (nativeContent != null) {
+                        parseFullRoutingImport(nativeContent).let { it.outcome to it.config }
+                    } else {
+                        parseOutboundImportContent(file.content, formatter) to null
+                    }
                 }
-                if (parsed.accepted.isEmpty()) {
+                if (parsed.accepted.isEmpty() && fullConfig == null) {
                     presentImportResult(
                         parsed.toImportResultPresentation(committed = false),
                         addFileFailedMessage,
@@ -424,15 +430,17 @@ internal fun OutboundGroupListPage(
                     resources.getString(R.string.outbound_group_name_duplicate, name, ordinal)
                 }
                 val withGroup = snapshot.withSavedOutboundGroup(
-                    OutboundGroupState(id = 0, name = groupName),
+                    OutboundGroupState(id = 0, name = groupName, fullConfigImport = fullConfig != null),
                 )
                 val group = withGroup.outboundGroups.last()
                 val plan = withContext(Dispatchers.Default) {
                     withGroup.planOutboundImport(
                         groupId = group.id,
                         parsed = parsed,
-                        replaceGroup = false,
+                        replaceGroup = fullConfig != null,
                         strict = false,
+                        allowEmpty = fullConfig != null,
+                        fullConfig = fullConfig,
                     )
                 }
                 if (!plan.committed) {
@@ -442,8 +450,20 @@ internal fun OutboundGroupListPage(
                     )
                     return@launch
                 }
-                // persistImport validates the candidate itself; validating here as well would
-                // double the most expensive step and widen the window for a Conflict.
+                // If another native profile has priority, also validate the new profile
+                // in isolation before committing it. The repository validates the actual active state.
+                if (fullConfig != null && snapshot.outboundGroups.any {
+                        it.enabled && it.fullConfigImport && it.fullRoutingConfig.isNotBlank()
+                    }) {
+                    stage = ImportStage.VALIDATE
+                    withContext(Dispatchers.IO) {
+                        validateSingBoxRuntimeConfiguration(appContext, plan.state.copy(
+                            outboundGroups = plan.state.outboundGroups.map {
+                                if (it.id != group.id && it.fullConfigImport) it.copy(enabled = false) else it
+                            },
+                        ))
+                    }
+                }
                 stage = ImportStage.COMMIT
                 when (
                     val persist = services.outboundRepository.persistImport(snapshot, plan.state)
@@ -482,7 +502,7 @@ internal fun OutboundGroupListPage(
                             error = persist.error,
                         )
                         presentImportResult(
-                            importFailureResultPresentation(persist.error.message ?: addFileFailedMessage),
+                            importFailureResultPresentation(fileImportError(ImportStage.VALIDATE, persist.error)),
                             addFileFailedMessage,
                         )
                     }
@@ -495,7 +515,7 @@ internal fun OutboundGroupListPage(
                             error = persist.error,
                         )
                         presentImportResult(
-                            importFailureResultPresentation(persist.error.message ?: addFileFailedMessage),
+                            importFailureResultPresentation(fileImportError(ImportStage.COMMIT, persist.error)),
                             addFileFailedMessage,
                         )
                     }
@@ -511,7 +531,10 @@ internal fun OutboundGroupListPage(
                     stage = stage,
                     error = error,
                 )
-                services.tipNotifier.showError(error, addFileFailedMessage)
+                presentImportResult(
+                    importFailureResultPresentation(fileImportError(stage, error)),
+                    addFileFailedMessage,
+                )
             } finally {
                 addingFromFile = false
             }
@@ -1422,6 +1445,18 @@ private fun OutboundGroupBatchProgressDialog(
  * extension, falling back to the URI's last segment so a file provider that publishes no
  * name still yields a usable group.
  */
+// Include a code location for otherwise anonymous Kotlin null checks; do not
+// attach subscription contents, node credentials or file paths to the error.
+private fun fileImportError(stage: ImportStage, error: Throwable): String {
+    val message = sanitizeImportMessage(error.message ?: error.javaClass.simpleName)
+    val frame = error.stackTrace.firstOrNull {
+        it.className.startsWith("engine.") || it.className.startsWith("features.") ||
+            it.className.startsWith("app.") || it.className.startsWith("data.")
+    }
+    val location = frame?.let { "${it.className.substringAfterLast('.')}${"."}${it.methodName}:${it.lineNumber}" }.orEmpty()
+    return "[${stage.logValue}] $message" + if (location.isEmpty()) "" else "\n$location"
+}
+
 private data class GroupImportFile(
     val content: String,
     val groupName: String,
@@ -2032,6 +2067,7 @@ private fun OutboundGroupEditorSheet(
     val updateInterval = updateIntervalInput.text
     var updateViaProxy by remember(editorSession) { mutableStateOf(group?.updateViaProxy == true) }
     var strictImport by remember(editorSession) { mutableStateOf(group?.strictImport == true) }
+    var fullConfigImport by remember(editorSession) { mutableStateOf(group?.fullConfigImport == true) }
     var ageSecretKeyInput by remember(editorSession) { mutableStateOf(TextFieldValue(group?.ageSecretKey.orEmpty())) }
     val ageSecretKey = ageSecretKeyInput.text
     val validUrl = url.isBlank() || url.isValidManualSubscriptionUrl()
@@ -2060,7 +2096,8 @@ private fun OutboundGroupEditorSheet(
         updateInterval != group?.updateInterval.orEmpty() ||
         userAgent != initialUserAgentOption.resolveUserAgent(initialCustomUserAgent) ||
         ageSecretKey != group?.ageSecretKey.orEmpty() || updateViaProxy != (group?.updateViaProxy == true) ||
-        strictImport != (group?.strictImport == true)
+        strictImport != (group?.strictImport == true) ||
+        fullConfigImport != (group?.fullConfigImport == true)
     SideEffect { onDirtyChanged(show && dirty) }
 
     val title = stringResource(if (group == null) R.string.outbound_group_add else R.string.outbound_group_edit)
@@ -2088,6 +2125,8 @@ private fun OutboundGroupEditorSheet(
             updateViaProxy = updateViaProxy,
             ageSecretKey = ageSecretKey.trim(),
             strictImport = strictImport,
+            fullConfigImport = fullConfigImport,
+            fullRoutingConfig = if (fullConfigImport) group?.fullRoutingConfig.orEmpty() else "",
         )
         onSave(edited.clearingSubscriptionMetadataChangedFrom(group))
     }
@@ -2302,6 +2341,25 @@ private fun OutboundGroupEditorSheet(
                     choices = landingLabels,
                     selected = landing,
                     onSelect = { landing = it },
+                )
+            }
+            item(key = "full-routing-import") {
+                SettingsSwitchRow(
+                    title = stringResource(R.string.outbound_group_full_routing_import),
+                    summary = if (fullConfigImport) {
+                        val count = remember(group?.fullRoutingConfig) {
+                            nativePolicyGroupTags(group?.fullRoutingConfig.orEmpty()).size
+                        }
+                        if (group?.fullRoutingConfig.isNullOrBlank()) {
+                            stringResource(R.string.outbound_group_builtin_routing_summary)
+                        } else {
+                            stringResource(R.string.outbound_group_full_routing_loaded, count)
+                        }
+                    } else stringResource(R.string.outbound_group_full_routing_import_summary),
+                    horizontalPadding = 0.dp,
+                    icon = Icons.Rounded.Security,
+                    checked = fullConfigImport,
+                    onCheckedChange = { fullConfigImport = it },
                 )
             }
             item(key = "subscription-options") {
@@ -2533,6 +2591,7 @@ private fun OutboundGroupState.clearingSubscriptionMetadataChangedFrom(
         )
     }
     if (
+        fullConfigImport != previous.fullConfigImport ||
         aliasFilter != previous.aliasFilter ||
         userAgent != previous.userAgent ||
         requestHeaders != previous.requestHeaders ||

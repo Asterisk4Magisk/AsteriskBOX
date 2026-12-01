@@ -26,7 +26,7 @@ internal const val AsteriskDatabaseName = "asteriskbox-state.db"
         CustomResourceFileEntity::class,
         ProxyAppListSelectedAppEntity::class,
     ],
-    version = 10,
+    version = 11,
     exportSchema = true,
 )
 
@@ -242,5 +242,12 @@ internal val MIGRATION_9_10 = object : Migration(9, 10) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE outbound_groups ADD COLUMN landing TEXT NOT NULL DEFAULT ''")
         db.execSQL("ALTER TABLE outbound_groups ADD COLUMN aliasFilter TEXT NOT NULL DEFAULT ''")
+    }
+}
+
+internal val MIGRATION_10_11 = object : Migration(10, 11) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE outbound_groups ADD COLUMN fullConfigImport INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE outbound_groups ADD COLUMN fullRoutingConfig TEXT NOT NULL DEFAULT ''")
     }
 }
