@@ -58,6 +58,7 @@ internal data class AppBackupSettings(
     val hideLauncherIcon: Boolean = BackupDefaults.hideLauncherIcon,
     val autoHideNavigationBar: Boolean = BackupDefaults.autoHideNavigationBar,
     val navigationBarStyle: Int = BackupDefaults.navigationBarStyle,
+    val mainSwitchLocation: Int = BackupDefaults.mainSwitchLocation,
     val outboundListLayout: Int = BackupDefaults.outboundListLayout,
     val outboundListSort: Int = BackupDefaults.outboundListSort,
     val selectorSelections: Map<String, String> = BackupDefaults.selectorSelections,

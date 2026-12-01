@@ -38,9 +38,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
@@ -81,6 +85,7 @@ import app.LocalNavigator
 import app.LocalUpdateAppState
 import app.R
 import app.collectAppState
+import app.modes.MainSwitchLocationHomeCard
 import app.modes.NetworkActivityStyleLines
 import app.modes.RunModeBpf2Socks
 import app.modes.RunModeEbpf
@@ -194,6 +199,7 @@ fun SingBoxDashboardPage(
     val listState = rememberLazyListState()
     ObserveMonitoring(MonitoringIntent.Home)
     val serviceControl = LocalHomeServiceControl.current
+    val showServiceSwitch = appState.mainSwitchLocation == MainSwitchLocationHomeCard
     val serviceOperationInProgress = serviceControl.serviceOperationInProgress
     val modeOperationInProgress = serviceControl.modeOperationInProgress
     val controllerState = remember(appState.proxyRunning, appState.runMode, appState.singBoxMode) {
@@ -291,6 +297,7 @@ fun SingBoxDashboardPage(
                             HomeControllerCard(
                                 fillRow = sideBySide,
                                 controllerState = controllerState,
+                                showServiceSwitch = showServiceSwitch,
                                 serviceOperationInProgress = serviceOperationInProgress,
                                 modeOperationInProgress = modeOperationInProgress,
                                 onModeSelected = ::changeMode,
@@ -429,6 +436,7 @@ fun SingBoxDashboardPage(
 private fun HomeControllerCard(
     fillRow: Boolean,
     controllerState: HomeControllerState,
+    showServiceSwitch: Boolean,
     serviceOperationInProgress: Boolean,
     modeOperationInProgress: Boolean,
     onModeSelected: (Int) -> Unit,
@@ -439,6 +447,12 @@ private fun HomeControllerCard(
     // card never changes height between running and stopped states.
     val runtimeText = uptime ?: HomeServiceUptimePlaceholder
     val serviceEnabled = controllerState.serviceStatus == HomeServiceStatus.Enabled
+    val serviceControl = LocalHomeServiceControl.current
+    val operationLabelRes = serviceControl.inProgressLabelRes
+        .takeUnless { !showServiceSwitch && serviceControl.operation == HomeServiceOperation.Applying }
+    val serviceStatus = stringResource(
+        operationLabelRes ?: if (serviceEnabled) R.string.home_service_enabled else R.string.home_service_disabled,
+    )
     val colors = MaterialTheme.colorScheme
     val colorAnimationSpec = AsteriskMotion.effects<Color>()
     // Stopped uses the error scheme so the hero reads as "needs attention".
@@ -477,11 +491,7 @@ private fun HomeControllerCard(
             verticalArrangement = Arrangement.spacedBy(HomeChinStripPadding),
         ) {
             AsteriskFocusSurface(
-                title = if (controllerState.serviceStatus == HomeServiceStatus.Enabled) {
-                    stringResource(R.string.home_service_enabled)
-                } else {
-                    stringResource(R.string.home_service_disabled)
-                },
+                title = serviceStatus,
                 modifier = Modifier.fillMaxWidth(),
                 density = FocusDensity.Large,
                 // The runtime now sits where the mode label used to be: right under
@@ -492,9 +502,7 @@ private fun HomeControllerCard(
                 summaryStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
                 summaryContentDescription = uptime
                     ?.let { value -> stringResource(R.string.home_service_uptime, value) }
-                    ?: stringResource(
-                        if (serviceEnabled) R.string.home_service_enabled else R.string.home_service_disabled,
-                    ),
+                    ?: serviceStatus,
                 stateIcon = if (serviceEnabled) Icons.Rounded.VpnLock else Icons.Rounded.PublicOff,
                 // The inner card is the accent one, matching the accent color
                 // picked in Settings > Personalization.
@@ -505,11 +513,19 @@ private fun HomeControllerCard(
                 // corner arcs alike.
                 shapeOverride = RoundedCornerShape(HomeChinInnerRadius),
                 primaryAction = {
-                    ServiceModeChip(
-                        modeLabel = runModeLabel(controllerState.runMode),
-                        containerColor = modeChipContainer,
-                        contentColor = modeChipContent,
-                    )
+                    if (showServiceSwitch) {
+                        HomeServiceSwitch(
+                            checked = serviceEnabled,
+                            containerColor = heroContainer,
+                            contentColor = heroContent,
+                        )
+                    } else {
+                        ServiceModeChip(
+                            modeLabel = runModeLabel(controllerState.runMode),
+                            containerColor = modeChipContainer,
+                            contentColor = modeChipContent,
+                        )
+                    }
                 },
                 forcePrimaryActionStacked = shouldStackHomeServiceRuntimeSummary(),
             )
@@ -1263,6 +1279,55 @@ private fun rememberServiceUptimeText(): String? {
     }
     if (!appState.proxyRunning) return null
     return formatHomeServiceUptime(uptimeMillis)
+}
+
+@Composable
+private fun HomeServiceSwitch(
+    checked: Boolean,
+    containerColor: Color,
+    contentColor: Color,
+) {
+    val control = LocalHomeServiceControl.current
+    val label = stringResource(
+        control.inProgressLabelRes
+            ?: if (checked) R.string.home_service_stop else R.string.home_service_start,
+    )
+    val checkedTrackColor = MaterialTheme.colorScheme.secondaryContainer
+
+    Switch(
+        checked = checked,
+        onCheckedChange = { control.toggleService() },
+        modifier = Modifier.semantics { contentDescription = label },
+        enabled = !control.busy,
+        thumbContent = {
+            Box(Modifier.size(16.dp), contentAlignment = Alignment.Center) {
+                if (control.serviceOperationInProgress) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(14.dp),
+                        color = LocalContentColor.current,
+                        strokeWidth = 2.dp,
+                    )
+                } else if (checked) {
+                    Icon(imageVector = Icons.Rounded.Check, contentDescription = null)
+                }
+            }
+        },
+        colors = SwitchDefaults.colors(
+            checkedThumbColor = containerColor,
+            checkedTrackColor = checkedTrackColor,
+            checkedIconColor = contentColor,
+            uncheckedThumbColor = contentColor,
+            uncheckedTrackColor = Color.Transparent,
+            uncheckedBorderColor = contentColor,
+            disabledCheckedThumbColor = containerColor,
+            disabledCheckedTrackColor = checkedTrackColor,
+            disabledCheckedIconColor = contentColor,
+            disabledUncheckedThumbColor = contentColor,
+            disabledUncheckedTrackColor = Color.Transparent,
+            disabledUncheckedBorderColor = contentColor,
+            disabledUncheckedIconColor = containerColor,
+        ),
+    )
 }
 
 @Composable
