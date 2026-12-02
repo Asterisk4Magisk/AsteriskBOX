@@ -69,6 +69,7 @@ internal fun AppState.preferenceValues(): Map<String, AppPreferenceValue> = buil
     boolean(KeyLocalProxyListenAllInterfaces, localProxyListenAllInterfaces)
     string(KeyLocalProxyUsername, localProxyUsername)
     string(KeyLocalProxyPassword, localProxyPassword)
+    boolean(KeyEnableVpnPrivateAddressBypass, enableVpnPrivateAddressBypass)
     boolean(KeyEnableVpnAppendHttpProxy, enableVpnAppendHttpProxy)
     boolean(KeyEnableVpnHevTun, enableVpnHevTun)
     string(KeyTunMtu, tunMtu)

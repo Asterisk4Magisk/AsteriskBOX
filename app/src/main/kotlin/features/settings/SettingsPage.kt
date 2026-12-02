@@ -482,6 +482,7 @@ private fun SettingsContent(
                     ebpfLocalDnsMode = ebpfLocalDnsMode,
                     enableLocalDns = appState.enableLocalDns,
                     enableTrafficStatsNotification = appState.enableTrafficStatsNotification,
+                    enableVpnPrivateAddressBypass = appState.enableVpnPrivateAddressBypass,
                     enableVpnAppendHttpProxy = appState.enableVpnAppendHttpProxy,
                     enableVpnHevTun = appState.enableVpnHevTun,
                     enableAutoConnect = appState.enableAutoConnect,
@@ -505,6 +506,9 @@ private fun SettingsContent(
                     },
                     onEnableTrafficStatsNotificationChange = { enabled ->
                         updateAppState { state -> state.copy(enableTrafficStatsNotification = enabled) }
+                    },
+                    onEnableVpnPrivateAddressBypassChange = { enabled ->
+                        updateAppState { state -> state.copy(enableVpnPrivateAddressBypass = enabled) }
                     },
                     onEnableVpnAppendHttpProxyChange = { enabled ->
                         updateAppState { state -> state.copy(enableVpnAppendHttpProxy = enabled) }

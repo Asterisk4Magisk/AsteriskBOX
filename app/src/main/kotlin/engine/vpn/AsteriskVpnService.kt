@@ -23,7 +23,6 @@ import app.modes.ProxyAppListModeBlacklist
 import app.modes.ProxyAppListModeGlobal
 import app.modes.ProxyAppListModeWhitelist
 import androidx.core.app.NotificationCompat
-import engine.network.NetworkDefaults
 import engine.proxy.LocalProxyLoopbackAddress
 import engine.vpn.hevtun.HevTunRuntime
 import features.boot.VpnResumeReceiver
@@ -361,7 +360,7 @@ class AsteriskVpnService : VpnService() {
                 .addAddress(config.ipv6Address, config.ipv6PrefixLength)
         }
 
-        builder.applyVpnRoutes(config)
+        builder.addVpnDefaultRoutes(config)
 
         if (config.enableLocalDns) {
             config.dnsServers.forEach { dnsServer ->
@@ -373,14 +372,6 @@ class AsteriskVpnService : VpnService() {
         builder.applyAppendHttpProxy(config)
 
         return builder.establish() ?: error(getString(R.string.error_vpn_tunnel_establish_failed))
-    }
-
-    private fun Builder.applyVpnRoutes(config: VpnServiceStartConfig): Builder {
-        addRoute(NetworkDefaults.IPV4_ANY_ADDRESS, 0)
-        if (config.enableIpv6 && config.ipv6Address != null) {
-            addRoute(NetworkDefaults.IPV6_ANY_ADDRESS, 0)
-        }
-        return this
     }
 
     private fun Builder.applyApplicationPolicy(config: VpnServiceStartConfig): Builder {
