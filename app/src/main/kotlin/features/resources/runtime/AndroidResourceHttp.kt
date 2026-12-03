@@ -3,7 +3,7 @@
 
 package features.resources.runtime
 
-import app.ProjectInfo
+import engine.network.NetworkDefaults
 import engine.network.ProxyCredentials
 import engine.network.isPort
 import engine.network.toSocksProxy
@@ -48,9 +48,7 @@ internal fun URI.toHttpConnection(
         readTimeout = 60_000
         instanceFollowRedirects = true
         requestMethod = "GET"
-        setRequestProperty("User-Agent", ResourceFileDefaultUserAgent)
+        setRequestProperty("User-Agent", NetworkDefaults.PROJECT_HTTP_USER_AGENT)
         headers.forEach { (name, value) -> setRequestProperty(name, value) }
     }
 }
-
-private const val ResourceFileDefaultUserAgent = "${ProjectInfo.PROJECT_NAME}/v${ProjectInfo.VERSION_NAME}"
