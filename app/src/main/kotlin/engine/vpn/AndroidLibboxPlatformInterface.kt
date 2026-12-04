@@ -279,7 +279,7 @@ internal class AndroidLibboxPlatformInterface(
 
     override fun closeDefaultInterfaceMonitor(listener: InterfaceUpdateListener) {
         defaultNetworkCallback?.let { callback ->
-            runCatching { connectivityManager.unregisterNetworkCallback(callback) }
+            val _ = runCatching { connectivityManager.unregisterNetworkCallback(callback) }
         }
         defaultNetworkCallback = null
     }

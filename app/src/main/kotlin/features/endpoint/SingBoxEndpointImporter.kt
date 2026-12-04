@@ -140,18 +140,20 @@ internal object SingBoxEndpointImporter {
                 )
                 return@mapIndexedNotNull null
             }
-            runCatching {
+            val validation = runCatching {
                 SingBoxDeprecatedConfigValidator.validate(
                     buildJsonObject { put("endpoints", JsonArray(listOf(endpoint))) },
                 )
-            }.onFailure {
+            }
+            if (validation.isFailure) {
                 issues += importParseError(
                     reason = ImportIssueReason.UNSUPPORTED_OPTION,
                     sourceIndex = index,
                     message = "Endpoint entry uses deprecated or unsupported options",
                     detectedType = type,
                 )
-            }.getOrNull() ?: return@mapIndexedNotNull null
+                return@mapIndexedNotNull null
+            }
             val sourceTag = endpoint.stringOrNull("tag")?.trim().orEmpty()
             val remarks = sourceTag
                 .takeUnless(::isManagedSingBoxTag)

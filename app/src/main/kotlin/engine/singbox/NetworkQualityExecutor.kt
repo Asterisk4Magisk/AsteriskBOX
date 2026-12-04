@@ -75,12 +75,14 @@ internal class ServiceNetworkQualityExecutor(
         sessionRef.set(session)
         awaitClose {
             sessionRef.set(null)
-            runCatching { session.close() }
+            val _ = runCatching { session.close() }
         }
     }.flowOn(Dispatchers.IO)
 
     override fun cancel() {
-        sessionRef.getAndSet(null)?.let { runCatching { it.close() } }
+        sessionRef.getAndSet(null)?.let {
+            val _ = runCatching { it.close() }
+        }
     }
 }
 
@@ -104,12 +106,14 @@ internal class StandaloneNetworkQualityExecutor : NetworkQualityExecutor {
         test.start(configUrl, serial, maxRuntimeSeconds, http3, handler)
         awaitClose {
             testRef.set(null)
-            runCatching { test.cancel() }
+            val _ = runCatching { test.cancel() }
         }
     }.flowOn(Dispatchers.IO)
 
     override fun cancel() {
-        testRef.getAndSet(null)?.let { runCatching { it.cancel() } }
+        testRef.getAndSet(null)?.let {
+            val _ = runCatching { it.cancel() }
+        }
     }
 }
 

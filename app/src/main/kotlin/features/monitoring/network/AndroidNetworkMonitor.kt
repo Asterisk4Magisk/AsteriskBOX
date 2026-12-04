@@ -111,7 +111,7 @@ internal class AndroidNetworkMonitor(context: Context) {
             .onFailure { close(it) }
         publish()
         awaitClose {
-            runCatching { connectivityManager.unregisterNetworkCallback(callback) }
+            val _ = runCatching { connectivityManager.unregisterNetworkCallback(callback) }
         }
     }.conflate()
 }

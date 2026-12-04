@@ -77,8 +77,8 @@ internal class AndroidLibboxServiceRuntime(
                 config.pluginEnvelope(),
             )
         }.onFailure {
-            runCatching { server.closeService() }
-            runCatching { server.close() }
+            val _ = runCatching { server.closeService() }
+            val _ = runCatching { server.close() }
             platformInterface.closeTun()
             throw it
         }

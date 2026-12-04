@@ -162,7 +162,7 @@ internal object SingBoxDeprecatedConfigValidator {
         field: String,
         parentPointer: String,
     ) {
-        objectValue?.get(field) ?: return
+        if (objectValue?.get(field) == null) return
         deprecated("$parentPointer/${jsonPointerToken(field)}")
     }
 

@@ -113,7 +113,7 @@ internal class SingBoxCommandClient(
                     modeStatus.value = ClashModeStatus(disconnected = true)
                 }
             }
-            runCatching { nextClient.disconnect() }
+            val _ = runCatching { nextClient.disconnect() }
             throw error
         }
     }
@@ -126,7 +126,9 @@ internal class SingBoxCommandClient(
                 modeStatus.value = ClashModeStatus(disconnected = true)
             }
         }
-        previous?.let { runCatching { it.disconnect() } }
+        previous?.let {
+            val _ = runCatching { it.disconnect() }
+        }
     }
 
     fun dnsEvents(token: String) = requireClient().streamDnsEvents(token)
@@ -143,7 +145,9 @@ internal class SingBoxCommandClient(
                 }
             }
             val session = requireClient().probeProxyIp(request.outboundTag, request.url, token, handler)
-            continuation.invokeOnCancellation { runCatching { session.close() } }
+            continuation.invokeOnCancellation {
+                val _ = runCatching { session.close() }
+            }
         }
 
     fun selectOutbound(groupTag: String, outboundTag: String) {
@@ -231,7 +235,9 @@ internal class SingBoxCommandClient(
             }
             suspendCancellableCoroutine { continuation ->
                 // gomobile calls are blocking; cancellation must cancel the native gRPC context.
-                continuation.invokeOnCancellation { runCatching { active.disconnect() } }
+                continuation.invokeOnCancellation {
+                    val _ = runCatching { active.disconnect() }
+                }
                 Dispatchers.IO.asExecutor().execute {
                     runCatching { active.setClashMode(requested) }.fold(
                         onSuccess = { continuation.resume(Unit) },

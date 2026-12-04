@@ -457,7 +457,7 @@ class AsteriskVpnService : VpnService() {
         }
         tunFileDescriptor = null
         running = false
-        runCatching { session?.close() }
+        val _ = runCatching { session?.close() }
         session = null
         if (removeForeground) stopForegroundNotification()
     }

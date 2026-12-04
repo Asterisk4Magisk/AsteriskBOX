@@ -115,7 +115,7 @@ internal class AndroidResourceFileRepository(
                     requireCurrentCustomFile(previousFile, currentAppState())
                     store.deleteCustom(previousFile)
                 } catch (error: Throwable) {
-                    runCatching { store.deleteCustom(customFile) }
+                    val _ = runCatching { store.deleteCustom(customFile) }
                     throw error
                 }
             }
@@ -254,7 +254,7 @@ internal class AndroidResourceFileRepository(
             store.currentStatus(customResourceFiles)
         }
         result.onSuccess {
-            runCatching { notifier.dismiss() }
+            val _ = runCatching { notifier.dismiss() }
         }.onFailure { error ->
             when (error) {
                 is CancellationException -> {
@@ -263,12 +263,12 @@ internal class AndroidResourceFileRepository(
 
                 is AndroidResourceFileDownloadCancelledException -> {
                     AndroidResourceFileLogger.info("Resource file update cancelled")
-                    runCatching { notifier.dismiss() }
+                    val _ = runCatching { notifier.dismiss() }
                 }
 
                 else -> {
                     AndroidResourceFileLogger.error("Failed to update resource files", error)
-                    runCatching { notifier.showFailed(error.message ?: error::class.simpleName.orEmpty()) }
+                    val _ = runCatching { notifier.showFailed(error.message ?: error::class.simpleName.orEmpty()) }
                 }
             }
         }
