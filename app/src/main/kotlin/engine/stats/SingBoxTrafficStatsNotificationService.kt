@@ -11,6 +11,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.IBinder
 import androidx.core.content.ContextCompat
@@ -24,6 +25,7 @@ import engine.singbox.runtime.SingBoxProxiesState
 import engine.singbox.runtime.SingBoxTrafficSample
 import engine.vpn.AndroidLibboxRuntime
 import features.logs.AndroidAppLogger
+import features.quicksettings.RootQuickSettingsOperationService
 import io.nekohasekai.libbox.StatusMessage
 import java.math.BigInteger
 import kotlinx.coroutines.CancellationException
@@ -65,6 +67,7 @@ class SingBoxTrafficStatsNotificationService : Service() {
     private val screenObserver = ScreenInteractiveObserver(this, ::onScreenInteractiveChanged)
     private val notificationManager by lazy { getSystemService(NotificationManager::class.java) }
     private val speedIcon by lazy { TrafficSpeedNotificationIcon(resources.displayMetrics.density) }
+    private val stopProxyIntent by lazy { RootQuickSettingsOperationService.stopFromNotificationIntent(this) }
     private val contentIntent by lazy {
         PendingIntent.getActivity(
             this,
@@ -257,6 +260,13 @@ class SingBoxTrafficStatsNotificationService : Service() {
             .setContentText(content.summary)
             .setStyle(Notification.BigTextStyle().bigText(content.expandedText))
             .setContentIntent(contentIntent)
+            .addAction(
+                Notification.Action.Builder(
+                    Icon.createWithResource(this, R.drawable.ic_qs_proxy),
+                    getString(R.string.home_service_stop),
+                    stopProxyIntent,
+                ).build(),
+            )
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setLocalOnly(true)
