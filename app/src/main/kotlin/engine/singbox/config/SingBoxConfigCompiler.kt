@@ -50,7 +50,6 @@ import engine.singbox.plugin.PluginOutboundPlan
 import engine.singbox.plugin.PluginTarget
 import engine.singbox.plugin.compilePluginOutbounds
 import engine.singbox.plugin.pluginTarget
-import engine.singbox.plugin.withLocalizedVlessXrayErrors
 import engine.singbox.effectiveEbpfDnsMode
 import engine.singbox.EbpfLocalDataPlanes
 import engine.singbox.EbpfSharedDataPlanes
@@ -119,7 +118,7 @@ internal object SingBoxConfigCompiler {
         runMode: Int = appState.runMode,
         exposePorts: Boolean = true,
         customResourceFileOverrides: Map<Int, File> = emptyMap(),
-    ): CompiledSingBoxConfig = context.withLocalizedVlessXrayErrors {
+    ): CompiledSingBoxConfig {
         val generated = generate(context, appState, runMode, exposePorts, customResourceFileOverrides)
         val overridden = applySingBoxConfigOverride(
             generated, appState.enableConfigOverrideScript, appState.configOverrideScript,
@@ -136,7 +135,7 @@ internal object SingBoxConfigCompiler {
         val runtime = if (includeFlowMetadata) compiled.root.withFlowMetadata(context) else compiled.root
         val encoded = if (includeFlowMetadata) runtime.toString() else encodeSingBoxJson(runtime)
         if (!context.skipsBundledCoreConfigCheck(runMode)) SingBoxConfigChecker.check(runtime, encoded)
-        CompiledSingBoxConfig(encoded, compiled.plans, pluginTarget)
+        return CompiledSingBoxConfig(encoded, compiled.plans, pluginTarget)
     }
 
     internal fun generate(

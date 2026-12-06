@@ -3,8 +3,6 @@
 
 package engine.singbox.plugin
 
-import android.content.Context
-import app.R
 import engine.singbox.config.encodeSingBoxJson
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -28,12 +26,6 @@ import utils.stringOrEmpty
  * README): the VLESS (Xray) plugin reads them, the built-in core does not
  * know them. A node is stored once and runs on either implementation.
  */
-
-/** A vless outbound needs the Xray plugin while the built-in core serves vless. */
-internal class VlessXrayRequiredException(
-    val tag: String,
-    val features: List<String>,
-) : IllegalArgumentException("Outbound $tag uses Xray-only features (${features.joinToString(", ")})")
 
 internal fun JsonObject.supportsVlessPluginGroupLanding(): Boolean = try {
     val tag = stringOrEmpty("tag")
@@ -117,21 +109,6 @@ internal fun JsonObject.withoutXrayVlessExtensions(): JsonObject {
         outbound["transport"] = JsonObject(transport - setOf("authority", "multi_mode"))
     }
     return JsonObject(outbound)
-}
-
-/** Builds the user-facing error for [error] with this context's strings. */
-internal fun Context.vlessXrayRequiredMessage(error: VlessXrayRequiredException): String =
-    getString(
-        R.string.plugin_vless_xray_required,
-        error.tag,
-        error.features.joinToString(getString(R.string.plugin_vless_feature_separator)),
-    )
-
-/** Runs [block], turning a [VlessXrayRequiredException] into a localized failure. */
-internal inline fun <T> Context.withLocalizedVlessXrayErrors(block: () -> T): T = try {
-    block()
-} catch (error: VlessXrayRequiredException) {
-    throw IllegalArgumentException(vlessXrayRequiredMessage(error), error)
 }
 
 private val VlessPluginUnsupportedTlsFields = listOf(

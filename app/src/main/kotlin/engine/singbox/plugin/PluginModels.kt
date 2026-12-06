@@ -95,18 +95,25 @@ internal object PluginOutbounds {
     /** Types that only exist as plugins. */
     val pluginOnly: List<PluginRequirement> = listOf(mieru, shadowQuic, juicity, sudoku)
 
-    /** Types the core also implements; they use the plugin only when the user switches them. */
-    val switchable: List<PluginRequirement> = listOf(vless, hysteria2, naive)
+    /** Types the core also implements and for which the user can enable a plugin. */
+    val switchable: List<PluginRequirement> = listOf(hysteria2, naive)
 
-    val all: List<PluginRequirement> = pluginOnly + switchable
+    val all: List<PluginRequirement> = pluginOnly + vless + switchable
 
     /**
      * The plugin that serves [outboundType], or null when the core serves it.
-     * [pluginProtocols] lists the switchable types moved to their plugin.
+     * [pluginProtocols] lists the enabled switchable implementations.
+     * VLESS uses its plugin automatically for outbounds with Xray-only features.
      */
-    fun requirementFor(outboundType: String, pluginProtocols: Collection<String>): PluginRequirement? =
-        pluginOnly.firstOrNull { requirement -> requirement.outboundType == outboundType }
+    fun requirementFor(
+        outboundType: String,
+        pluginProtocols: Collection<String>,
+        requiresVlessPlugin: () -> Boolean,
+    ): PluginRequirement? {
+        if (outboundType == vless.outboundType) return vless.takeIf { requiresVlessPlugin() }
+        return pluginOnly.firstOrNull { requirement -> requirement.outboundType == outboundType }
             ?: switchable.firstOrNull { requirement ->
                 requirement.outboundType == outboundType && outboundType in pluginProtocols
             }
+    }
 }

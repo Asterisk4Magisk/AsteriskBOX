@@ -100,9 +100,8 @@ internal fun AppState.groupLandingTargets(
 
 private fun JsonObject.supportsGroupLandingProxy(type: String, pluginProtocols: Collection<String>): Boolean {
     if (type !in SupportedSingBoxProxyOutboundTypes || type == "shadowtls") return false
-    val plugin = PluginOutbounds.requirementFor(type, pluginProtocols)
-    if (plugin != null) return supportsPluginGroupLanding(plugin)
-    return type != PluginOutbounds.vless.outboundType || xrayOnlyVlessFeatures().isEmpty()
+    val plugin = PluginOutbounds.requirementFor(type, pluginProtocols) { xrayOnlyVlessFeatures().isNotEmpty() }
+    return plugin == null || supportsPluginGroupLanding(plugin)
 }
 
 private fun JsonObject.landingMemberTags(): List<String> {

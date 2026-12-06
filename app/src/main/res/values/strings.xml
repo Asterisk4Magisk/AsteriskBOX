@@ -785,10 +785,7 @@
     <string name="plugin_use_plugin">Use the %1$s plugin</string>
     <string name="plugin_use_hysteria2_summary">Replaces the built-in implementation; port hopping is not supported</string>
     <string name="plugin_use_naive_summary">Replaces the built-in implementation; QUIC is not supported</string>
-    <string name="plugin_use_vless_summary">Adds XHTTP, XDRIVE, mKCP and VLESS Encryption</string>
     <string name="plugin_missing_message">The %1$s plugin (%2$s) is not installed. Install it from Advanced settings → Plugins and try again.</string>
-    <string name="plugin_vless_feature_separator">", "</string>
-    <string name="plugin_vless_xray_required">Outbound %1$s uses Xray-only features (%2$s). Enable the VLESS (Xray) plugin.</string>
 
     <!-- Selectors -->
     <string name="selector_add">Add selector</string>

@@ -94,31 +94,17 @@ internal fun compilePluginOutbounds(
     val compiledOutbounds = buildJsonArray {
         outbounds.forEach { element ->
             val outbound = element as? JsonObject
-            val type = (outbound?.get("type") as? JsonPrimitive)?.contentOrNull
-            val requirement = type?.let { outboundType ->
-                PluginOutbounds.requirementFor(outboundType, pluginProtocols)
-            }
-            if (outbound != null && requirement == null && type == PluginOutbounds.vless.outboundType) {
-                // The built-in core serves vless: it must not see the Xray extension fields.
-                val features = outbound.xrayOnlyVlessFeatures()
-                when {
-                    features.isEmpty() -> add(outbound.withoutXrayVlessExtensions())
-                    // A check (import, editor) accepts the node, as it does a plugin node whose
-                    // plugin is missing; only a start needs the plugin.
-                    target == null -> add(
-                        buildJsonObject {
-                            put("type", "socks")
-                            put("tag", outbound.stringOrEmpty("tag"))
-                            put("server", PluginSocksHost)
-                            put("server_port", ValidationPort)
-                        },
-                    )
-                    else -> throw VlessXrayRequiredException(outbound.stringOrEmpty("tag"), features)
-                }
+            if (outbound == null) {
+                add(element)
                 return@forEach
             }
-            if (outbound == null || requirement == null) {
-                add(element)
+            val type = outbound.stringOrEmpty("type")
+            val requirement = PluginOutbounds.requirementFor(type, pluginProtocols) {
+                outbound.xrayOnlyVlessFeatures().isNotEmpty()
+            }
+            if (requirement == null) {
+                // The built-in core serves vless: it must not see the Xray extension fields.
+                add(if (type == PluginOutbounds.vless.outboundType) outbound.withoutXrayVlessExtensions() else outbound)
                 return@forEach
             }
             val tag = outbound.stringOrEmpty("tag")

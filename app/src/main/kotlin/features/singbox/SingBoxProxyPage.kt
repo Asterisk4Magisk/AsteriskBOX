@@ -105,7 +105,9 @@ import app.modes.SingBoxProxySortName
 import app.selectableManagedOutbounds
 import app.withSelectorSelection
 import engine.singbox.config.APP_GLOBAL_SELECTOR
+import engine.singbox.config.parseSingBoxJson
 import engine.singbox.plugin.PluginOutbounds
+import engine.singbox.plugin.xrayOnlyVlessFeatures
 import engine.singbox.runtime.SingBoxProxiesState
 import engine.singbox.runtime.canStartUserDelayTest
 import engine.singbox.runtime.canStartProxyDelayTest
@@ -236,7 +238,11 @@ fun SingBoxProxyPage(
         buildMap {
             appState.outbounds.forEach { outbound ->
                 types[landings[outbound.groupId]]?.let { type -> put(managedOutboundGroupLandingTag(outbound.id), type) }
-                if (PluginOutbounds.requirementFor(outbound.type, appState.pluginProtocols) != null) {
+                val plugin = PluginOutbounds.requirementFor(outbound.type, appState.pluginProtocols) {
+                    runCatching { parseSingBoxJson(outbound.json).xrayOnlyVlessFeatures().isNotEmpty() }
+                        .getOrDefault(false)
+                }
+                if (plugin != null) {
                     put(outbound.tag, outbound.type)
                 }
             }
