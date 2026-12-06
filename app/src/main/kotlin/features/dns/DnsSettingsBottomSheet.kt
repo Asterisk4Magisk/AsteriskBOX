@@ -1743,6 +1743,7 @@ private fun DnsRuleMatchFieldEditor(
                     if (matcher == "package_name") {
                         AppPackagePickerAction(
                             values = values,
+                            excludeSelf = true,
                             onValuesChange = { nextValues ->
                                 onRuleChange(rule.withDnsRuleMatchValues(matcher, nextValues))
                             },
