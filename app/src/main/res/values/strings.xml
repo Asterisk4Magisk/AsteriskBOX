@@ -1620,6 +1620,7 @@
     <string name="settings_resource_files_restored">{name} restored from bundled assets</string>
     <string name="settings_resource_files_root_only">Only used in ROOT modes</string>
     <string name="settings_resource_files_size">Size {size}</string>
+    <string name="settings_resource_files_size_and_references">References %2$d · Size %1$s</string>
     <string name="settings_resource_files_source">Update source</string>
     <string name="settings_resource_files_source_custom">Custom</string>
     <string name="settings_resource_files_source_custom_title">Custom resource URLs</string>

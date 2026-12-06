@@ -517,6 +517,36 @@ internal fun AppState.managedRuleSetChoices(
     return custom
 }
 
+internal fun AppState.customResourceReferenceCounts(): Map<Int, Int> = buildMap {
+    fun countReferences(ids: Sequence<Int>) {
+        ids.distinct().forEach { id -> put(id, getOrDefault(id, 0) + 1) }
+    }
+
+    fun countRuleSetReferences(tags: Sequence<String>) {
+        countReferences(tags.mapNotNull { tag ->
+            managedTagIdentityOrNull(tag)?.takeIf { it.kind == ManagedTagKind.CUSTOM_RULE_SET }?.id
+        })
+    }
+
+    fun countRouteRule(rule: SingBoxRouteRuleState) {
+        countRuleSetReferences(rule.ruleSet.asSequence())
+        rule.logicalRules.forEach(::countRouteRule)
+    }
+
+    fun countDnsRule(rule: SingBoxDnsRuleState) {
+        val tags = rule.matches.asSequence()
+            .filter { match -> match.field == SingBoxRuleSetField }
+            .flatMap { match -> match.values.asSequence() }
+        countRuleSetReferences(tags)
+        rule.logicalRules.forEach(::countDnsRule)
+    }
+
+    routeRules.forEach(::countRouteRule)
+    dnsRules.forEach(::countDnsRule)
+    dnsServers.forEach { server -> countReferences(server.hostsResourceIds.asSequence()) }
+    countRuleSetReferences(tunBypassRuleSetTags.asSequence())
+}
+
 internal fun AppState.withRemovedManagedResourceFiles(
     fileNames: Set<String>,
 ): AppState {

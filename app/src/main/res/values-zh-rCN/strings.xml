@@ -1595,6 +1595,7 @@
     <string name="settings_resource_files_restored">{name} 已恢复为内置文件</string>
     <string name="settings_resource_files_root_only">仅用于 ROOT 运行模式</string>
     <string name="settings_resource_files_size">大小 {size}</string>
+    <string name="settings_resource_files_size_and_references">引用 %2$d · 大小 %1$s</string>
     <string name="settings_resource_files_source">更新来源</string>
     <string name="settings_resource_files_source_custom">自定义</string>
     <string name="settings_resource_files_source_custom_title">自定义资源地址</string>

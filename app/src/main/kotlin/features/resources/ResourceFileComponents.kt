@@ -329,6 +329,7 @@ internal fun ResourceFileCard(
 @Composable
 internal fun CustomResourceFileCard(
     fileStatus: CustomResourceFileStatus,
+    referenceCount: Int,
     onUpdate: (CustomResourceFileState) -> Unit,
     onReplace: (CustomResourceFileState) -> Unit,
     onEdit: (CustomResourceFileState) -> Unit,
@@ -353,6 +354,7 @@ internal fun CustomResourceFileCard(
         fileName = file.name,
         visualKind = ResourceVisualKind.Custom,
         status = fileStatus.status,
+        referenceCount = referenceCount,
         description = if (file.url.isBlank()) {
             stringResource(R.string.settings_resource_files_local_only)
         } else {
@@ -383,6 +385,7 @@ private fun ResourceFileCardSurface(
     actions: List<ResourceMenuEntry>,
     modifier: Modifier = Modifier,
     description: String? = null,
+    referenceCount: Int? = null,
     inGrid: Boolean,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
@@ -448,15 +451,15 @@ private fun ResourceFileCardSurface(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                if (status.exists) {
+                if (status.exists || referenceCount != null) {
                     Text(
-                        text = status.sizeText(),
+                        text = status.sizeText(referenceCount),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (!status.isBundledCore) {
+                    if (status.exists && !status.isBundledCore) {
                         Text(
                             text = status.updatedAtText(),
                             style = MaterialTheme.typography.bodySmall,
@@ -662,7 +665,11 @@ private fun ResourceFileStatus.updatedAtText(): String {
 }
 
 @Composable
-private fun ResourceFileStatus.sizeText(): String {
-    return stringResource(R.string.settings_resource_files_size)
-        .formatTemplate("size" to sizeBytes.toReadableBytes(maxUnit = ReadableByteUnit.MiB))
+private fun ResourceFileStatus.sizeText(referenceCount: Int?): String {
+    val size = if (exists) sizeBytes.toReadableBytes(maxUnit = ReadableByteUnit.MiB) else "—"
+    return if (referenceCount == null) {
+        stringResource(R.string.settings_resource_files_size).formatTemplate("size" to size)
+    } else {
+        stringResource(R.string.settings_resource_files_size_and_references, size, referenceCount)
+    }
 }

@@ -41,6 +41,7 @@ import app.R
 import app.ResourceFileKind
 import app.ResourceFilesStatus
 import app.collectAppState
+import app.customResourceReferenceCounts
 import app.navigation.Route
 import app.nextAvailableCustomResourceFileId
 import app.resourceFileUpdateSource
@@ -425,6 +426,14 @@ fun ResourceManagementPage(
     }
 
     val overview = reduceResourceOverview(status, appState.customResourceFiles)
+    val referenceCounts = remember(
+        appState.routeRules,
+        appState.dnsRules,
+        appState.dnsServers,
+        appState.tunBypassRuleSetTags,
+    ) {
+        appState.customResourceReferenceCounts()
+    }
     val lastUpdatedAtMillis = (
         ResourceFileKind.entries.map { kind -> status.statusOf(kind).updatedAtMillis } +
             status.customResourceFiles.map { file -> file.status.updatedAtMillis }
@@ -590,6 +599,7 @@ fun ResourceManagementPage(
         fun CustomFileCard(customFile: CustomResourceFileState, modifier: Modifier = Modifier) {
             CustomResourceFileCard(
                 fileStatus = status.statusOf(customFile),
+                referenceCount = referenceCounts.getOrDefault(customFile.id, 0),
                 inGrid = useResourceGrid,
                 modifier = modifier,
                 updateState = updateQueueState.displayStateOf(
