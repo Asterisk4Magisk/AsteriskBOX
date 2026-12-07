@@ -5,7 +5,7 @@ package features.subscription
 
 import app.DefaultOutboundSubscriptionUserAgent
 
-internal const val V2rayNgSubscriptionUserAgent = "v2rayNG/2.4.3"
+internal const val V2rayNgSubscriptionUserAgent = "v2rayNG/2.4.5"
 internal const val ClashMetaSubscriptionUserAgent = "clash.meta"
 
 internal enum class SubscriptionUserAgentOption {
