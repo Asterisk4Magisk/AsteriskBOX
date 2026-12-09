@@ -4,6 +4,8 @@
 package features.outbound
 
 import app.AppState
+import app.routingGroupChoices
+import engine.singbox.config.APP_GLOBAL_SELECTOR
 import app.OutboundGroupState
 import app.OutboundState
 import app.managedOutboundGroupSelectorTag
@@ -252,6 +254,7 @@ internal class OutboundRepository(
             }
             val updated = snapshot.copy(
                 outboundGroups = snapshot.outboundGroups.filterNot { item -> item.id == groupId },
+                activeRoutingGroupId = snapshot.activeRoutingGroupId.takeUnless { it == groupId } ?: 0,
                 outbounds = snapshot.outbounds.filterNot { outbound -> outbound.groupId == groupId },
                 selectors = snapshot.selectors.map { selector ->
                     val groupIds = selector.matchOutboundGroupIds
@@ -299,6 +302,28 @@ internal class OutboundRepository(
                     OutboundCommandResult.GroupEnabledChanged
                 }
             ) {
+                OutboundCommandResult.Conflict -> Unit
+                else -> return result
+            }
+        }
+        return OutboundCommandResult.Conflict
+    }
+
+    suspend fun selectRoutingGroup(groupId: Int): OutboundCommandResult {
+        currentCoroutineContext().ensureActive()
+        repeat(MaxCommitAttempts) {
+            val snapshot = gateway.snapshot()
+            val group = snapshot.routingGroupChoices().firstOrNull { it.id == groupId }
+                ?: return OutboundCommandResult.Conflict
+            val updated = snapshot.copy(
+                activeRoutingGroupId = group.id,
+                selectorSelections = if (snapshot.activeRoutingGroupId == group.id) snapshot.selectorSelections
+                    else snapshot.selectorSelections - APP_GLOBAL_SELECTOR,
+            )
+            validateCandidate(updated)?.let { return it }
+            when (val result = commitPreparedAndRunPostEffects(snapshot, updated) {
+                OutboundCommandResult.GroupSaved(group)
+            }) {
                 OutboundCommandResult.Conflict -> Unit
                 else -> return result
             }

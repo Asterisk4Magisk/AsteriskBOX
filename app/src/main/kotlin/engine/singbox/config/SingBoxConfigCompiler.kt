@@ -7,6 +7,8 @@ import app.sanitizedRouteNetworkTypes
 import android.content.Context
 import android.os.Process
 import app.AppState
+import app.activeNativeRoutingGroup
+import app.selectedRoutingGroup
 import app.DefaultSingBoxUrlTestUrl
 import app.effectiveFakeIpEnabled
 import app.ManagedApiServiceTag
@@ -206,14 +208,29 @@ internal object SingBoxConfigCompiler {
                 RootInboundUidPolicy()
             },
         )
-        val profile = runtimeState.outboundGroups.firstOrNull {
-            it.enabled && it.fullConfigImport && it.fullRoutingConfig.isNotBlank()
+        val profile = runtimeState.activeNativeRoutingGroup()
+        if (profile != null) {
+            return applyFullRoutingProfile(generated, parseSingBoxJson(profile.fullRoutingConfig), runtimeState, runMode)
         }
-        return if (profile != null) {
-            applyFullRoutingProfile(generated, parseSingBoxJson(profile.fullRoutingConfig), runtimeState, runMode)
-        } else {
-            applyBuiltInRouting(generated, runtimeState)
+        val selected = runtimeState.selectedRoutingGroup()
+        if (selected != null && !selected.fullConfigImport) {
+            val groupTag = managedOutboundGroupSelectorTag(selected.id, selected.name)
+            val outbounds = generated["outbounds"] as? JsonArray ?: return generated
+            if (outbounds.filterIsInstance<JsonObject>().any { it.stringOrNull("tag") == groupTag }) {
+                val route = generated["route"] as? JsonObject ?: return generated
+                val selectedOutbounds = JsonArray(outbounds.map { item ->
+                    if (item is JsonObject && item.stringOrNull("tag") == APP_GLOBAL_SELECTOR) {
+                        val members = (item["outbounds"] as? JsonArray).orEmpty()
+                        val saved = runtimeState.selectorSelections[APP_GLOBAL_SELECTOR]
+                        val default = saved?.takeIf { JsonPrimitive(it) in members } ?: groupTag
+                        item.updated("default", JsonPrimitive(default))
+                    } else item
+                })
+                return generated.updated("outbounds", selectedOutbounds)
+                    .updated("route", route.updated("final", JsonPrimitive(groupTag)))
+            }
         }
+        return applyBuiltInRouting(generated, runtimeState)
     }
 
     private fun compileGeneratedRoot(

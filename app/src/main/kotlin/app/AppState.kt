@@ -55,6 +55,7 @@ data class AppState(
 
     val outboundGroups: List<OutboundGroupState> = emptyList(),
     val nextOutboundGroupId: Int = 1,
+    val activeRoutingGroupId: Int = 0,
     val outbounds: List<OutboundState> = emptyList(),
     val nextOutboundId: Int = 1,
     val outboundListLayout: Int = OutboundListLayoutAuto,
@@ -206,6 +207,7 @@ val AppState.effectiveLocalDnsEnabled: Boolean
  * counters) is deliberately excluded: editing it never changes the running core.
  */
 internal fun AppState.outboundConfigChangedFrom(previous: AppState): Boolean {
+    if (activeRoutingGroupId != previous.activeRoutingGroupId) return true
     if (outbounds != previous.outbounds) return true
     if (outboundGroups.size != previous.outboundGroups.size) return true
     return outboundGroups.zip(previous.outboundGroups).any { (current, prior) ->

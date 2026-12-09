@@ -1772,4 +1772,7 @@
     <string name="outbound_group_full_routing_waiting">尚未导入完整配置。保存后重新导入原始 JSON 文件或更新订阅。</string>
     <string name="outbound_group_full_routing_loaded">已保存 %1$d 个原生策略组，重启代理后生效。</string>
     <string name="outbound_group_builtin_routing_summary">已启用内置业务分流，重启代理后自动生成策略组，无需完整 JSON 文件。</string>
+    <string name="outbound_routing_group_picker">当前分组：%1$s</string>
+    <string name="outbound_routing_group_auto">自动选择</string>
+    <string name="outbound_routing_group_selected">当前分组</string>
 </resources>

@@ -73,6 +73,7 @@ internal class AppSettingsPreferences(
                 defaults.outboundListLayout,
             ),
             outboundListSort = preferences.getInt(KeyOutboundListSort, defaults.outboundListSort),
+            activeRoutingGroupId = preferences.getInt(KeyActiveRoutingGroupId, defaults.activeRoutingGroupId),
             selectorSelections = preferences.getStringMap(
                 KeySelectorSelections,
                 defaults.selectorSelections,
@@ -482,6 +483,7 @@ internal const val KeyRunMode = "run_mode"
 internal const val KeySingBoxMode = "sing_box_mode"
 internal const val KeySingBoxProxyLayout = "sing_box_proxy_layout"
 internal const val KeySingBoxProxyGroupLayout = "sing_box_proxy_group_layout"
+internal const val KeyActiveRoutingGroupId = "active_routing_group_id"
 internal const val KeySingBoxProxySort = "sing_box_proxy_sort"
 internal const val KeySingBoxControlPort = "sing_box_control_port"
 internal const val KeySingBoxControlSecret = "sing_box_control_secret"

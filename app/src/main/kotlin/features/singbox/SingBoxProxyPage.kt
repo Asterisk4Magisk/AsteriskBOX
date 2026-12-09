@@ -105,6 +105,7 @@ import app.modes.SingBoxProxySortName
 import app.selectableManagedOutbounds
 import app.withSelectorSelection
 import features.outbound.activeNativePolicyGroupTags
+import features.outbound.RoutingGroupPicker
 import engine.singbox.config.APP_GLOBAL_SELECTOR
 import engine.singbox.plugin.PluginOutbounds
 import engine.singbox.runtime.SingBoxProxiesState
@@ -263,7 +264,7 @@ fun SingBoxProxyPage(
     } else {
         outboundDisplayNames
     }
-    val nativePolicyTags = remember(appState.outboundGroups, appState.outbounds) { appState.activeNativePolicyGroupTags() }
+    val nativePolicyTags = remember(appState.outboundGroups, appState.outbounds, appState.activeRoutingGroupId) { appState.activeNativePolicyGroupTags() }
     val visibleProxies = remember(
         proxies,
         nativePolicyTags,
@@ -318,8 +319,7 @@ fun SingBoxProxyPage(
     val sortSnapshot = if (refreshDelaySort) delaySortSnapshot ?: latestDelaySort.value else latestDelaySort.value
     var searchQuery by rememberSaveable { mutableStateOf("") }
     val selectedGroup = visibleProxies.groups.firstOrNull { group -> group.name == resolvedSelectedGroupName }
-    val groupLayout = if (nativePolicyTags.any { it in groupNames } ||
-        appState.singBoxProxyGroupLayout == SingBoxProxyGroupLayoutExpandable) {
+    val groupLayout = if (appState.singBoxProxyGroupLayout == SingBoxProxyGroupLayoutExpandable) {
         SingBoxProxyGroupLayoutExpandable
     } else {
         SingBoxProxyGroupLayoutTabs
@@ -480,6 +480,7 @@ fun SingBoxProxyPage(
                         }
                     },
                 )
+                RoutingGroupPicker(appState = appState, showApplyAction = true)
                 AnimatedVisibility(
                     visible = groupLayout == SingBoxProxyGroupLayoutTabs &&
                         contentState != SingBoxProxyContentState.ServiceStopped && visibleProxies.groups.size > 1,

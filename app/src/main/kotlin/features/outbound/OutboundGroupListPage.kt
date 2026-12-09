@@ -452,12 +452,11 @@ internal fun OutboundGroupListPage(
                 }
                 // If another native profile has priority, also validate the new profile
                 // in isolation before committing it. The repository validates the actual active state.
-                if (fullConfig != null && snapshot.outboundGroups.any {
-                        it.enabled && it.fullConfigImport && it.fullRoutingConfig.isNotBlank()
-                    }) {
+                if (fullConfig != null) {
                     stage = ImportStage.VALIDATE
                     withContext(Dispatchers.IO) {
                         validateSingBoxRuntimeConfiguration(appContext, plan.state.copy(
+                            activeRoutingGroupId = group.id,
                             outboundGroups = plan.state.outboundGroups.map {
                                 if (it.id != group.id && it.fullConfigImport) it.copy(enabled = false) else it
                             },
@@ -987,6 +986,7 @@ internal fun OutboundGroupListPage(
         Column(
             modifier = Modifier.pageReadableWidth(maxWidth = pageWidth).fillMaxSize(),
         ) {
+            RoutingGroupPicker(appState = appState, showApplyAction = true)
             if (pinnedRestartBanner) {
                 AsteriskConfigApplyBanner(
                     title = stringResource(R.string.outbound_group_config_apply_title),
@@ -1031,6 +1031,7 @@ internal fun OutboundGroupListPage(
                             ) { isDragging ->
                                 OutboundGroupCard(
                                     group = group,
+                                    routingSelected = group.enabled && appState.activeRoutingGroupId == group.id,
                                     outboundCount = outboundCountsByGroup[group.id] ?: 0,
                                     syncing = group.id in syncingGroupIds,
                                     isDragging = isDragging,
@@ -1660,6 +1661,7 @@ internal fun OutboundGroupCard(
     selected: Boolean = false,
     editEnabled: Boolean = true,
     deleteEnabled: Boolean = true,
+    routingSelected: Boolean = false,
 ) {
     val containerColor by animateColorAsState(
         targetValue = when {
@@ -1710,6 +1712,13 @@ internal fun OutboundGroupCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    if (routingSelected) {
+                        Text(
+                            text = stringResource(R.string.outbound_routing_group_selected),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = pluralStringResource(R.plurals.outbound_count, outboundCount, outboundCount),

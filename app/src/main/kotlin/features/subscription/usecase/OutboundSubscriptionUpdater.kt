@@ -364,7 +364,7 @@ internal class OutboundSubscriptionUpdater(
                 onStage(ImportStage.VALIDATE)
                 validate(candidate)
                 if (fullConfig != null) {
-                    validate(candidate.copy(outboundGroups = candidate.outboundGroups.map { group ->
+                    validate(candidate.copy(activeRoutingGroupId = groupId, outboundGroups = candidate.outboundGroups.map { group ->
                         if (group.id == groupId) group.copy(enabled = true)
                         else if (group.fullConfigImport) group.copy(enabled = false) else group
                     }))

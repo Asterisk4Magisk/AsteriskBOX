@@ -62,6 +62,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.AppState
+import app.activeNativeRoutingGroup
 import engine.singbox.config.parseSingBoxJson
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonArray
@@ -138,9 +139,7 @@ internal fun RoutingManagementPage(
     val tipNotifier = LocalAppServices.current.tipNotifier
     val scope = rememberCoroutineScope()
     val isWideScreen = LocalIsWideScreen.current
-    val activeProfile = appState.outboundGroups.firstOrNull {
-        it.enabled && it.fullConfigImport && it.fullRoutingConfig.isNotBlank()
-    }
+    val activeProfile = appState.activeNativeRoutingGroup()
     val importedProfile = remember(activeProfile?.fullRoutingConfig) {
         activeProfile?.fullRoutingConfig?.let { runCatching { parseSingBoxJson(it) }.getOrNull() }
     }

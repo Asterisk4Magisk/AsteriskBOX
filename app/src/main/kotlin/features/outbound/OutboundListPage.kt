@@ -324,6 +324,7 @@ internal fun OutboundListPage(
                 validateSingBoxRuntimeConfiguration(context, candidateState)
                 if (fullConfig != null) {
                     validateSingBoxRuntimeConfiguration(context, candidateState.copy(
+                        activeRoutingGroupId = targetGroupId,
                         outboundGroups = candidateState.outboundGroups.map { group ->
                             if (group.id == targetGroupId) group.copy(enabled = true)
                             else if (group.fullConfigImport) group.copy(enabled = false) else group

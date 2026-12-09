@@ -4,6 +4,8 @@
 package engine.singbox.config
 
 import app.AppState
+import app.builtInRoutingSourceGroups
+import app.selectedRoutingGroup
 import app.DefaultSingBoxUrlTestUrl
 import app.managedOutboundGroupSelectorTag
 import features.settings.isValidConnectionTestUrl
@@ -52,7 +54,7 @@ private val regions = listOf(
 )
 
 internal fun builtInPolicyGroupTags(state: AppState): List<String> {
-    val ids = state.outboundGroups.filter { it.enabled && it.fullConfigImport && it.fullRoutingConfig.isBlank() }
+    val ids = state.builtInRoutingSourceGroups()
         .mapTo(mutableSetOf()) { it.id }
     if (state.outbounds.none { it.groupId in ids }) return emptyList()
     return listOf(Manual, Automatic) + businesses.map { it.tag } + regions.map { it.tag }
@@ -70,7 +72,7 @@ private fun strings(values: List<String>) = JsonArray(values.map(::JsonPrimitive
  * This does not modify node credentials, persisted node tags or imported native profiles. */
 internal fun applyBuiltInRouting(generated: JsonObject, state: AppState): JsonObject {
     if (builtInPolicyGroupTags(state).isEmpty()) return generated
-    val enabledGroups = state.outboundGroups.filter { it.enabled && it.fullConfigImport && it.fullRoutingConfig.isBlank() }
+    val enabledGroups = state.builtInRoutingSourceGroups()
     val original = generated.array("outbounds")
     val byTag = original.mapNotNull { item -> item.stringOrNull("tag")?.let { it to item } }.toMap()
     val sourceSelectors = enabledGroups.map { managedOutboundGroupSelectorTag(it.id, it.name) }
@@ -158,7 +160,7 @@ internal fun applyBuiltInRouting(generated: JsonObject, state: AppState): JsonOb
         })
     }
     val oldFinal = route.stringOrNull("final")
-    val effectiveFinal = if (oldFinal.isNullOrBlank() || oldFinal == APP_GLOBAL_SELECTOR) Manual else oldFinal
+    val effectiveFinal = if (state.selectedRoutingGroup() != null || oldFinal.isNullOrBlank() || oldFinal == APP_GLOBAL_SELECTOR) Manual else oldFinal
     val updatedRoute = JsonObject(route.toMutableMap().apply {
         put("rules", JsonArray(rules))
         put("final", JsonPrimitive(effectiveFinal))

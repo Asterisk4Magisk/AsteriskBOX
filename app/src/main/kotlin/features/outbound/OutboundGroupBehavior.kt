@@ -19,6 +19,7 @@ internal fun AppState.withSavedOutboundGroup(group: OutboundGroupState): AppStat
             outboundGroups = outboundGroups.map { item ->
                 if (item.id == group.id) group else item
             },
+            activeRoutingGroupId = activeRoutingGroupId.takeUnless { it == group.id && !group.enabled } ?: 0,
         )
     } else {
         val id = nextAvailableOutboundGroupId()

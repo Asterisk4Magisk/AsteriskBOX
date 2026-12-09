@@ -6,6 +6,9 @@ package features.singbox
 import app.modes.SingBoxProxyLayoutAuto
 import app.modes.SingBoxProxyLayoutDouble
 import app.AppState
+import app.activeNativeRoutingGroup
+import app.selectedRoutingGroup
+import app.managedOutboundGroupSelectorTag
 import app.isManagedSingBoxTag
 import engine.singbox.config.parseSingBoxJson
 import engine.singbox.config.builtInPolicyGroupTags
@@ -79,9 +82,7 @@ internal fun managedOutboundAlias(state: AppState, tag: String?): String? {
 
 /** Rule mode has a fallback outbound, not necessarily the app's global selector. */
 internal fun homeRuleFallbackTag(state: AppState): String? {
-    val profile = state.outboundGroups.firstOrNull {
-        it.enabled && it.fullConfigImport && it.fullRoutingConfig.isNotBlank()
-    }
+    val profile = state.activeNativeRoutingGroup()
     if (profile != null) {
         val root = runCatching { parseSingBoxJson(profile.fullRoutingConfig) }.getOrNull() ?: return null
         val route = root["route"] as? JsonObject
@@ -92,8 +93,13 @@ internal fun homeRuleFallbackTag(state: AppState): String? {
                 .mapNotNull { it.stringOrNull("tag")?.takeIf(String::isNotBlank) }
                 .firstOrNull()
     }
+    val selected = state.selectedRoutingGroup()
+    if (selected != null && !selected.fullConfigImport) {
+        return managedOutboundGroupSelectorTag(selected.id, selected.name)
+    }
     if (builtInPolicyGroupTags(state).isNotEmpty()) {
-        return state.routeFinal.takeIf { it.isNotBlank() && it != APP_GLOBAL_SELECTOR } ?: "手动选择"
+        return if (selected != null) "手动选择" else
+            state.routeFinal.takeIf { it.isNotBlank() && it != APP_GLOBAL_SELECTOR } ?: "手动选择"
     }
     return null
 }

@@ -4,6 +4,7 @@
 package features.outbound
 
 import app.AppState
+import app.activeNativeRoutingGroup
 import engine.singbox.config.parseSingBoxJson
 import engine.singbox.config.builtInPolicyGroupTags
 import engine.singbox.config.prepareFullRoutingProfile
@@ -42,7 +43,7 @@ internal fun nativePolicyGroupTags(config: String): List<String> {
 }
 
 internal fun AppState.activeNativePolicyGroupTags(): List<String> =
-    outboundGroups.firstOrNull { it.enabled && it.fullConfigImport && it.fullRoutingConfig.isNotBlank() }
+    activeNativeRoutingGroup()
         ?.let { nativePolicyGroupTags(it.fullRoutingConfig) } ?: builtInPolicyGroupTags(this)
 
 // The editable node list is a convenience projection; never rewrite the native rule graph.

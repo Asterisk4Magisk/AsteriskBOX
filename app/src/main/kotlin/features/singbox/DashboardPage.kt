@@ -583,7 +583,7 @@ private fun HomeCurrentNodeRow(
     val appState by LocalAppStateStore.current.collectAppState()
     val latestAppState = rememberUpdatedState(appState)
     val directMode = singBoxMode == SingBoxModeDirect
-    val ruleFallbackTag = remember(appState.outboundGroups, appState.outbounds, appState.routeFinal, singBoxMode) {
+    val ruleFallbackTag = remember(appState.outboundGroups, appState.outbounds, appState.routeFinal, appState.activeRoutingGroupId, singBoxMode) {
         if (singBoxMode == SingBoxModeRule) homeRuleFallbackTag(appState) else null
     }
     val currentOutbound = remember(runtime.proxies, directMode, ruleFallbackTag) {
