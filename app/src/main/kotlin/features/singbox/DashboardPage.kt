@@ -583,11 +583,14 @@ private fun HomeCurrentNodeRow(
     val appState by LocalAppStateStore.current.collectAppState()
     val latestAppState = rememberUpdatedState(appState)
     val directMode = singBoxMode == SingBoxModeDirect
-    val currentOutbound = remember(runtime.proxies, directMode) {
-        if (directMode) null else activeSingBoxNodeTag(runtime.proxies)
+    val ruleFallbackTag = remember(appState.outboundGroups, appState.outbounds, appState.routeFinal, singBoxMode) {
+        if (singBoxMode == SingBoxModeRule) homeRuleFallbackTag(appState) else null
     }
-    // The runtime reports managed tags (outbound_7_...), so map the active one
-    // back to the alias the user gave the node.
+    val currentOutbound = remember(runtime.proxies, directMode, ruleFallbackTag) {
+        if (directMode) null else activeSingBoxNodeTag(runtime.proxies, preferredRootTag = ruleFallbackTag)
+    }
+    // Resolve managed aliases while preserving the original names of native
+    // profile nodes, using the same runtime node for the name and delay.
     val currentOutboundAlias = remember(currentOutbound, appState) {
         managedOutboundAlias(appState, currentOutbound)
     }
@@ -599,7 +602,11 @@ private fun HomeCurrentNodeRow(
         else -> stringResource(R.string.home_current_outbound_none)
     }
     val title = stringResource(
-        if (singBoxMode == SingBoxModeRule) R.string.routing_global else R.string.home_current_node_title,
+        when {
+            ruleFallbackTag != null -> R.string.routing_default_outbound
+            singBoxMode == SingBoxModeRule -> R.string.routing_global
+            else -> R.string.home_current_node_title
+        },
     )
     val testableNode = currentOutbound?.takeIf { tag ->
         serviceEnabled && runtime.running && tag != APP_DIRECT_OUTBOUND && tag != APP_GLOBAL_SELECTOR

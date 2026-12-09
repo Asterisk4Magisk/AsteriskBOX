@@ -6,6 +6,12 @@ package features.singbox
 import app.modes.SingBoxProxyLayoutAuto
 import app.modes.SingBoxProxyLayoutDouble
 import app.AppState
+import app.isManagedSingBoxTag
+import engine.singbox.config.parseSingBoxJson
+import engine.singbox.config.builtInPolicyGroupTags
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import utils.stringOrNull
 import app.modes.SingBoxProxyLayoutMultiple
 import app.modes.SingBoxProxyLayoutSingle
 import app.modes.SingBoxProxySortDefault
@@ -66,24 +72,56 @@ internal fun managedOutboundAlias(state: AppState, tag: String?): String? {
         .firstOrNull { choice -> choice.tag == outboundTag }
         ?.label
         ?.takeIf { label -> label.isNotBlank() }
+        // Imported native profiles keep their original runtime tags. Unlike a
+        // managed identifier, a native tag is already the user-visible name.
+        ?: tag.takeUnless(::isManagedSingBoxTag)
+}
+
+/** Rule mode has a fallback outbound, not necessarily the app's global selector. */
+internal fun homeRuleFallbackTag(state: AppState): String? {
+    val profile = state.outboundGroups.firstOrNull {
+        it.enabled && it.fullConfigImport && it.fullRoutingConfig.isNotBlank()
+    }
+    if (profile != null) {
+        val root = runCatching { parseSingBoxJson(profile.fullRoutingConfig) }.getOrNull() ?: return null
+        val route = root["route"] as? JsonObject
+        return route?.stringOrNull("final")?.takeIf(String::isNotBlank)
+            ?: listOf("outbounds", "endpoints").asSequence()
+                .flatMap { key -> (root[key] as? JsonArray).orEmpty().asSequence() }
+                .filterIsInstance<JsonObject>()
+                .mapNotNull { it.stringOrNull("tag")?.takeIf(String::isNotBlank) }
+                .firstOrNull()
+    }
+    if (builtInPolicyGroupTags(state).isNotEmpty()) {
+        return state.routeFinal.takeIf { it.isNotBlank() && it != APP_GLOBAL_SELECTOR } ?: "手动选择"
+    }
+    return null
 }
 
 /**
  * Follows the global selector down through nested groups to the node that
  * actually carries traffic. The runtime names nodes by their managed tag.
  */
-internal fun activeSingBoxNodeTag(proxies: SingBoxProxiesState): String? {
+internal fun activeSingBoxNodeTag(
+    proxies: SingBoxProxiesState,
+    preferredRootTag: String? = null,
+): String? {
     val groups = proxies.groups
-    val root = groups.firstOrNull { group -> group.name == APP_GLOBAL_SELECTOR } ?: groups.firstOrNull()
-    var name = root?.now?.takeIf { it.isNotBlank() } ?: return null
-    // Nesting is shallow, so a linear lookup per level beats building a map on every snapshot;
-    // the hop limit stops a selector cycle.
-    repeat(groups.size) {
-        val group = groups.firstOrNull { candidate -> candidate.name == name } ?: return name
-        val next = group.now.takeIf { it.isNotBlank() && it != name } ?: return name
-        name = next
+    val preferred = preferredRootTag?.takeIf(String::isNotBlank)
+    val preferredGroup = groups.firstOrNull { it.name == preferred }
+    if (preferred != null && preferredGroup == null &&
+        (preferred in proxies.nodeByName || proxies.nodes.any { it.name == preferred })) {
+        return preferred
     }
-    return name
+    val root = preferredGroup ?: groups.firstOrNull { it.name == APP_GLOBAL_SELECTOR } ?: groups.firstOrNull()
+    var name = root?.now?.takeIf(String::isNotBlank) ?: return null
+    // Follow nested selectors and URLTest groups using the running core snapshot.
+    val visited = mutableSetOf(root.name)
+    while (visited.add(name)) {
+        val group = groups.firstOrNull { it.name == name } ?: return name
+        name = group.now.takeIf(String::isNotBlank) ?: return null
+    }
+    return null
 }
 
 internal fun prioritizeGlobalSingBoxProxyGroup(
