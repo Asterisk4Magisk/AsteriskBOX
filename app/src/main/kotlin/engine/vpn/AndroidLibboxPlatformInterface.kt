@@ -328,6 +328,7 @@ internal class AndroidLibboxPlatformInterface(
     }
 
     override fun underNetworkExtension(): Boolean = false
+    override fun underAppStore(): Boolean = false
     override fun includeAllNetworks(): Boolean = false
     override fun clearDNSCache() = Unit
     override fun localDNSTransport(): LocalDNSTransport = AndroidLocalDnsTransport(service.applicationContext)
