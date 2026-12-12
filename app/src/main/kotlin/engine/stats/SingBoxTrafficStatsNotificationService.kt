@@ -222,7 +222,7 @@ class SingBoxTrafficStatsNotificationService : Service() {
                 override fun onConnections(connections: SingBoxConnectionsState) = Unit
             },
         )
-        client.connect()
+        client.connectStatusOnly()
         awaitClose { client.disconnect() }
     }
 
@@ -370,8 +370,22 @@ internal class TrafficStatsAccumulator(
     private val speedSamples = ArrayDeque<TrafficSpeedSample>(TrafficSpeedWindowSamples)
 
     fun accept(sample: SingBoxTrafficSample): TrafficStatsSnapshot {
-        totalUp = sample.totalUp ?: (totalUp + sample.up)
-        totalDown = sample.totalDown ?: (totalDown + sample.down)
+        // A reload can reset the core's counters without closing the status stream.
+        val nextUp = sample.totalUp ?: (totalUp + sample.up.coerceAtLeast(0L))
+        val nextDown = sample.totalDown ?: (totalDown + sample.down.coerceAtLeast(0L))
+        val invalidDelta = sample.up < 0L || sample.down < 0L
+        if (invalidDelta || nextUp < totalUp || nextDown < totalDown) speedSamples.clear()
+        totalUp = nextUp
+        totalDown = nextDown
+        if (invalidDelta) {
+            // Keep the reset interval out of the moving average.
+            return TrafficStatsSnapshot(
+                upSpeed = sample.up.coerceAtLeast(0L),
+                downSpeed = sample.down.coerceAtLeast(0L),
+                totalUp = totalUp,
+                totalDown = totalDown,
+            )
+        }
         if (speedSamples.size == TrafficSpeedWindowSamples) speedSamples.removeFirst()
         speedSamples.addLast(TrafficSpeedSample(up = sample.up, down = sample.down))
         return TrafficStatsSnapshot(
