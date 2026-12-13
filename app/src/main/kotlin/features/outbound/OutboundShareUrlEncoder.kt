@@ -14,6 +14,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlin.io.encoding.Base64
 import utils.booleanOrFalse
+import utils.decodeBase64OrNull
 import utils.intOrZero
 import utils.objectValue
 import utils.stringListValue
@@ -103,6 +104,7 @@ internal fun JsonObject.readShareTls(required: Boolean): OutboundShareTls {
         require(!required) { "TLS is required" }
         return OutboundShareTls(enabled = false, reality = false, parameters = emptyList())
     }
+    val hysteria2 = stringOrEmpty("type") == "hysteria2"
     tls.requireOnlyNestedShareFields(
         "enabled",
         "server_name",
@@ -111,6 +113,7 @@ internal fun JsonObject.readShareTls(required: Boolean): OutboundShareTls {
         "utls",
         "reality",
         "ech",
+        *if (hysteria2) arrayOf("certificate_sha256", "certificate_server_name") else emptyArray(),
     )
     val enabled = tls.booleanOrFalse("enabled")
     require(enabled || !tls.hasMeaningfulFieldBesides("enabled")) {
@@ -121,6 +124,15 @@ internal fun JsonObject.readShareTls(required: Boolean): OutboundShareTls {
 
     val parameters = mutableListOf<Pair<String, String>>()
     tls.stringOrEmpty("server_name").takeIf(String::isNotBlank)?.let { parameters += "sni" to it }
+    if (hysteria2) {
+        tls.stringOrEmpty("certificate_server_name").takeIf(String::isNotBlank)?.let { parameters += "vcn" to it }
+        val pins = tls.stringListValue("certificate_sha256")
+        if (pins.isNotEmpty()) {
+            val digest = pins.singleOrNull()?.decodeBase64OrNull()
+            require(digest != null && digest.size == 32) { "Expected one SHA-256 certificate fingerprint" }
+            parameters += "pinSHA256" to digest.toHexString()
+        }
+    }
     if (tls.booleanOrFalse("insecure")) parameters += "insecure" to "1"
     tls.stringListValue("alpn").takeIf(List<String>::isNotEmpty)?.let { values ->
         parameters += "alpn" to values.joinToString(",")
@@ -163,7 +175,11 @@ internal fun JsonObject.readShareTls(required: Boolean): OutboundShareTls {
         if (echEnabled) {
             val configs = ech.stringListValue("config")
             require(configs.isNotEmpty()) { "ECH config is required" }
-            configs.forEach { parameters += "ech" to it }
+            if (hysteria2) {
+                parameters += "ech" to hysteria2EchBase64(configs)
+            } else {
+                configs.forEach { parameters += "ech" to it }
+            }
         }
     }
     return OutboundShareTls(enabled, realityEnabled, parameters)
@@ -182,8 +198,7 @@ internal fun buildOutboundShareUri(
     append("://")
     encodedUserInfo?.takeIf(String::isNotBlank)?.let { append(it).append('@') }
     append(renderShareHost(endpoint.host))
-    append(':')
-    append(authorityPort)
+    if (authorityPort.isNotEmpty()) append(':').append(authorityPort)
     if (path.isNotBlank()) {
         if (!path.startsWith('/')) append('/')
         append(encodeSharePath(path))

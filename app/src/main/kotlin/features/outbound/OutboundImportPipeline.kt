@@ -17,8 +17,11 @@ import features.importing.ImportStage
 import features.importing.MaxImportBytes
 import features.importing.requireImportCandidateCount
 import features.importing.requireImportTextWithinLimit
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -394,11 +397,7 @@ internal object MihomoYamlOutboundParser {
             put("type", type)
             put("tag", name)
             put("server", server)
-            if (serverPorts.isEmpty()) {
-                put("server_port", port)
-            } else {
-                put("server_ports", JsonArray(serverPorts.map(::JsonPrimitive)))
-            }
+            putServerPorts(type, port, serverPorts)
             putIfTrue("tcp_fast_open", bool("tfo"))
             putIfTrue("tcp_multi_path", bool("mptcp"))
             putNotBlank("bind_interface", stringOrEmpty("interface-name"))
@@ -1028,11 +1027,6 @@ private object ProxyUrlOutboundParser {
             query.first("pbk", "public-key", "public_key").isBlank()
         ) return null
         val vlessEncryption = query.first("encryption")
-        if (type == "hysteria2" &&
-            query.first("obfs").let { obfs ->
-                obfs.isNotBlank() && obfs.lowercase() !in setOf("salamander", "gecko")
-            }
-        ) return null
         if (type in setOf("vmess", "vless") && credentials.first.isBlank()) return null
         // Match NG: presence (including an empty value) wins over lower-priority sources.
         val selectedPorts = query["mport"]?.firstOrNull() ?: query["ports"]?.firstOrNull()
@@ -1046,11 +1040,7 @@ private object ProxyUrlOutboundParser {
             put("type", type)
             put("tag", tag)
             put("server", host)
-            if (serverPorts.isEmpty()) {
-                put("server_port", port)
-            } else {
-                put("server_ports", JsonArray(serverPorts.map(::JsonPrimitive)))
-            }
+            putServerPorts(type, port, serverPorts)
             when (type) {
                 "socks" -> {
                     put("version", when (scheme) {
@@ -1154,17 +1144,13 @@ private object ProxyUrlOutboundParser {
                 }
                 "hysteria2" -> {
                     putNotBlank("password", authentication)
-                    val obfsType = query.first("obfs")
-                    val obfsPassword = query.first("obfs-password", "obfs_password")
-                    if (obfsType.isNotBlank() || obfsPassword.isNotBlank()) {
-                        put("obfs", buildJsonObject {
-                            putNotBlank("type", obfsType)
-                            putNotBlank("password", obfsPassword)
-                        })
+                    putHysteria2LinkOptions(query)
+                    query.first("mportHopInt", "hop-interval").takeIf(String::isNotBlank)?.let { interval ->
+                        val bounds = interval.split('-', limit = 2).map(::hysteria2HopSeconds)
+                        require(bounds.first() <= bounds.last()) { "Invalid hop interval range" }
+                        put("hop_interval", "${bounds.first()}s")
+                        if (bounds.size == 2) put("hop_interval_max", "${bounds.last()}s")
                     }
-                    putPositive("up_mbps", query.intOrZero("upmbps", "up"))
-                    putPositive("down_mbps", query.intOrZero("downmbps", "down"))
-                    putHysteria2ChromeParrot(query)
                 }
                 "anytls" -> {
                     putNotBlank("password", authentication)
@@ -1213,9 +1199,9 @@ private object ProxyUrlOutboundParser {
         require(query["lport"] == null || query["lport"]?.singleOrNull() == "0") {
             "Hysteria2 Realm local port is not supported by this core"
         }
-        require(query.first("mport", "ports").isBlank()) { "Hysteria2 Realm does not use port hopping" }
-        val obfs = query.first("obfs")
-        require(obfs.isBlank() || obfs in setOf("salamander", "gecko")) { "Unsupported Hysteria2 obfuscation" }
+        require(query.first("mport", "ports", "mportHopInt", "hop-interval").isBlank()) {
+            "Hysteria2 Realm does not use port hopping"
+        }
         val rendezvousScheme = if (uri.scheme.equals("hysteria2+realm+http", true)) "http" else "https"
         val serverUrl = URI(rendezvousScheme, null, uri.host, uri.port, null, null, null).toASCIIString()
         return buildJsonObject {
@@ -1226,17 +1212,11 @@ private object ProxyUrlOutboundParser {
                 put("server_url", serverUrl)
                 put("realm_id", realmId)
                 putNotBlank("token", decodeComponent(uri.rawUserInfo))
-                query.values("stun").takeIf(List<String>::isNotEmpty)?.let { servers ->
-                    put("stun_servers", JsonArray(servers.map(::JsonPrimitive)))
-                }
+                // sing-quic requires explicit STUN servers, even when the URI uses Hysteria's defaults.
+                val servers = query.values("stun").ifEmpty { Hysteria2DefaultStunServers }
+                put("stun_servers", JsonArray(servers.map(::JsonPrimitive)))
             })
-            if (obfs.isNotBlank() || query.first("obfs-password").isNotBlank()) {
-                put("obfs", buildJsonObject {
-                    putNotBlank("type", obfs)
-                    putNotBlank("password", query.first("obfs-password"))
-                })
-            }
-            putHysteria2ChromeParrot(query)
+            putHysteria2LinkOptions(query)
             put("tls", checkNotNull(buildUrlTls("hysteria2", uri.scheme, query)))
         }
     }
@@ -1392,7 +1372,9 @@ private object ProxyUrlOutboundParser {
             putNotBlank("server_name", serverName)
             putNotBlank("certificate_server_name", query.first("vcn"))
             if (type == "hysteria2") {
-                query.first("pinSHA256").takeIf(String::isNotBlank)?.let { fingerprint ->
+                val pins = query.values("pinSHA256")
+                require(pins.size <= 1) { "Multiple certificate fingerprints are not supported" }
+                pins.singleOrNull()?.let { fingerprint ->
                     val hex = normalizeCertificateFingerprint(fingerprint)
                     val bytes = hex.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
                     put("certificate_sha256", JsonArray(listOf(JsonPrimitive(bytes.encodeBase64()))))
@@ -1404,7 +1386,8 @@ private object ProxyUrlOutboundParser {
                 .filter(String::isNotBlank)
                 .takeIf(List<String>::isNotEmpty)
                 ?.let { values -> put("alpn", JsonArray(values.map(::JsonPrimitive))) }
-            if (fingerprint.isNotBlank()) {
+            // sing-quic requires a QUIC-capable TLS config. A TCP uTLS fingerprint fails at dial time.
+            if (type != "hysteria2" && fingerprint.isNotBlank()) {
                 put("utls", buildJsonObject {
                     put("enabled", true)
                     put("fingerprint", fingerprint)
@@ -1420,7 +1403,8 @@ private object ProxyUrlOutboundParser {
             query.values("ech").takeIf(List<String>::isNotEmpty)?.let { configs ->
                 put("ech", buildJsonObject {
                     put("enabled", true)
-                    put("config", JsonArray(configs.map(::JsonPrimitive)))
+                    val values = if (type == "hysteria2") listOf(hysteria2EchPem(configs)) else configs
+                    put("config", JsonArray(values.map(::JsonPrimitive)))
                 })
             }
         }
@@ -1670,11 +1654,72 @@ private fun parsePortHoppingAuthority(link: String, scheme: String): PortHopping
     )
 }
 
+private fun JsonObjectBuilder.putServerPorts(type: String, port: Int, ranges: List<String>) {
+    val single = ranges.singleOrNull()
+    if (ranges.isEmpty()) {
+        put("server_port", port)
+    } else if (type == "hysteria2" && single != null && single.substringBefore(':') == single.substringAfter(':')) {
+        put("server_port", single.substringBefore(':').toInt())
+    } else {
+        // sing-quic expects a colon in every server_ports entry, including individual ports.
+        put("server_ports", JsonArray(ranges.map { range ->
+            JsonPrimitive(if (type == "hysteria2" && ':' !in range) "$range:$range" else range)
+        }))
+    }
+}
+
 private fun normalizeHysteria2Ports(value: String): List<String> {
     if (value.isBlank()) return emptyList()
     val items = value.split(',').map(String::trim)
-    if (items.any { !it.matches(Regex("[0-9]+(?:-[0-9]+)?")) }) return emptyList()
+    val portOrRange = Regex("[0-9]{1,5}(?:-[0-9]{1,5})?")
+    if (items.any { !it.matches(portOrRange) }) return emptyList()
     return normalizePortRanges(items.joinToString(","))
+}
+
+// https://v2.hysteria.network/docs/advanced/Realms/#stun-servers
+internal val Hysteria2DefaultStunServers = listOf(
+    "stun.nextcloud.com:3478",
+    "stun.sip.us:3478",
+    "global.stun.twilio.com:3478",
+)
+
+internal fun validateGeckoPacketSizes(min: String, max: String) {
+    val lower = min.ifBlank { "512" }.toInt()
+    val upper = max.ifBlank { "1200" }.toInt()
+    require(lower in 1..2048 && upper in lower..2048) { "Invalid Gecko packet size range" }
+}
+
+internal fun hysteria2HopSeconds(value: String): Long {
+    val duration = Duration.parseOrNull(if (value.all(Char::isDigit)) "${value}s" else value)
+    // sing-quic enforces the lower bound only when opening a hopping connection.
+    require(
+        duration != null && duration >= 5.seconds &&
+            duration.inWholeSeconds <= Long.MAX_VALUE / 1_000_000_000 &&
+            duration == duration.inWholeSeconds.seconds
+    ) { "Invalid Hysteria2 hop interval" }
+    return duration.inWholeSeconds
+}
+
+private const val EchBegin = "-----BEGIN ECH CONFIGS-----"
+private const val EchEnd = "-----END ECH CONFIGS-----"
+
+// Older BOX links may contain a whole PEM block or one ech parameter per PEM line.
+internal fun hysteria2EchBase64(configs: List<String>): String {
+    val text = configs.joinToString("\n").trim()
+    val body = if (text.startsWith(EchBegin) && text.endsWith(EchEnd)) {
+        text.removePrefix(EchBegin).removeSuffix(EchEnd)
+    } else {
+        require(configs.size == 1) { "Expected one ECH config list" }
+        text
+    }
+    val bytes = body.decodePaddedBase64OrNull()
+    require(bytes != null && bytes.isNotEmpty()) { "Invalid ECH config list" }
+    return bytes.encodeBase64()
+}
+
+private fun hysteria2EchPem(configs: List<String>): String {
+    val body = hysteria2EchBase64(configs).chunked(64).joinToString("\n")
+    return "$EchBegin\n$body\n$EchEnd"
 }
 
 internal fun normalizeCertificateFingerprint(value: String): String {
@@ -1805,8 +1850,34 @@ private fun Map<String, List<String>>.intOrZero(vararg names: String): Int =
 private fun Map<String, List<String>>.bool(vararg names: String): Boolean =
     first(*names).let { it == "1" || it.equals("true", true) }
 
-// Only an explicit link value is copied; an absent one gets the import default.
-private fun kotlinx.serialization.json.JsonObjectBuilder.putHysteria2ChromeParrot(query: Map<String, List<String>>) {
+private fun JsonObjectBuilder.putHysteria2LinkOptions(query: Map<String, List<String>>) {
+    val password = query.first("obfs-password", "obfs_password")
+    val min = query.first("minPacketSize", "obfs-min-packet-size")
+    val max = query.first("maxPacketSize", "obfs-max-packet-size")
+    val obfs = query.first("obfs").trim().lowercase()
+    // NG and v2rayNG also encode Gecko as Salamander with packet sizes.
+    val type = when {
+        (obfs.isEmpty() || obfs == "salamander") && (min.isNotBlank() || max.isNotBlank()) -> "gecko"
+        obfs.isNotEmpty() -> obfs
+        password.isNotBlank() -> "salamander"
+        else -> "none"
+    }
+    if (type != "none") {
+        require(type == "salamander" || type == "gecko") { "Unsupported Hysteria2 obfuscation" }
+        require(password.isNotBlank()) { "Missing Hysteria2 obfuscation password" }
+        put("obfs", buildJsonObject {
+            put("type", type)
+            put("password", password)
+            if (type == "gecko") {
+                validateGeckoPacketSizes(min, max)
+                if (min.isNotBlank()) put("min_packet_size", min.toInt())
+                if (max.isNotBlank()) put("max_packet_size", max.toInt())
+            }
+        })
+    }
+    putPositive("up_mbps", bandwidthMbps(query.first("upmbps", "up"), minimumPositive = 1))
+    putPositive("down_mbps", bandwidthMbps(query.first("downmbps", "down"), minimumPositive = 1))
+    // Only an explicit link value is copied; an absent one gets the import default.
     if (query.first("disable_chrome_parrot").isNotBlank()) {
         put("disable_chrome_parrot", query.bool("disable_chrome_parrot"))
     }
@@ -2005,7 +2076,7 @@ private fun String.asSecondsDuration(): String {
     return if (any(Char::isLetter)) this else "${this}s"
 }
 
-internal fun bandwidthMbps(value: Any?): Int {
+internal fun bandwidthMbps(value: Any?, minimumPositive: Int = 0): Int {
     if (value is Number) return value.toInt().coerceAtLeast(0)
     val text = value?.toString()?.trim().orEmpty()
     text.toIntOrNull()?.let { return it.coerceAtLeast(0) }
@@ -2014,6 +2085,7 @@ internal fun bandwidthMbps(value: Any?): Int {
         RegexOption.IGNORE_CASE,
     ).matchEntire(text) ?: return 0
     val amount = match.groupValues[1].toDoubleOrNull() ?: return 0
+    if (amount == 0.0) return 0
     val prefixFactor = when (match.groupValues[2].uppercase()) {
         "K" -> 0.001
         "M" -> 1.0
@@ -2024,7 +2096,7 @@ internal fun bandwidthMbps(value: Any?): Int {
     val byteFactor = if (match.groupValues[3] == "B") 8.0 else 1.0
     return kotlin.math.round(amount * prefixFactor * byteFactor)
         .toInt()
-        .coerceAtLeast(0)
+        .coerceAtLeast(minimumPositive)
 }
 
 private fun kotlinx.serialization.json.JsonObjectBuilder.putHysteriaBandwidth(

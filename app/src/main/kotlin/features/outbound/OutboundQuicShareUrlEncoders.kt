@@ -3,6 +3,7 @@
 
 package features.outbound
 
+import java.net.URI
 import kotlinx.serialization.json.JsonObject
 import utils.booleanOrFalse
 import utils.intOrZero
@@ -77,8 +78,10 @@ private fun JsonObject.encodeHysteriaShareUrl(remarks: String): String {
 
 private fun JsonObject.encodeHysteria2ShareUrl(remarks: String): String {
     requireOnlyShareFields(
+        "realm",
         "server_ports",
         "hop_interval",
+        "hop_interval_max",
         "up_mbps",
         "down_mbps",
         "obfs",
@@ -90,18 +93,18 @@ private fun JsonObject.encodeHysteria2ShareUrl(remarks: String): String {
         "keep_alive_period",
         HYSTERIA2_DISABLE_CHROME_PARROT,
     )
-    require(stringOrEmpty("hop_interval").isBlank()) { "Hysteria2 hop interval cannot be shared" }
-    require(intOrZero("up_mbps") == 0 && intOrZero("down_mbps") == 0) {
-        "Hysteria2 bandwidth is intentionally excluded by its share URI"
-    }
+    // Bandwidth is local to each client. Keep it in JSON only, as required by the Hysteria URI spec.
     require(stringOrEmpty("network").isBlank()) { "Hysteria2 network cannot be shared" }
     requireQuicTuningEmpty()
     val password = stringOrEmpty("password")
-    require(password.isNotBlank()) { "Hysteria2 password is required" }
     val parameters = mutableListOf<Pair<String, String>>()
     objectValue("obfs")?.let { obfs ->
-        obfs.requireOnlyNestedShareFields("type", "password")
         val obfsType = obfs.stringOrEmpty("type")
+        if (obfsType == "gecko") {
+            obfs.requireOnlyNestedShareFields("type", "password", "min_packet_size", "max_packet_size")
+        } else {
+            obfs.requireOnlyNestedShareFields("type", "password")
+        }
         val obfsPassword = obfs.stringOrEmpty("password")
         require(obfsType.isBlank() || obfsType in setOf("salamander", "gecko")) {
             "Unsupported Hysteria2 obfuscation"
@@ -112,15 +115,41 @@ private fun JsonObject.encodeHysteria2ShareUrl(remarks: String): String {
         if (obfsType.isNotBlank()) {
             parameters += "obfs" to obfsType
             parameters += "obfs-password" to obfsPassword
+            if (obfsType == "gecko") {
+                val min = obfs.stringOrEmpty("min_packet_size").takeUnless { it == "0" }.orEmpty()
+                val max = obfs.stringOrEmpty("max_packet_size").takeUnless { it == "0" }.orEmpty()
+                validateGeckoPacketSizes(min, max)
+                if (min.isNotBlank()) parameters += "minPacketSize" to min
+                if (max.isNotBlank()) parameters += "maxPacketSize" to max
+            }
         }
     }
     val tls = readShareTls(required = true)
-        .requireOnlyShareParameters("Hysteria2", "sni", "insecure", "ech")
+        .requireOnlyShareParameters("Hysteria2", "sni", "insecure", "pinSHA256", "ech", "vcn", "alpn")
     parameters += tls.parameters
     // Always explicit: an absent value means disabled on import, but enabled in the core.
     parameters += HYSTERIA2_DISABLE_CHROME_PARROT to
         booleanOrFalse(HYSTERIA2_DISABLE_CHROME_PARROT).toString()
     val serverPorts = stringListValue("server_ports")
+    val interval = stringOrEmpty("hop_interval")
+    val maximum = stringOrEmpty("hop_interval_max")
+    if (interval.isNotBlank() || maximum.isNotBlank()) {
+        val min = hysteria2HopSeconds(interval)
+        if (maximum.isBlank()) {
+            parameters += "mportHopInt" to min.toString()
+        } else {
+            val max = hysteria2HopSeconds(maximum)
+            require(max >= min) { "Invalid hop interval range" }
+            parameters += "hop-interval" to "$min-$max"
+        }
+    }
+    objectValue("realm")?.let { realm ->
+        require(stringOrEmpty("server").isBlank() && intOrZero("server_port") == 0 &&
+            serverPorts.isEmpty() && interval.isBlank()
+        ) { "Realm conflicts with a server or port hopping" }
+        if (password.isNotBlank()) parameters += "auth" to password
+        return realm.encodeHysteria2RealmUrl(parameters, remarks)
+    }
     val encodedServerPorts = serverPorts.map(::encodeHysteriaPortRange)
     val endpoint = if (encodedServerPorts.isEmpty()) {
         requireShareEndpoint()
@@ -145,6 +174,36 @@ private fun JsonObject.encodeHysteria2ShareUrl(remarks: String): String {
         encodedUserInfo = encodeShareComponent(password),
         authorityPort = authorityPort,
         parameters = parameters,
+        remarks = remarks,
+    )
+}
+
+private fun JsonObject.encodeHysteria2RealmUrl(
+    parameters: List<Pair<String, String>>,
+    remarks: String,
+): String {
+    requireOnlyNestedShareFields("server_url", "realm_id", "token", "stun_servers")
+    val server = URI.create(stringOrEmpty("server_url"))
+    require(!server.host.isNullOrBlank() && (server.port == -1 || server.port in 1..65535) &&
+        server.rawUserInfo == null && server.rawPath in setOf("", "/") &&
+        server.rawQuery == null && server.rawFragment == null
+    ) { "Unsupported Realm rendezvous URL" }
+    val scheme = when (server.scheme.orEmpty().lowercase()) {
+        "https" -> "hysteria2+realm"
+        "http" -> "hysteria2+realm+http"
+        else -> throw IllegalArgumentException("Unsupported Realm rendezvous scheme")
+    }
+    val id = stringOrEmpty("realm_id")
+    require(id.isNotBlank()) { "Realm name is required" }
+    val servers = stringListValue("stun_servers")
+    val stun = if (servers == Hysteria2DefaultStunServers) emptyList() else servers.map { "stun" to it }
+    return buildOutboundShareUri(
+        scheme = scheme,
+        endpoint = OutboundShareEndpoint(server.host.removeSurrounding("[", "]"), server.port),
+        authorityPort = server.port.takeIf { it > 0 }?.toString().orEmpty(),
+        encodedUserInfo = encodeShareComponent(stringOrEmpty("token")),
+        path = "/$id",
+        parameters = parameters + stun,
         remarks = remarks,
     )
 }
@@ -210,7 +269,7 @@ private fun encodeHysteriaPortRange(value: String): String {
             ?: throw IllegalArgumentException("Invalid Hysteria2 port")
     }
     require(ports.size == 1 || ports[1] >= ports[0]) { "Invalid Hysteria2 port range" }
-    return ports.joinToString("-")
+    return if (ports.first() == ports.last()) ports.first().toString() else ports.joinToString("-")
 }
 
 private fun OutboundShareTls.parameterValue(name: String): String =
