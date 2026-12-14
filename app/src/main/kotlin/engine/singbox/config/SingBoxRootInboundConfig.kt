@@ -64,7 +64,9 @@ private fun Int.toSupportedProxyAppListMode(): Int = when (this) {
 }
 
 internal fun isSingBoxSharedNetworkInterface(value: String): Boolean =
-    value != "lo" && value.matches(Regex("[A-Za-z0-9_.-]{1,15}"))
+    value != "lo" && value != "." && value != ".." && !value.endsWith('+') &&
+        value.encodeToByteArray().size in 1..15 &&
+        value.none { it <= ' ' || it == '\u007f' || it in "/*\"'\\" }
 
 internal fun JsonObject.withRootInboundSelfBypass(uid: Int): JsonObject {
     val inbounds = this["inbounds"] as? JsonArray ?: return this
