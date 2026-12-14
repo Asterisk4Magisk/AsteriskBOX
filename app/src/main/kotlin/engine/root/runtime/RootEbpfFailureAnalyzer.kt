@@ -6,6 +6,8 @@ package engine.root.runtime
 import androidx.annotation.StringRes
 import app.R
 import app.modes.RunModeEbpf
+import engine.proxy.DiagnosticRedaction
+import engine.proxy.ProxyErrorExplanation
 import engine.root.mode.RootModeCatalog
 
 /**

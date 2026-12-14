@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
+import app.modes.RunModeVpnService
 import com.journeyapps.barcodescanner.ScanContract
 import data.AppSettingsPreferences
 import engine.vpn.AndroidVpnPermissionRequester
@@ -219,7 +220,7 @@ class MainActivity : ComponentActivity() {
                     if (running) notifier.show(appString(R.string.proxy_service_started))
                 }
                 .onFailure { error ->
-                    notifier.showError(error, appString(R.string.sing_box_dashboard_start_failed))
+                    notifier.showStartFailure(error, RunModeVpnService)
                 }
         }
     }

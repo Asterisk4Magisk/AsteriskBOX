@@ -650,12 +650,11 @@ private fun rememberHomeServiceControl(): HomeServiceControl {
     val updateAppState = LocalUpdateAppState.current
     val services = LocalAppServices.current
     val control = remember(services) { HomeServiceControl(services.homeServiceOperationState) }
-    val startFailedMessage = stringResource(R.string.sing_box_dashboard_start_failed)
     val stopFailedMessage = stringResource(R.string.sing_box_dashboard_stop_failed)
     val serviceStartedMessage = stringResource(R.string.proxy_service_started)
     val serviceStoppedMessage = stringResource(R.string.proxy_service_stopped)
 
-    suspend fun handleProxyServiceResult(result: ProxyServiceResult, wasRunning: Boolean) {
+    suspend fun handleProxyServiceResult(result: ProxyServiceResult, runMode: Int) {
         when (result) {
             is ProxyServiceResult.Success -> {
                 updateAppState { state ->
@@ -675,10 +674,11 @@ private fun rememberHomeServiceControl(): HomeServiceControl {
 
             is ProxyServiceResult.Failed -> {
                 updateAppState { state -> state.copy(proxyRunning = false) }
-                services.tipNotifier.showError(
-                    result.error,
-                    if (wasRunning) stopFailedMessage else startFailedMessage,
-                )
+                if (result.stopping) {
+                    services.tipNotifier.showError(result.error, stopFailedMessage)
+                } else {
+                    services.tipNotifier.showStartFailure(result.error, runMode)
+                }
             }
         }
     }
@@ -690,7 +690,7 @@ private fun rememberHomeServiceControl(): HomeServiceControl {
         control.operation = if (wasRunning) HomeServiceOperation.Stopping else HomeServiceOperation.Starting
         services.appScope.launch {
             try {
-                handleProxyServiceResult(services.proxyServiceUseCase.toggle(stateSnapshot), wasRunning)
+                handleProxyServiceResult(services.proxyServiceUseCase.toggle(stateSnapshot), stateSnapshot.runMode)
             } finally {
                 control.operation = HomeServiceOperation.Idle
             }

@@ -159,7 +159,6 @@ internal fun OutboundGroupListPage(
     var showAddMethodSheet by remember { mutableStateOf(false) }
     var addingFromQrCode by remember { mutableStateOf(false) }
     var addingFromFile by remember { mutableStateOf(false) }
-    val applyFailedMessage = stringResource(R.string.outbound_group_config_apply_failed)
     val appliedMessage = stringResource(R.string.outbound_group_config_applied)
     val qrInvalidMessage = stringResource(R.string.outbound_group_add_qr_invalid)
     val addInstalledMessage = stringResource(R.string.outbound_group_add_installed)
@@ -472,7 +471,11 @@ internal fun OutboundGroupListPage(
                         if (running != null) {
                             updateAppState { state -> state.copy(proxyRunning = running) }
                         }
-                        services.tipNotifier.showError(result.error, applyFailedMessage)
+                        services.tipNotifier.showStartFailure(
+                            result.error,
+                            snapshot.runMode,
+                            R.string.outbound_group_config_apply_failed,
+                        )
                     }
                 }
             } finally {
