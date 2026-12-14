@@ -3,8 +3,6 @@
 
 package features.outbound.editor
 
-import androidx.compose.foundation.lazy.LazyListScope
-
 internal fun hysteriaOutboundFields() = listOf(
     outboundField("server_ports", "Server ports", OutboundFieldKind.TEXT_LIST),
     outboundField("hop_interval", "Port hopping interval"),
@@ -15,7 +13,7 @@ internal fun hysteriaOutboundFields() = listOf(
     outboundField("obfs", "Obfuscation password"),
     outboundField("auth", "Authentication bytes"),
     outboundField("auth_str", "Authentication string"),
-    outboundSelect("network", "Network", listOf("", "tcp", "udp")),
+    outboundNetworkField(),
 )
 
 internal fun tuicOutboundFields() = listOf(
@@ -26,7 +24,7 @@ internal fun tuicOutboundFields() = listOf(
     outboundField("udp_over_stream", "UDP over stream", OutboundFieldKind.BOOLEAN),
     outboundField("zero_rtt_handshake", "0-RTT handshake", OutboundFieldKind.BOOLEAN),
     outboundField("heartbeat", "Heartbeat interval"),
-    outboundSelect("network", "Network", listOf("", "tcp", "udp")),
+    outboundNetworkField(),
 )
 
 internal fun hysteria2OutboundFields() = listOf(
@@ -54,7 +52,7 @@ internal fun hysteria2OutboundFields() = listOf(
         conditions = listOf(OutboundFieldCondition("obfs.type", setOf("gecko"))),
     ),
     outboundField("password", "Password", required = true),
-    outboundSelect("network", "Network", listOf("", "tcp", "udp")),
+    outboundNetworkField(),
 )
 
 internal fun hysteria2QuicFields() = listOf(
@@ -69,15 +67,3 @@ internal fun hysteria2QuicFields() = listOf(
         OutboundFieldKind.BOOLEAN,
     ),
 )
-
-internal fun LazyListScope.hysteriaOutboundEditor(state: OutboundEditorContentState) {
-    outboundEditorSections(state)
-}
-
-internal fun LazyListScope.tuicOutboundEditor(state: OutboundEditorContentState) {
-    outboundEditorSections(state)
-}
-
-internal fun LazyListScope.hysteria2OutboundEditor(state: OutboundEditorContentState) {
-    outboundEditorSections(state)
-}

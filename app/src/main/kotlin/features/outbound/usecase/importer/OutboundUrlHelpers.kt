@@ -3,9 +3,8 @@
 
 package features.outbound.usecase.importer
 
-import features.outbound.model.validateGeckoPacketSizes
+import features.outbound.model.VmessEncryptionMethods
 import kotlinx.serialization.json.JsonObjectBuilder
-import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import utils.decodePaddedBase64StringOrNull
 import utils.decodeUrlComponentPreservingPlus
@@ -116,7 +115,8 @@ internal fun splitUserInfo(
     }
 }
 
-internal val VmessUrlCiphers = setOf("auto", "zero", "aes-128-gcm", "chacha20-poly1305")
+// In a security query parameter, none disables TLS. Only encryption/scy can name the none cipher.
+internal val VmessUrlCiphers = VmessEncryptionMethods - "none"
 
 internal fun parseProxyUri(link: String): URI {
     val uri = URI(link)
@@ -210,19 +210,7 @@ internal fun JsonObjectBuilder.putHysteria2LinkOptions(query: Map<String, List<S
         password.isNotBlank() -> "salamander"
         else -> "none"
     }
-    if (type != "none") {
-        require(type == "salamander" || type == "gecko") { "Unsupported Hysteria2 obfuscation" }
-        require(password.isNotBlank()) { "Missing Hysteria2 obfuscation password" }
-        put("obfs", buildJsonObject {
-            put("type", type)
-            put("password", password)
-            if (type == "gecko") {
-                validateGeckoPacketSizes(min, max)
-                if (min.isNotBlank()) put("min_packet_size", min.toInt())
-                if (max.isNotBlank()) put("max_packet_size", max.toInt())
-            }
-        })
-    }
+    if (type != "none") putHysteria2Obfs(type, password, min, max)
     putIfPositive("up_mbps", bandwidthMbps(query.param("upmbps", "up"), minimumPositive = 1))
     putIfPositive("down_mbps", bandwidthMbps(query.param("downmbps", "down"), minimumPositive = 1))
     // Only an explicit link value is copied; an absent one gets the import default.

@@ -15,11 +15,21 @@ import features.outbound.model.ImportedSingBoxOutbound
 import features.outbound.model.OutboundImportFormat
 import org.snakeyaml.engine.v2.api.Load
 import org.snakeyaml.engine.v2.api.LoadSettings
+import org.snakeyaml.engine.v2.nodes.Tag
+import org.snakeyaml.engine.v2.resolver.CoreScalarResolver
+import org.snakeyaml.engine.v2.resolver.JsonScalarResolver
+import org.snakeyaml.engine.v2.schema.JsonSchema
 import utils.isHttpHeaderName
 import java.net.URI
 import kotlin.coroutines.cancellation.CancellationException
 
 internal val MihomoYamlImportLoadSettings: LoadSettings = LoadSettings.builder()
+    // Resolve plain << during composition, retaining the original scalar and alias rules.
+    .setSchema(object : JsonSchema() {
+        override fun getScalarResolver() = JsonScalarResolver().apply {
+            addImplicitResolver(Tag.MERGE, CoreScalarResolver.MERGE, "<")
+        }
+    })
     .setCodePointLimit(MaxImportBytes)
     .build()
 
@@ -87,52 +97,52 @@ private suspend fun importMihomoProvider(
     formatter: SingBoxOutboundConfigFormatter,
     context: MihomoProviderImportContext,
 ): ImportOutcome<ImportedSingBoxOutbound> {
+    val type = provider["type"]?.toString()?.lowercase()
+    if (type != "inline" && type != "http") {
+        return providerFailure(ImportIssueReason.UNSUPPORTED_TYPE, "Unsupported Mihomo provider type")
+    }
     val options = MihomoProviderOptions.from(provider)
     val payload = provider["payload"] as? List<*>
     require(provider["payload"] == null || payload != null) { "Provider payload must be a list" }
     val inheritedOptions = listOf(options) + context.options
-    fun inline() = MihomoYamlOutboundParser.parseProxies(payload.orEmpty(), inheritedOptions)
-    return when (provider["type"]?.toString()?.lowercase()) {
-        "inline" -> inline()
-        "http" -> {
-            val url = provider["url"]?.toString()?.trim().orEmpty()
-            val uri = URI(url)
-            require(uri.scheme?.lowercase() in setOf("http", "https") && !uri.host.isNullOrBlank()) {
-                "Invalid provider URL"
-            }
-            val headers = providerHeaders(provider["header"])
-            if (context.depth >= 4 || url in context.urls) {
-                return providerFailure(ImportIssueReason.UNSAFE_EXTERNAL_REFERENCE, "Recursive Mihomo provider reference")
-            }
-            val fetcher = context.fetcher
-                ?: return if (!payload.isNullOrEmpty()) inline() else providerFailure(
-                    ImportIssueReason.NETWORK_ERROR, "Mihomo provider downloader is unavailable",
-                )
-            val fetched = try {
-                requireImportTextWithinLimit(fetcher.fetch(MihomoProviderRequest(url, headers)))
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Exception) {
-                return if (!payload.isNullOrEmpty()) inline() else providerFailure(
-                    ImportIssueReason.NETWORK_ERROR, "Mihomo provider download failed",
-                )
-            }
-            val imported = try {
-                OutboundImportPipeline.parseOutcome(
-                    fetched, formatter,
-                    context.copy(urls = context.urls + url, depth = context.depth + 1, options = inheritedOptions),
-                )
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Exception) {
-                return if (!payload.isNullOrEmpty()) inline() else providerFailure(
-                    ImportIssueReason.INVALID_DOCUMENT, "Invalid Mihomo provider document",
-                )
-            }
-            if (imported.accepted.isEmpty() && !payload.isNullOrEmpty()) inline() else imported
-        }
-        else -> providerFailure(ImportIssueReason.UNSUPPORTED_TYPE, "Unsupported Mihomo provider type")
+    fun inline() = MihomoYamlOutboundParser.parseProxies(payload.orEmpty(), inheritedOptions, formatter)
+    if (type == "inline") return inline()
+
+    val url = provider["url"]?.toString()?.trim().orEmpty()
+    val uri = URI.create(url)
+    require(uri.scheme?.lowercase() in setOf("http", "https") && !uri.host.isNullOrBlank()) {
+        "Invalid provider URL"
     }
+    val headers = providerHeaders(provider["header"])
+    if (context.depth >= 4 || url in context.urls) {
+        return providerFailure(ImportIssueReason.UNSAFE_EXTERNAL_REFERENCE, "Recursive Mihomo provider reference")
+    }
+    val fetcher = context.fetcher
+        ?: return if (!payload.isNullOrEmpty()) inline() else providerFailure(
+            ImportIssueReason.NETWORK_ERROR, "Mihomo provider downloader is unavailable",
+        )
+    val fetched = try {
+        requireImportTextWithinLimit(fetcher.fetch(MihomoProviderRequest(url, headers)))
+    } catch (error: CancellationException) {
+        throw error
+    } catch (_: Exception) {
+        return if (!payload.isNullOrEmpty()) inline() else providerFailure(
+            ImportIssueReason.NETWORK_ERROR, "Mihomo provider download failed",
+        )
+    }
+    val imported = try {
+        OutboundImportPipeline.parseOutcome(
+            fetched, formatter,
+            context.copy(urls = context.urls + url, depth = context.depth + 1, options = inheritedOptions),
+        )
+    } catch (error: CancellationException) {
+        throw error
+    } catch (_: Exception) {
+        return if (!payload.isNullOrEmpty()) inline() else providerFailure(
+            ImportIssueReason.INVALID_DOCUMENT, "Invalid Mihomo provider document",
+        )
+    }
+    return if (imported.accepted.isEmpty() && !payload.isNullOrEmpty()) inline() else imported
 }
 
 private fun providerFailure(reason: ImportIssueReason, message: String) = ImportOutcome<ImportedSingBoxOutbound>(
@@ -173,9 +183,6 @@ private fun providerHeaders(value: Any?): Map<String, List<String>> {
         val name = rawName?.toString().orEmpty()
         require(name.isHttpHeaderName()) { "Invalid provider header name" }
         val values = if (rawValues is Iterable<*>) rawValues.toList() else listOf(rawValues)
-        name to values.map {
-            require(it is String || it is Number || it is Boolean) { "Invalid provider header value" }
-            it.toString().also { text -> require('\r' !in text && '\n' !in text) { "Invalid provider header value" } }
-        }
+        name to values.map { it.checkedHeaderValue() }
     }
 }

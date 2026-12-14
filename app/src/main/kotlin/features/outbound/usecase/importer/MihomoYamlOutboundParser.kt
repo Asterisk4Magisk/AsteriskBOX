@@ -3,36 +3,42 @@
 
 package features.outbound.usecase.importer
 
+import engine.singbox.plugin.requireSupportedByVlessPlugin
+import engine.singbox.plugin.withPreferredVlessImportFlow
+import engine.singbox.plugin.xrayOnlyVlessFeatures
 import features.importing.ImportIssue
 import features.importing.ImportIssueReason
-import features.importing.ImportLimitException
 import features.importing.ImportOutcome
 import features.importing.importParseError
 import features.importing.requireImportCandidateCount
+import features.outbound.model.Hysteria2DefaultStunServers
 import features.outbound.model.ImportedSingBoxOutbound
+import features.outbound.model.NaiveQuicCongestionControls
 import features.outbound.model.OutboundImportFormat
-import features.outbound.model.SupportedSingBoxProxyOutboundTypes
-import kotlinx.serialization.json.JsonArray
+import features.outbound.model.hysteria2HopSeconds
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.snakeyaml.engine.v2.api.Load
+import utils.decodePaddedBase64OrNull
 import utils.echPem
+import utils.encodeBase64
 import utils.normalizeCertificateFingerprint
 import utils.putIfNotBlank
 import utils.putIfPositive
 import utils.putIfTrue
 import utils.putStringArrayIfNotEmpty
+import utils.stringOrNull
+import java.net.URI
 
-private fun canonicalMihomoOutboundType(sourceType: String): String =
-    when (sourceType.lowercase()) {
-        "socks", "socks5" -> "socks"
-        "ss" -> "shadowsocks"
-        "hy1" -> "hysteria"
-        "hy2" -> "hysteria2"
-        else -> sourceType.lowercase()
-    }
+// Only types with a YAML converter may be accepted, including plugin outbounds.
+private val MihomoOutboundTypes = setOf(
+    "http", "socks", "naive", "shadowsocks", "vmess", "vless", "trojan", "hysteria", "hysteria2",
+    "tuic", "anytls", "shadowtls", "snell", "ssh", "mieru", "shadowquic", "sudoku",
+)
+private val V2RayTypes = setOf("vmess", "vless", "trojan")
+
+private val TlsOptionFields = listOf("name-cert-verify", "fingerprint", "certificate")
 
 private val MihomoProxiesHeader = Regex("""(?m)^\s*(?:proxies|proxy-providers)\s*:""", RegexOption.IGNORE_CASE)
 
@@ -43,8 +49,14 @@ internal object MihomoYamlOutboundParser {
         providerContext: MihomoProviderImportContext,
     ): ImportOutcome<ImportedSingBoxOutbound>? {
         val loader = Load(MihomoYamlImportLoadSettings)
-        val loaded = runCatching { loader.loadFromString(content) as? Map<*, *> }
-        val root = loaded.getOrNull() ?: return if (MihomoProxiesHeader.containsMatchIn(content)) {
+        val loaded = runCatching { loader.loadFromString(content) }.getOrNull()
+        if (loaded is List<*> && loaded.any {
+                it is Map<*, *> && "type" in it && ("server" in it || "realm-opts" in it)
+            }
+        ) {
+            return parseProxies(loaded, providerContext.options, jsonFormatter)
+        }
+        val root = loaded as? Map<*, *> ?: return if (MihomoProxiesHeader.containsMatchIn(content)) {
             invalidRecognizedOutboundDocument(
                 format = OutboundImportFormat.YAML,
                 message = "Invalid Mihomo YAML import document",
@@ -52,52 +64,54 @@ internal object MihomoYamlOutboundParser {
         } else {
             null
         }
-        if ("proxies" !in root && "proxy-providers" !in root) return null
+        if ("proxies" !in root && "proxy-providers" !in root) {
+            if (!root.looksLikeMihomoProxy()) return null
+            return parseProxies(listOf(root), providerContext.options, jsonFormatter)
+        }
         val proxies = if ("proxies" !in root) emptyList<Any>() else root["proxies"] as? List<*>
             ?: return invalidRecognizedOutboundDocument(
                 format = OutboundImportFormat.YAML,
                 message = "Mihomo YAML proxies must be a list",
             )
-        return importMihomoProviders(root, parseProxies(proxies, providerContext.options), jsonFormatter, providerContext)
+        val direct = parseProxies(proxies, providerContext.options, jsonFormatter)
+        return importMihomoProviders(root, direct, jsonFormatter, providerContext)
     }
 
     fun parseProxies(
         source: List<*>,
-        options: List<MihomoProviderOptions> = emptyList(),
+        options: List<MihomoProviderOptions>,
+        formatter: SingBoxOutboundConfigFormatter,
     ): ImportOutcome<ImportedSingBoxOutbound> {
+        // Check before provider filtering and deduplication can reduce the count.
         requireImportCandidateCount(source.size)
-        val proxies = options.fold(source) { nodes, option -> option.applyToYaml(nodes) }
-        try {
-            requireImportCandidateCount(proxies.size)
-        } catch (_: ImportLimitException) {
-            return tooManyOutboundCandidates(
-                format = OutboundImportFormat.YAML,
-                detectedCount = proxies.size,
-            )
-        }
         val issues = mutableListOf<ImportIssue>()
-        val accepted = proxies.mapIndexedNotNull { index, value ->
-            val proxy = value as? Map<*, *>
-            if (proxy == null) {
+        val mappings = source.mapIndexedNotNull { index, value ->
+            if (value is Map<*, *>) {
+                IndexedValue(index, value)
+            } else {
                 issues += importParseError(
                     reason = ImportIssueReason.INVALID_ENTRY,
                     sourceIndex = index,
                     message = "Mihomo proxy entry must be a mapping",
                 )
-                return@mapIndexedNotNull null
+                null
             }
+        }
+        val proxies = options.fold(mappings) { nodes, option -> option.applyToYaml(nodes) }
+        val detectedCount = proxies.size + issues.size
+        val accepted = proxies.mapNotNull { (index, proxy) ->
             val sourceType = proxy.stringOrEmpty("type").lowercase()
             val type = canonicalMihomoOutboundType(sourceType)
-            if (type !in SupportedSingBoxProxyOutboundTypes) {
+            if (type !in MihomoOutboundTypes) {
                 issues += importParseError(
                     reason = ImportIssueReason.UNSUPPORTED_TYPE,
                     sourceIndex = index,
                     detectedType = sourceType.ifBlank { null },
                     message = "Mihomo proxy type is not supported",
                 )
-                return@mapIndexedNotNull null
+                return@mapNotNull null
             }
-            val converted = runCatching { proxy.toSingBoxOutbound() }
+            val converted = runCatching { proxy.toSingBoxOutbound(sourceType, type) }
                 .getOrElse {
                     issues += importParseError(
                         reason = ImportIssueReason.INVALID_FIELD,
@@ -105,7 +119,7 @@ internal object MihomoYamlOutboundParser {
                         detectedType = type,
                         message = "Mihomo proxy fields are invalid",
                     )
-                    return@mapIndexedNotNull null
+                    return@mapNotNull null
                 }
             if (converted == null) {
                 issues += importParseError(
@@ -114,10 +128,11 @@ internal object MihomoYamlOutboundParser {
                     detectedType = type,
                     message = "Mihomo proxy uses an unsupported option",
                 )
-                return@mapIndexedNotNull null
+                return@mapNotNull null
             }
             runCatching {
-                SingBoxOutboundImporter.parsePreparedOutbound(converted, index)
+                val outbound = if (type == "vless") proxy.prepareVless(converted) else converted
+                SingBoxOutboundImporter.parsePreparedOutbound(outbound, index, formatter)
             }.getOrElse {
                 issues += importParseError(
                     reason = ImportIssueReason.INVALID_ENTRY,
@@ -130,90 +145,82 @@ internal object MihomoYamlOutboundParser {
         }
         return ImportOutcome(
             format = OutboundImportFormat.YAML,
-            detectedCount = proxies.size,
+            detectedCount = detectedCount,
             accepted = accepted,
             issues = issues,
         )
     }
 
-    private fun Map<*, *>.toSingBoxOutbound(): JsonObject? {
-        val sourceType = stringOrEmpty("type").lowercase()
-        val type = canonicalMihomoOutboundType(sourceType)
-        if (type !in SupportedSingBoxProxyOutboundTypes) return null
-        val server = stringOrEmpty("server")
-        val port = intOrZero("port")
-        require(server.isNotBlank()) { "Mihomo proxy server is required" }
-        require(port in 1..65535) { "Mihomo proxy port is invalid" }
-        if (type == "shadowsocks" && !isSupportedShadowsocksPlugin(stringOrEmpty("plugin"))) return null
+    private fun Map<*, *>.prepareVless(converted: JsonObject): JsonObject {
+        val preferred = converted.withPreferredVlessImportFlow()
+        if (preferred.xrayOnlyVlessFeatures().isEmpty()) return preferred
+        preferred.requireSupportedByVlessPlugin("Mihomo")
+        require(preferred.stringOrNull("packet_encoding") != "packetaddr")
+        val tls = preferred["tls"] as? JsonObject ?: return preferred
+        if (!stringOrEmpty("client-fingerprint").equals("none", true)) return preferred
+        // Xray needs an explicit "unsafe" fingerprint to use standard TLS instead of Chrome.
+        val standardTls = buildJsonObject {
+            put("enabled", true)
+            put("fingerprint", "unsafe")
+        }
+        return JsonObject(preferred + ("tls" to JsonObject(tls + ("utls" to standardTls))))
+    }
+
+    private fun Map<*, *>.toSingBoxOutbound(sourceType: String, type: String): JsonObject? {
+        val server = get("server")?.let { requiredScalar("server") }.orEmpty()
+        val realm = map("realm-opts").takeIf { type == "hysteria2" && it.bool("enable") }
+        val port = get("port")?.toString()?.toInt() ?: 0
+        val ports = stringList("ports")
+        val serverPorts = if (ports.isEmpty()) {
+            emptyList()
+        } else {
+            if (type != "hysteria" && type != "hysteria2") return null
+            normalizePortRanges(ports.joinToString(",")).ifEmpty { return null }
+        }
+        if (realm == null) {
+            require(server.isNotBlank()) { "Mihomo proxy server is required" }
+            require(port in 1..65535 || (port == 0 && serverPorts.isNotEmpty())) { "Mihomo proxy port is invalid" }
+        } else if (serverPorts.isNotEmpty()) return null
+        val pluginName = stringOrEmpty("plugin")
+        val plugin = if (type == "shadowsocks" && pluginName.isNotBlank()) {
+            canonicalShadowsocksPlugin(pluginName) ?: return null
+        } else null
         val network = stringOrEmpty("network").ifBlank { stringOrEmpty("transport") }.lowercase()
         if (type == "naive" && network.isNotBlank()) return null
-        if (type in setOf("vmess", "vless", "trojan") &&
-            network.isNotBlank() &&
-            canonicalV2RayTransport(network) == null &&
-            // XHTTP runs on the VLESS (Xray) plugin.
-            !(type == "vless" && network == "xhttp")
-        ) return null
+        val transport = if (type in V2RayTypes) {
+            when (val transportType = canonicalV2RayTransport(network)) {
+                "tcp" -> null
+                null -> when {
+                    type != "vless" -> return null
+                    network in setOf("xhttp", "splithttp") -> xhttpTransport()
+                    network in setOf("kcp", "mkcp") -> mkcpTransport()
+                    else -> return null
+                }
+                else -> buildTransport(network, transportType, isVless = type == "vless") ?: return null
+            }
+        } else null
         if (type == "trojan" && map("ss-opts").bool("enabled")) return null
         if (type == "tuic" && stringOrEmpty("token").isNotBlank()) return null
-        if (stringOrEmpty("fingerprint").isNotBlank() && type !in TlsCapableOutboundTypes) return null
-        if (
-            listOf("shadow-tls-opts", "restls-opts", "jls-opts", "tlsmirror-opts")
-                .any { option -> map(option).isNotEmpty() }
-        ) return null
-        val realityOptions = map("reality-opts")
-        if (realityOptions.bool("support-x25519mlkem768")) return null
-        if (realityOptions.isNotEmpty() && realityOptions.stringOrEmpty("public-key").isBlank()) return null
+        if (type == "vless" && stringOrEmpty("flow") !in setOf("", "xtls-rprx-vision", "xtls-rprx-vision-udp443")) return null
+        if (hasUnsupportedSecurityLayers()) return null
         val ipVersion = stringOrEmpty("ip-version").lowercase()
-        if (ipVersion.isNotBlank() && ipVersion != "dual") return null
-        if (stringOrEmpty("fingerprint").isNotBlank() && realityOptions.isNotEmpty()) return null
-        if (type == "naive" && hasUnsupportedNaiveTlsOptions()) return null
-        val certificate = stringOrEmpty("certificate")
-        val privateKey = stringOrEmpty("private-key")
-        if (
-            type in TlsCapableOutboundTypes &&
-            certificate.isBlank() != privateKey.isBlank()
-        ) return null
-        val tlsRequested = requestsTls(type)
-        val tlsEnabled = bool("tls") ||
-            stringOrEmpty("security").let { security ->
-                security.equals("tls", ignoreCase = true) ||
-                    security.equals("reality", ignoreCase = true)
-            } ||
-            type in setOf(
-                "naive",
-                "trojan",
-                "hysteria",
-                "hysteria2",
-                "tuic",
-                "anytls",
-                "shadowtls",
-            )
-        if (type !in TlsCapableOutboundTypes && tlsRequested) return null
-        if (type in TlsCapableOutboundTypes && tlsRequested && !tlsEnabled) return null
-        if (hasUnsupportedTransportOptions(network)) return null
-        val name = stringOrEmpty("name").ifBlank { "$type-$server:$port" }
-        val snellVersion = intOrZero("version").takeIf { it > 0 } ?: 4
-        if (type == "snell" && (snellVersion !in 4..5 ||
-                stringOrEmpty("obfs-opts", "mode") !in setOf("", "none", "http"))) return null
+        if (ipVersion.isNotBlank() && ipVersion !in MihomoIpPreferences) return null
+        val tlsEnabled = usesMihomoTls(type)
+        if (hasUnsupportedTlsOptions(type, tlsEnabled)) return null
+        val name = stringOrEmpty("name").ifBlank { realm?.requiredScalar("realm-id") ?: "$type-$server:$port" }
         if (type == "hysteria" &&
             stringOrEmpty("protocol").isNotBlank() &&
             !stringOrEmpty("protocol").equals("udp", ignoreCase = true)
         ) return null
-        if (type == "hysteria2" &&
-            stringOrEmpty("obfs").isNotBlank() &&
-            stringOrEmpty("obfs").lowercase() !in setOf("salamander", "gecko")
-        ) return null
-        val serverPorts = if (type == "hysteria" || type == "hysteria2") {
-            portRanges("ports")
-        } else {
-            emptyList()
-        }
-        if (stringList("ports").isNotEmpty() && serverPorts.isEmpty()) return null
         return buildJsonObject {
             put("type", type)
             put("tag", name)
-            put("server", server)
-            putServerPorts(port, serverPorts)
+            if (realm == null) {
+                put("server", server)
+                putServerPorts(port, serverPorts)
+            } else {
+                put("realm", buildRealm(realm))
+            }
             putIfTrue("tcp_fast_open", bool("tfo"))
             putIfTrue("tcp_multi_path", bool("mptcp"))
             putIfNotBlank("bind_interface", stringOrEmpty("interface-name"))
@@ -248,12 +255,8 @@ internal object MihomoYamlOutboundParser {
                         put("insecure_concurrency", it)
                     }
                     naiveExtraHeaders()?.let { put("extra_headers", it) }
-                    val udpOverTcp = bool("udp-over-tcp") || bool("udp_over_tcp")
-                    val udpOverTcpVersion = naiveYamlUdpOverTcpVersion()
-                    require(udpOverTcpVersion == null || udpOverTcp) {
-                        "Mihomo Naive UDP over TCP version requires UDP over TCP"
-                    }
-                    if (udpOverTcp) {
+                    if (bool("udp-over-tcp") || bool("udp_over_tcp")) {
+                        val udpOverTcpVersion = naiveYamlUdpOverTcpVersion()
                         put("udp_over_tcp", buildJsonObject {
                             put("enabled", true)
                             udpOverTcpVersion?.let { put("version", it) }
@@ -269,26 +272,18 @@ internal object MihomoYamlOutboundParser {
                     putIfNotBlank("quic_congestion_control", congestionControl)
                 }
                 "shadowsocks" -> {
-                    putIfNotBlank("method", stringOrEmpty("cipher").ifBlank { stringOrEmpty("method") })
-                    putIfNotBlank("password", stringOrEmpty("password"))
-                    val plugin = stringOrEmpty("plugin")
-                    val pluginOptions = map("plugin-opts")
-                    if (plugin.isNotBlank()) {
-                        val normalizedPlugin = normalizeShadowsocksPlugin(
-                            plugin,
-                            pluginOptions.entries.joinToString(";") { (key, value) ->
-                                "$key=$value"
-                            },
-                        )
-                        checkNotNull(normalizedPlugin)
-                        put("plugin", normalizedPlugin.first)
-                        putIfNotBlank("plugin_opts", normalizedPlugin.second)
+                    val method = requiredScalar(if ("cipher" in this@toSingBoxOutbound) "cipher" else "method")
+                    put("method", method)
+                    if (method != "none") put("password", requiredScalar("password"))
+                    if (plugin != null) {
+                        put("plugin", plugin)
+                        put("plugin_opts", map("plugin-opts").shadowsocksPluginOptions(plugin))
                     }
                     putIfNotBlank("network", stringOrEmpty("network"))
                     putUdpOverTcp(this@toSingBoxOutbound)
                 }
                 "vmess" -> {
-                    putIfNotBlank("uuid", stringOrEmpty("uuid"))
+                    put("uuid", requiredScalar("uuid"))
                     putIfNotBlank("security", stringOrEmpty("cipher").ifBlank { stringOrEmpty("security") })
                     putIfPositive(
                         "alter_id",
@@ -296,11 +291,16 @@ internal object MihomoYamlOutboundParser {
                     )
                     putIfTrue("global_padding", bool("global-padding"))
                     putIfTrue("authenticated_length", bool("authenticated-length"))
-                    putPacketEncoding(stringOrEmpty("packet-encoding"))
+                    putPacketEncoding(packetEncoding(type))
                 }
-                "trojan" -> putIfNotBlank("password", stringOrEmpty("password"))
+                "trojan" -> put("password", requiredScalar("password"))
                 "hysteria" -> {
-                    putIfNotBlank("auth_str", stringOrEmpty("auth-str").ifBlank { stringOrEmpty("auth") })
+                    val auth = stringOrEmpty("auth")
+                    if (auth.isNotBlank()) {
+                        put("auth", requireNotNull(auth.decodePaddedBase64OrNull()).encodeBase64())
+                    } else {
+                        putIfNotBlank("auth_str", stringOrEmpty("auth-str"))
+                    }
                     putIfNotBlank("obfs", stringOrEmpty("obfs"))
                     putHysteriaBandwidth("up", get("up") ?: get("upmbps"))
                     putHysteriaBandwidth("down", get("down") ?: get("downmbps"))
@@ -310,9 +310,9 @@ internal object MihomoYamlOutboundParser {
                     putModernQuicFields(this@toSingBoxOutbound)
                 }
                 "vless" -> {
-                    putIfNotBlank("uuid", stringOrEmpty("uuid"))
+                    put("uuid", requiredScalar("uuid"))
                     putIfNotBlank("flow", stringOrEmpty("flow"))
-                    putPacketEncoding(stringOrEmpty("packet-encoding"))
+                    putPacketEncoding(packetEncoding(type))
                     // VLESS Encryption runs on the VLESS (Xray) plugin.
                     putIfNotBlank(
                         "encryption",
@@ -324,8 +324,8 @@ internal object MihomoYamlOutboundParser {
                     putIfNotBlank("password", stringOrEmpty("password"))
                 }
                 "tuic" -> {
-                    putIfNotBlank("uuid", stringOrEmpty("uuid"))
-                    putIfNotBlank("password", stringOrEmpty("password"))
+                    put("uuid", requiredScalar("uuid"))
+                    put("password", requiredScalar("password"))
                     putIfNotBlank("congestion_control", stringOrEmpty("congestion-controller"))
                     putIfNotBlank("udp_relay_mode", stringOrEmpty("udp-relay-mode"))
                     putIfTrue("udp_over_stream", bool("udp-over-stream"))
@@ -334,26 +334,21 @@ internal object MihomoYamlOutboundParser {
                     putModernQuicFields(this@toSingBoxOutbound)
                 }
                 "hysteria2" -> {
-                    putIfNotBlank("password", stringOrEmpty("password").ifBlank { stringOrEmpty("auth") })
-                    val obfs = stringOrEmpty("obfs")
-                    val obfsPassword = stringOrEmpty("obfs-password")
-                    if (obfs.isNotBlank() || obfsPassword.isNotBlank()) {
-                        put("obfs", buildJsonObject {
-                            putIfNotBlank("type", obfs)
-                            putIfNotBlank("password", obfsPassword)
-                            putIfPositive(
-                                "min_packet_size",
-                                this@toSingBoxOutbound.intOrZero("obfs-min-packet-size"),
-                            )
-                            putIfPositive(
-                                "max_packet_size",
-                                this@toSingBoxOutbound.intOrZero("obfs-max-packet-size"),
-                            )
-                        })
-                    }
+                    put("password", requiredScalar(if ("password" in this@toSingBoxOutbound) "password" else "auth"))
+                    putHysteria2Obfs(
+                        stringOrEmpty("obfs").lowercase(),
+                        stringOrEmpty("obfs-password"),
+                        stringOrEmpty("obfs-min-packet-size"),
+                        stringOrEmpty("obfs-max-packet-size"),
+                    )
                     putIfPositive("up_mbps", bandwidthMbps(get("up") ?: get("upmbps")))
                     putIfPositive("down_mbps", bandwidthMbps(get("down") ?: get("downmbps")))
-                    hopIntervals("hop-interval").let { (minimum, maximum) ->
+                    if (serverPorts.usesPortHopping()) {
+                        val (minimum, maximum) = hopIntervals("hop-interval")
+                        if (minimum.isNotBlank()) {
+                            val from = hysteria2HopSeconds(minimum)
+                            if (maximum.isNotBlank()) require(hysteria2HopSeconds(maximum) >= from)
+                        }
                         putIfNotBlank("hop_interval", minimum)
                         putIfNotBlank("hop_interval_max", maximum)
                     }
@@ -364,7 +359,7 @@ internal object MihomoYamlOutboundParser {
                     putModernQuicFields(this@toSingBoxOutbound)
                 }
                 "anytls" -> {
-                    putIfNotBlank("password", stringOrEmpty("password"))
+                    put("password", requiredScalar("password"))
                     putIfNotBlank(
                         "client_metadata",
                         stringOrEmpty("client-metadata").ifBlank { stringOrEmpty("client_metadata") },
@@ -379,20 +374,18 @@ internal object MihomoYamlOutboundParser {
                     )
                     putIfPositive("min_idle_session", intOrZero("min-idle-session"))
                 }
-                "snell" -> {
-                    put("version", snellVersion)
-                    putIfNotBlank("psk", stringOrEmpty("psk"))
-                    putIfNotBlank("userkey", stringOrEmpty("userkey"))
-                    putIfTrue("reuse", bool("reuse"))
-                    putIfNotBlank("obfs_mode", stringOrEmpty("obfs-opts", "mode"))
-                    putIfNotBlank("obfs_host", stringOrEmpty("obfs-opts", "host"))
-                }
+                "snell" -> putMihomoSnell(this@toSingBoxOutbound)
+                "mieru" -> putMihomoMieru(this@toSingBoxOutbound)
+                "shadowquic" -> putMihomoShadowQuic(this@toSingBoxOutbound)
+                "sudoku" -> putMihomoSudoku(this@toSingBoxOutbound)
                 "ssh" -> {
-                    putIfNotBlank("user", stringOrEmpty("username").ifBlank { stringOrEmpty("user") })
+                    put("user", stringOrEmpty("username").ifBlank { requiredScalar("user") })
+                    val hostKeys = stringList("host-key")
+                    require(hostKeys.all { key -> key.trim().contains(' ') })
                     putIfNotBlank("password", stringOrEmpty("password"))
                     putStringArrayIfNotEmpty("private_key", stringList("private-key"))
                     putIfNotBlank("private_key_passphrase", stringOrEmpty("private-key-passphrase"))
-                    putStringArrayIfNotEmpty("host_key", stringList("host-key"))
+                    putStringArrayIfNotEmpty("host_key", hostKeys)
                     putStringArrayIfNotEmpty("host_key_algorithms", stringList("host-key-algorithms"))
                     putIfNotBlank("client_version", stringOrEmpty("client-version"))
                     putStringArrayIfNotEmpty("cipher", stringList("cipher"))
@@ -400,84 +393,73 @@ internal object MihomoYamlOutboundParser {
                     putStringArrayIfNotEmpty("kex_algorithm", stringList("kex-algorithm"))
                 }
             }
-            if (containsKey("udp") && !bool("udp") &&
-                type in setOf("socks", "shadowsocks", "vmess", "vless", "trojan")
-            ) {
+            if (containsKey("udp") && !bool("udp") && (type in V2RayTypes || type == "socks" || type == "shadowsocks")) {
                 put("network", "tcp")
             }
-            val tls = if (type == "naive") {
-                buildNaiveTls(this@toSingBoxOutbound)
-            } else {
-                buildTls(this@toSingBoxOutbound, type)
-            }
-            tls?.let { put("tls", it) }
-            buildTransport(this@toSingBoxOutbound)?.let { put("transport", it) }
-            if (type in setOf("shadowsocks", "vmess", "trojan", "vless")) {
-                buildMultiplex(this@toSingBoxOutbound)?.let { put("multiplex", it) }
+            if (tlsEnabled) put("tls", buildTls(this@toSingBoxOutbound, type))
+            transport?.let { put("transport", it) }
+            if (type == "shadowsocks" || type in V2RayTypes) {
+                buildMultiplex(map("smux"))?.let { put("multiplex", it) }
             }
         }
     }
 
-    private fun buildNaiveTls(proxy: Map<*, *>): JsonObject = buildJsonObject {
-        put("enabled", true)
-        putIfNotBlank(
-            "server_name",
-            proxy.stringOrEmpty("servername")
-                .ifBlank { proxy.stringOrEmpty("sni") }
-                .ifBlank { proxy.stringOrEmpty("name-cert-verify") },
+    private fun buildRealm(options: Map<*, *>): JsonObject = with(options) {
+        val url = URI(requiredScalar("server-url"))
+        require(url.scheme in setOf("https", "http") && !url.host.isNullOrBlank())
+        // The rendezvous client has its own TLS policy, separate from the HY2 connection.
+        require(
+            !requestsTls() && !hasTlsOptions("http") && tlsServerName().isBlank() &&
+                stringOrEmpty("client-fingerprint").isBlank() && stringList("alpn").isEmpty(),
         )
-        val ech = proxy.map("ech-opts")
-        val echConfig = ech.stringList("config")
-        val echConfigPath = ech.stringOrEmpty("config-path")
-        val echQueryServerName = ech.stringOrEmpty("query-server-name")
-        if (
-            ech.bool("enable") ||
-            echConfig.isNotEmpty() ||
-            echConfigPath.isNotBlank() ||
-            echQueryServerName.isNotBlank()
-        ) {
-            put("ech", buildJsonObject {
-                put("enabled", true)
-                if (echConfig.isNotEmpty()) putStringArrayIfNotEmpty("config", listOf(echPem(echConfig)))
-                putIfNotBlank("config_path", echConfigPath)
-                putIfNotBlank("query_server_name", echQueryServerName)
-            })
+        buildJsonObject {
+            put("server_url", url.toASCIIString())
+            put("realm_id", requiredScalar("realm-id"))
+            putIfNotBlank("token", stringOrEmpty("token"))
+            putStringArrayIfNotEmpty("stun_servers", stringList("stun-servers").ifEmpty { Hysteria2DefaultStunServers })
         }
     }
 
-    private fun buildTls(proxy: Map<*, *>, type: String): JsonObject? {
-        val serverName = proxy.stringOrEmpty("servername")
-            .ifBlank { proxy.stringOrEmpty("sni") }
-        val enabled = proxy.bool("tls") ||
-            proxy.stringOrEmpty("security").let { security ->
-                security.equals("tls", ignoreCase = true) ||
-                    security.equals("reality", ignoreCase = true)
-            } ||
-            type in setOf("trojan", "hysteria", "hysteria2", "tuic", "anytls", "shadowtls")
-        val insecure = proxy.bool("skip-cert-verify")
-        val fingerprint = proxy.stringOrEmpty("client-fingerprint")
-        val disableSni = proxy.bool("disable-sni")
-        val reality = proxy.map("reality-opts")
-        val ech = proxy.map("ech-opts")
-        val certificate = proxy.stringOrEmpty("certificate").takeIf {
-            type in TlsCapableOutboundTypes
-        }.orEmpty()
-        val privateKey = proxy.stringOrEmpty("private-key").takeIf {
-            type in TlsCapableOutboundTypes
-        }.orEmpty()
-        if (!enabled) return null
+    private fun buildEch(ech: Map<*, *>, type: String): JsonObject? {
+        if ("enable" in ech && !ech.bool("enable")) return null
+        val configs = ech.stringList("config")
+        val path = if (type == "naive") ech.stringOrEmpty("config-path") else ""
+        val queryName = ech.stringOrEmpty("query-server-name")
+        if (!ech.bool("enable") && configs.isEmpty() && path.isBlank() && (type != "naive" || queryName.isBlank())) {
+            return null
+        }
         return buildJsonObject {
             put("enabled", true)
+            if (configs.isNotEmpty()) {
+                val dns = configs.singleOrNull()?.takeIf { type == "vless" && "://" in it }
+                putStringArrayIfNotEmpty("config", listOf(dns ?: echPem(configs)))
+            }
+            putIfNotBlank("config_path", path)
+            putIfNotBlank("query_server_name", queryName)
+        }
+    }
+
+    private fun buildTls(proxy: Map<*, *>, type: String): JsonObject {
+        val serverName = proxy.tlsServerName()
+        val reality = proxy.map("reality-opts")
+        val ech = buildEch(proxy.map("ech-opts"), type)
+        return buildJsonObject {
+            put("enabled", true)
+            if (type == "naive") {
+                putIfNotBlank("server_name", serverName.ifBlank { proxy.stringOrEmpty("name-cert-verify") })
+                ech?.let { put("ech", it) }
+                return@buildJsonObject
+            }
             putIfNotBlank("server_name", serverName)
-            putIfNotBlank("certificate_server_name", proxy.stringOrEmpty("name-cert-verify"))
+            if (reality.isEmpty()) putIfNotBlank("certificate_server_name", proxy.stringOrEmpty("name-cert-verify"))
             proxy.stringOrEmpty("fingerprint").takeIf(String::isNotBlank)?.let {
                 put("certificate_pin_sha256", normalizeCertificateFingerprint(it))
             }
-            putIfTrue("insecure", insecure)
-            putIfTrue("disable_sni", disableSni)
-            val alpn = proxy.stringList("alpn")
-            if (alpn.isNotEmpty()) put("alpn", JsonArray(alpn.map(::JsonPrimitive)))
-            if (fingerprint.isNotBlank() && type !in setOf("hysteria", "hysteria2", "tuic")) {
+            putIfTrue("insecure", reality.isEmpty() && proxy.bool("skip-cert-verify"))
+            putIfTrue("disable_sni", proxy.bool("disable-sni"))
+            putStringArrayIfNotEmpty("alpn", proxy.stringList("alpn"))
+            val fingerprint = proxy.clientFingerprint(reality = reality.isNotEmpty())
+            if (fingerprint.isNotBlank()) {
                 put("utls", buildJsonObject {
                     put("enabled", true)
                     put("fingerprint", fingerprint)
@@ -488,21 +470,19 @@ internal object MihomoYamlOutboundParser {
                     put("enabled", true)
                     putIfNotBlank("public_key", reality.stringOrEmpty("public-key"))
                     putIfNotBlank("short_id", reality.stringOrEmpty("short-id"))
-                })
-            }
-            if (ech.isNotEmpty() && (ech.bool("enable") || ech.stringList("config").isNotEmpty())) {
-                require(reality.isEmpty()) { "REALITY and ECH cannot be combined" }
-                put("ech", buildJsonObject {
-                    put("enabled", true)
-                    val configs = ech.stringList("config")
-                    if (configs.isNotEmpty()) {
-                        val dns = configs.singleOrNull()?.takeIf { type == "vless" && "://" in it }
-                        putStringArrayIfNotEmpty("config", listOf(dns ?: echPem(configs)))
+                    if (type == "vless") {
+                        putIfNotBlank("spider_x", reality.stringOrEmpty("spider-x"))
+                        putIfNotBlank("mldsa65_verify", reality.stringOrEmpty("mldsa65-verify"))
                     }
-                    putIfNotBlank("query_server_name", ech.stringOrEmpty("query-server-name"))
                 })
             }
+            if (ech != null) {
+                require(reality.isEmpty()) { "REALITY and ECH cannot be combined" }
+                put("ech", ech)
+            }
+            val certificate = proxy.stringOrEmpty("certificate")
             if (certificate.isNotBlank()) {
+                val privateKey = proxy.stringOrEmpty("private-key")
                 if ("-----BEGIN" in certificate) {
                     put("client_certificate", certificate)
                     put("client_key", privateKey)
@@ -514,8 +494,7 @@ internal object MihomoYamlOutboundParser {
         }
     }
 
-    private fun buildMultiplex(proxy: Map<*, *>): JsonObject? {
-        val options = proxy.map("smux")
+    private fun buildMultiplex(options: Map<*, *>): JsonObject? {
         if (!options.bool("enabled")) return null
         return buildJsonObject {
             put("enabled", true)
@@ -537,52 +516,36 @@ internal object MihomoYamlOutboundParser {
         }
     }
 
-    private fun buildTransport(proxy: Map<*, *>): JsonObject? {
-        val network = proxy.stringOrEmpty("network")
-            .ifBlank { proxy.stringOrEmpty("transport") }
-            .lowercase()
-        if (network == "xhttp" && proxy.stringOrEmpty("type").equals("vless", ignoreCase = true)) {
-            val options = proxy.map("xhttp-opts")
-            return buildJsonObject {
-                put("type", "xhttp")
-                putIfNotBlank("path", options.stringOrEmpty("path"))
-                putIfNotBlank("host", options.stringOrEmpty("host"))
-                putIfNotBlank("mode", options.stringOrEmpty("mode"))
-            }
+    private fun Map<*, *>.buildTransport(network: String, sourceType: String, isVless: Boolean): JsonObject? {
+        val options = map("$network-opts").ifEmpty {
+            if (sourceType == "http") map("h2-opts").ifEmpty { map("http-opts") } else map("$sourceType-opts")
         }
-        val sourceType = canonicalV2RayTransport(network) ?: return null
-        if (sourceType == "tcp") return null
-        val options = proxy.map("$network-opts").ifEmpty {
-            when (sourceType) {
-                "ws" -> proxy.map("ws-opts")
-                "grpc" -> proxy.map("grpc-opts")
-                "http" -> proxy.map("h2-opts").ifEmpty { proxy.map("http-opts") }
-                "httpupgrade" -> proxy.map("httpupgrade-opts")
-                else -> emptyMap()
-            }
+        // Validate the same options we emit, including transport aliases.
+        when (sourceType) {
+            "quic" -> if (options.isNotEmpty()) return null
+            "http" -> if (options.stringList("path").size > 1) return null
         }
         val normalizedType = if (sourceType == "ws" && options.bool("v2ray-http-upgrade")) {
             "httpupgrade"
         } else {
             sourceType
         }
-        if (normalizedType !in setOf("http", "ws", "quic", "grpc", "httpupgrade")) return null
         return buildJsonObject {
             put("type", normalizedType)
             when (normalizedType) {
                 "http" -> {
-                    options.stringList("host").takeIf(List<String>::isNotEmpty)?.let { hosts ->
-                        put("host", JsonArray(hosts.map(::JsonPrimitive)))
-                    }
+                    val hosts = options.stringList("host").ifEmpty { options.headerValues("Host") }
+                    putStringArrayIfNotEmpty("host", hosts)
                     putIfNotBlank("path", options.stringList("path").firstOrNull().orEmpty())
                     putIfNotBlank("method", options.stringOrEmpty("method"))
                     putIfNotBlank("idle_timeout", options.stringOrEmpty("idle-timeout"))
                     putIfNotBlank("ping_timeout", options.stringOrEmpty("ping-timeout"))
-                    options.headers()?.let { put("headers", it) }
+                    options.headers(excludeHost = true)?.let { put("headers", it) }
                 }
                 "ws" -> {
-                    val (path, pathEarlyData) = extractWebSocketPathEarlyData(options.stringOrEmpty("path"))
-                    val hasPathEarlyData = path != options.stringOrEmpty("path")
+                    val rawPath = options.stringOrEmpty("path")
+                    val (path, pathEarlyData) = extractWebSocketPathEarlyData(rawPath)
+                    val hasPathEarlyData = path != rawPath
                     putIfNotBlank("path", path)
                     options.headers()?.let { put("headers", it) }
                     putIfPositive("max_early_data", if (hasPathEarlyData) pathEarlyData else options.intOrZero("max-early-data"))
@@ -592,6 +555,12 @@ internal object MihomoYamlOutboundParser {
                     )
                 }
                 "grpc" -> {
+                    val mode = options.stringOrEmpty("mode").lowercase()
+                    val authority = options.stringOrEmpty("authority")
+                    if (mode !in setOf("", "gun", "multi")) return null
+                    if (!isVless && (authority.isNotBlank() || mode == "multi")) return null
+                    putIfNotBlank("authority", authority)
+                    putIfTrue("multi_mode", mode == "multi")
                     putIfNotBlank(
                         "service_name",
                         options.stringOrEmpty("grpc-service-name").ifBlank {
@@ -609,50 +578,33 @@ internal object MihomoYamlOutboundParser {
                             ?: options.headerValues("Host").firstOrNull().orEmpty(),
                     )
                     putIfNotBlank("path", options.stringOrEmpty("path"))
-                    options.headers(excludedNames = setOf("host"))?.let { put("headers", it) }
+                    options.headers(excludeHost = true)?.let { put("headers", it) }
                 }
-                "quic" -> Unit
             }
         }
     }
 
-    private fun Map<*, *>.requestsTls(type: String): Boolean =
-        bool("tls") ||
-            stringOrEmpty("security").let { security ->
-                security.equals("tls", ignoreCase = true) ||
-                    security.equals("reality", ignoreCase = true)
-            } ||
-            listOf(
-                "servername",
-                "sni",
-                "name-cert-verify",
-                "fingerprint",
-                "client-fingerprint",
-                "certificate",
-            ).any { key -> stringOrEmpty(key).isNotBlank() } ||
+    private fun Map<*, *>.hasUnsupportedTlsOptions(type: String, enabled: Boolean): Boolean {
+        if (type !in TlsCapableOutboundTypes) return enabled || hasTlsOptions(type)
+        if (type == "naive") return hasUnsupportedNaiveTlsOptions()
+        val reality = map("reality-opts")
+        // Explicit plaintext can inherit inactive TLS defaults from a YAML anchor.
+        if (type in setOf("vmess", "vless", "http") && containsKey("tls") && !bool("tls")) {
+            return enabled || reality.isNotEmpty() || map("ech-opts").bool("enable")
+        }
+        if (stringOrEmpty("certificate").isBlank() != stringOrEmpty("private-key").isBlank()) return true
+        if (reality.isNotEmpty()) {
+            if (type !in V2RayTypes) return true
+            if (reality.stringOrEmpty("public-key").isBlank() || stringOrEmpty("fingerprint").isNotBlank()) return true
+        }
+        return !enabled && hasTlsOptions(type)
+    }
+
+    private fun Map<*, *>.hasTlsOptions(type: String): Boolean =
+        TlsOptionFields.any { key -> stringOrEmpty(key).isNotBlank() } ||
             (type != "ssh" && stringOrEmpty("private-key").isNotBlank()) ||
             bool("skip-cert-verify") ||
             bool("disable-sni") ||
             map("reality-opts").isNotEmpty() ||
-            map("ech-opts").isNotEmpty()
-
-    private fun Map<*, *>.hasUnsupportedTransportOptions(network: String): Boolean {
-        val normalized = if (network == "h2") "http" else network
-        val options = map("$network-opts").ifEmpty {
-            when (normalized) {
-                "http" -> map("h2-opts").ifEmpty { map("http-opts") }
-                "ws" -> map("ws-opts")
-                "grpc" -> map("grpc-opts")
-                "httpupgrade" -> map("httpupgrade-opts")
-                "quic" -> map("quic-opts")
-                else -> emptyMap()
-            }
-        }
-        return when (normalized) {
-            "grpc" -> options.stringOrEmpty("authority").isNotBlank() ||
-                options.stringOrEmpty("mode").let { it.isNotBlank() && !it.equals("gun", true) }
-            "quic" -> options.isNotEmpty()
-            else -> false
-        }
-    }
+            map("ech-opts").let { it.isNotEmpty() && ("enable" !in it || it.bool("enable")) }
 }

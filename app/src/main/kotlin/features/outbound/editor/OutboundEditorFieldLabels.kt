@@ -80,7 +80,6 @@ internal fun outboundFieldLabelResource(label: String): Int = when (label) {
     "gRPC authority" -> R.string.outbound_field_grpc_authority
     "gRPC multi mode" -> R.string.outbound_field_grpc_multi_mode
     "Header type" -> R.string.outbound_field_header_type
-    "mKCP seed" -> R.string.outbound_field_mkcp_seed
     "Pinned peer certificate SHA-256" -> R.string.outbound_field_pinned_peer_cert_sha256
     "Reality ML-DSA-65 verify" -> R.string.outbound_field_reality_mldsa65_verify
     "Reality spider X" -> R.string.outbound_field_reality_spider_x

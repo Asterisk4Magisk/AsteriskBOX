@@ -3,12 +3,12 @@
 
 package features.outbound.share
 
+import features.outbound.model.NaiveQuicCongestionControls
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import utils.booleanOrFalse
 import utils.buildShareUri
-import utils.echBase64
 import utils.encodeShareComponent
 import utils.encodeShareCredentials
 import utils.encodeUrlSafeBase64NoPadding
@@ -16,7 +16,6 @@ import utils.intOrZero
 import utils.isMeaningfulShareValue
 import utils.objectValue
 import utils.requireOnlyShareFields
-import utils.stringListValue
 import utils.stringOrEmpty
 
 internal fun encodeStandardOutboundShareUrl(
@@ -82,7 +81,7 @@ private fun JsonObject.encodeNaiveShareUrl(remarks: String): String {
         "quic_congestion_control",
         "tls",
     )
-    val tls = readNaiveShareTls()
+    val tls = readShareTls(required = true).requireOnlyShareParameters("Naive", "sni", "ech")
     val quic = booleanOrFalse("quic")
     val congestionControl = stringOrEmpty("quic_congestion_control")
     require(quic || congestionControl.isBlank()) { "Naive QUIC options require QUIC" }
@@ -98,23 +97,17 @@ private fun JsonObject.encodeNaiveShareUrl(remarks: String): String {
         }
         if (lines.isNotEmpty()) parameters += "extra-headers" to lines.joinToString("\n")
     }
-    objectValue("udp_over_tcp")?.let { udpOverTcp ->
-        udpOverTcp.requireOnlyShareFields("enabled", "version")
-        val enabled = udpOverTcp.booleanOrFalse("enabled")
-        val version = udpOverTcp.intOrZero("version")
-        require(enabled || version == 0) { "Naive UDP over TCP version requires UDP over TCP" }
-        if (enabled) {
-            parameters += "udp-over-tcp" to "1"
-            version.takeIf { it > 0 }?.let { parameters += "udp-over-tcp-version" to it.toString() }
-        }
+    shareUdpOverTcpVersion()?.let { version ->
+        parameters += "udp-over-tcp" to "1"
+        if (version > 0) parameters += "udp-over-tcp-version" to version.toString()
     }
     congestionControl.takeIf(String::isNotBlank)?.let {
-        require(it in setOf("bbr", "bbr2", "cubic", "reno")) {
+        require(it in NaiveQuicCongestionControls) {
             "Unsupported Naive QUIC congestion control"
         }
         parameters += "quic-congestion-control" to it
     }
-    parameters += tls
+    parameters += tls.parameters
     return buildShareUri(
         scheme = if (quic) "naive+quic" else "naive+https",
         endpoint = requireShareEndpoint(),
@@ -124,23 +117,15 @@ private fun JsonObject.encodeNaiveShareUrl(remarks: String): String {
     )
 }
 
-private fun JsonObject.readNaiveShareTls(): List<Pair<String, String>> {
-    val tls = requireNotNull(objectValue("tls")) { "Naive TLS is required" }
-    tls.requireOnlyShareFields("enabled", "server_name", "ech")
-    require(tls.booleanOrFalse("enabled")) { "Naive TLS is required" }
-    return buildList {
-        tls.stringOrEmpty("server_name").takeIf(String::isNotBlank)?.let { add("sni" to it) }
-        tls.objectValue("ech")?.let { ech ->
-            ech.requireOnlyShareFields("enabled", "config")
-            val enabled = ech.booleanOrFalse("enabled")
-            val configs = ech.stringListValue("config")
-            require(enabled || configs.isEmpty()) { "Disabled ECH contains connection options" }
-            if (enabled) {
-                require(configs.isNotEmpty()) { "ECH config is required" }
-                add("ech" to echBase64(configs))
-            }
-        }
-    }
+/** Null means disabled, zero uses the core's default version. */
+private fun JsonObject.shareUdpOverTcpVersion(): Int? {
+    val settings = objectValue("udp_over_tcp")
+    val enabled = settings?.booleanOrFalse("enabled") ?: booleanOrFalse("udp_over_tcp")
+    if (!enabled) return null
+    settings?.requireOnlyShareFields("enabled", "version")
+    val version = settings?.intOrZero("version") ?: 0
+    require(version in 0..2) { "Invalid UDP over TCP version" }
+    return version
 }
 
 private fun JsonObject.encodeShadowsocksShareUrl(remarks: String): String {
@@ -154,11 +139,6 @@ private fun JsonObject.encodeShadowsocksShareUrl(remarks: String): String {
         "multiplex",
     )
     require(stringOrEmpty("network").isBlank()) { "Shadowsocks network cannot be shared" }
-    val udpSettings = objectValue("udp_over_tcp")
-    udpSettings?.requireOnlyShareFields("enabled", "version")
-    val uot = udpSettings?.booleanOrFalse("enabled") ?: booleanOrFalse("udp_over_tcp")
-    val version = udpSettings?.intOrZero("version") ?: 0
-    require(version == 0 || uot && version in 1..2)
     require(!get("multiplex").isMeaningfulShareValue()) { "Shadowsocks multiplex cannot be shared" }
     val method = stringOrEmpty("method")
     val password = stringOrEmpty("password")
@@ -177,8 +157,10 @@ private fun JsonObject.encodeShadowsocksShareUrl(remarks: String): String {
             val options = stringOrEmpty("plugin_opts")
             add("plugin" to if (options.isBlank()) plugin else "$plugin;$options")
         }
-        if (uot) add("uot" to "1")
-        if (version > 0) add("udp-over-tcp-version" to version.toString())
+        shareUdpOverTcpVersion()?.let { version ->
+            add("uot" to "1")
+            if (version > 0) add("udp-over-tcp-version" to version.toString())
+        }
     }
     return buildShareUri(
         scheme = "ss",

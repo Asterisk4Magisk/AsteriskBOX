@@ -3,7 +3,7 @@
 
 package features.outbound.editor
 
-import androidx.compose.foundation.lazy.LazyListScope
+import features.outbound.model.NaiveQuicCongestionControls
 
 internal fun naiveOutboundFields() = listOf(
     outboundField("username", "Username"),
@@ -22,7 +22,7 @@ internal fun naiveOutboundFields() = listOf(
     outboundSelect(
         "quic_congestion_control",
         "QUIC congestion control",
-        listOf("", "bbr", "bbr2", "cubic", "reno"),
+        NaiveQuicCongestionControls,
         conditions = listOf(OutboundFieldCondition("quic")),
     ),
     outboundField(
@@ -74,23 +74,26 @@ internal fun anyTlsOutboundFields() = listOf(
 )
 
 internal fun snellOutboundFields() = listOf(
-    outboundSelect("version", "Snell version", listOf("4", "5", "6")),
+    outboundSelect("version", "Snell version", listOf("1", "2", "3", "4", "5", "6")),
     outboundField("psk", "Pre-shared key", required = true),
-    outboundField("userkey", "User key"),
-    outboundField("reuse", "Connection reuse", OutboundFieldKind.BOOLEAN),
-    outboundSelect("network", "Network", listOf("", "tcp", "udp")),
+    outboundField("userkey", "User key", conditions = listOf(OutboundFieldCondition("version", setOf("4", "5", "6")))),
+    outboundField(
+        "reuse", "Connection reuse", OutboundFieldKind.BOOLEAN,
+        conditions = listOf(OutboundFieldCondition("version", setOf("4", "5", "6"))),
+    ),
+    outboundNetworkField(),
     outboundSelect(
         "obfs_mode",
         "Obfuscation mode",
-        listOf("", "none", "http"),
-        conditions = listOf(OutboundFieldCondition("version", setOf("4", "5"))),
+        listOf("", "none", "http", "tls"),
+        conditions = listOf(OutboundFieldCondition("version", setOf("1", "2", "3", "4", "5"))),
     ),
     outboundField(
         "obfs_host",
         "Obfuscation host",
         conditions = listOf(
-            OutboundFieldCondition("version", setOf("4", "5")),
-            OutboundFieldCondition("obfs_mode", setOf("http")),
+            OutboundFieldCondition("version", setOf("1", "2", "3", "4", "5")),
+            OutboundFieldCondition("obfs_mode", setOf("http", "tls")),
         ),
     ),
     outboundSelect(
@@ -114,31 +117,3 @@ internal fun sshOutboundFields() = listOf(
     outboundField("mac", "MAC algorithms", OutboundFieldKind.TEXT_LIST),
     outboundField("kex_algorithm", "Key exchange algorithms", OutboundFieldKind.TEXT_LIST),
 )
-
-internal fun LazyListScope.shadowTlsOutboundEditor(state: OutboundEditorContentState) {
-    outboundEditorSections(state)
-}
-
-internal fun LazyListScope.naiveOutboundEditor(state: OutboundEditorContentState) {
-    outboundEditorSections(state)
-}
-
-internal fun LazyListScope.anyTlsOutboundEditor(state: OutboundEditorContentState) {
-    outboundEditorSections(state)
-}
-
-internal fun LazyListScope.snellOutboundEditor(state: OutboundEditorContentState) {
-    outboundEditorSections(state)
-}
-
-internal fun LazyListScope.sshOutboundEditor(state: OutboundEditorContentState) {
-    outboundEditorSections(state)
-}
-
-/**
- * Plugin-backed outbounds (mieru, shadowquic, juicity, sudoku) edit like any other:
- * their descriptors already declare the sections and fields.
- */
-internal fun LazyListScope.pluginOutboundEditor(state: OutboundEditorContentState) {
-    outboundEditorSections(state)
-}

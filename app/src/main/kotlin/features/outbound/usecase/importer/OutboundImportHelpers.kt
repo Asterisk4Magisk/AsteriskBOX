@@ -3,6 +3,7 @@
 
 package features.outbound.usecase.importer
 
+import features.outbound.model.validateGeckoPacketSizes
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
@@ -36,22 +37,37 @@ internal val TlsCapableOutboundTypes =
         "anytls",
     )
 
-internal val NaiveQuicCongestionControls = setOf("", "bbr", "bbr2", "cubic", "reno")
-
 internal class MissingHysteriaBandwidth : IllegalArgumentException()
 
+internal fun List<String>.usesPortHopping(): Boolean =
+    size > 1 || any { it.substringBefore(':') != it.substringAfter(':') }
+
 internal fun JsonObjectBuilder.putServerPorts(port: Int, ranges: List<String>) {
-    val single = ranges.singleOrNull()
     if (ranges.isEmpty()) {
         put("server_port", port)
-    } else if (single != null && single.substringBefore(':') == single.substringAfter(':')) {
-        put("server_port", single.substringBefore(':').toInt())
+    } else if (!ranges.usesPortHopping()) {
+        put("server_port", ranges.single().substringBefore(':').toInt())
     } else {
         // sing-quic expects a colon in every server_ports entry, including individual ports.
         put("server_ports", JsonArray(ranges.map { range ->
             JsonPrimitive(if (':' !in range) "$range:$range" else range)
         }))
     }
+}
+
+internal fun JsonObjectBuilder.putHysteria2Obfs(type: String, password: String, min: String, max: String) {
+    if (type.isBlank()) return
+    require(type == "salamander" || type == "gecko") { "Unsupported Hysteria2 obfuscation" }
+    require(password.isNotBlank()) { "Missing Hysteria2 obfuscation password" }
+    put("obfs", buildJsonObject {
+        put("type", type)
+        put("password", password)
+        if (type == "gecko") {
+            validateGeckoPacketSizes(min, max)
+            if (min.isNotBlank()) put("min_packet_size", min.toInt())
+            if (max.isNotBlank()) put("max_packet_size", max.toInt())
+        }
+    })
 }
 
 internal fun normalizePortRanges(value: String): List<String> =
@@ -63,7 +79,7 @@ internal fun normalizePortRanges(value: String): List<String> =
             items.forEach { item ->
                 val normalized = item.replace(Regex("""^(\d+)-(\d+)$"""), "$1:$2")
                 val bounds = normalized.split(':')
-                    .mapNotNull(String::toIntOrNull)
+                    .map { it.toIntOrNull() ?: return emptyList() }
                 when (bounds.size) {
                     1 if bounds[0] in 1..65535 -> Unit
                     2 if bounds[0] in 1..65535 &&
@@ -76,15 +92,12 @@ internal fun normalizePortRanges(value: String): List<String> =
             result
         }
 
-private fun canonicalShadowsocksPlugin(plugin: String): String? =
+internal fun canonicalShadowsocksPlugin(plugin: String): String? =
     when (plugin.lowercase()) {
         "obfs", "obfs-local", "simple-obfs" -> "obfs-local"
         "v2ray", "v2ray-plugin" -> "v2ray-plugin"
         else -> null
     }
-
-internal fun isSupportedShadowsocksPlugin(plugin: String): Boolean =
-    plugin.isBlank() || canonicalShadowsocksPlugin(plugin) != null
 
 internal fun normalizeShadowsocksPlugin(
     plugin: String,

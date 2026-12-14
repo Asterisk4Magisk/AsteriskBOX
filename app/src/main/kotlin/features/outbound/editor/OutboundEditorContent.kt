@@ -67,27 +67,6 @@ private fun resolveOutboundEditorSections(
 }
 
 internal fun LazyListScope.outboundEditorContent(state: OutboundEditorContentState) {
-    when (state.schema.type) {
-        "socks" -> socksOutboundEditor(state)
-        "http" -> httpOutboundEditor(state)
-        "naive" -> naiveOutboundEditor(state)
-        "shadowsocks" -> shadowsocksOutboundEditor(state)
-        "vmess" -> vmessOutboundEditor(state)
-        "trojan" -> trojanOutboundEditor(state)
-        "vless" -> vlessOutboundEditor(state)
-        "hysteria" -> hysteriaOutboundEditor(state)
-        "tuic" -> tuicOutboundEditor(state)
-        "hysteria2" -> hysteria2OutboundEditor(state)
-        "shadowtls" -> shadowTlsOutboundEditor(state)
-        "anytls" -> anyTlsOutboundEditor(state)
-        "snell" -> snellOutboundEditor(state)
-        "ssh" -> sshOutboundEditor(state)
-        "mieru", "shadowquic", "juicity", "sudoku" -> pluginOutboundEditor(state)
-        else -> error("Unsupported outbound editor: ${state.schema.type}")
-    }
-}
-
-internal fun LazyListScope.outboundEditorSections(state: OutboundEditorContentState) {
     val sections = resolveOutboundEditorSections(state.schema, state.document)
     items(
         items = sections,

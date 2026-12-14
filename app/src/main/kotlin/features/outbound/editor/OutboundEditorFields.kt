@@ -162,7 +162,8 @@ private fun OutboundKeyValueField(
     document: OutboundEditorDocument,
     onDocumentChange: (OutboundEditorDocument) -> Unit,
 ) {
-    var entries by remember(field.path) { mutableStateOf(document.entries(field.path)) }
+    val transport = if (field.path == "transport.headers") document.text("transport.type") else null
+    var entries by remember(field.path, transport) { mutableStateOf(document.entries(field.path)) }
 
     fun update(updated: List<Pair<String, String>>) {
         entries = updated
@@ -247,7 +248,8 @@ private fun OutboundSelectField(
 ) {
     val isHttpVersion = field.labelRes == R.string.outbound_field_http_version
     val current = document.text(field.path).let { if (isHttpVersion && it == "0") "" else it }
-    val values = if (current in field.options) field.options else listOf(current) + field.options
+    val options = document.selectOptions(field)
+    val values = if (current in options) options else listOf(current) + options
     val defaultLabel = stringResource(
         if (isHttpVersion) R.string.outbound_editor_http_version_auto else R.string.common_default,
     )

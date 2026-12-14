@@ -3,6 +3,7 @@
 
 package features.outbound.share
 
+import features.outbound.model.VmessEncryptionMethods
 import engine.singbox.config.SingBoxJson
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -109,7 +110,6 @@ private fun JsonObject.encodeVmessShareUrl(remarks: String): String {
     require(!booleanOrFalse("global_padding")) { "VMess global padding cannot be shared" }
     require(!booleanOrFalse("authenticated_length")) { "VMess authenticated length cannot be shared" }
     require(stringOrEmpty("network").isBlank()) { "VMess network cannot be shared" }
-    require(stringOrEmpty("packet_encoding").isBlank()) { "VMess packet encoding cannot be shared" }
     require(!get("multiplex").isMeaningfulShareValue()) { "VMess multiplex cannot be shared" }
     val uuid = stringOrEmpty("uuid")
     require(uuid.isNotBlank()) { "VMess UUID is required" }
@@ -117,6 +117,7 @@ private fun JsonObject.encodeVmessShareUrl(remarks: String): String {
     return if (alterId == 0) {
         encodeVmessAeadShareUrl(uuid, remarks)
     } else {
+        require(stringOrEmpty("packet_encoding").isBlank()) { "Legacy VMess links cannot represent packet encoding" }
         encodeLegacyVmessShareUrl(uuid, alterId, remarks)
     }
 }
@@ -125,8 +126,12 @@ private fun JsonObject.encodeVmessAeadShareUrl(
     uuid: String,
     remarks: String,
 ): String {
-    val encryption = stringOrEmpty("security").ifBlank { "auto" }
-    require(encryption in VmessAeadEncryptionMethods) {
+    // sing-vmess treats zero and none identically. AEAD links name it none.
+    val encryption = when (val security = stringOrEmpty("security").ifBlank { "auto" }) {
+        "zero" -> "none"
+        else -> security
+    }
+    require(encryption in VmessEncryptionMethods) {
         "Unsupported VMess AEAD encryption"
     }
     requireVmessAeadTransportRepresentable()
@@ -147,15 +152,16 @@ private fun JsonObject.encodeVmessAeadShareUrl(
     require(tls.parameters.count { (name, _) -> name == "ech" } <= 1) {
         "VMessAEAD URL supports at most one ECH config"
     }
-    require(!tls.reality || tls.parameters.any { (name, _) -> name == "fp" }) {
-        "VMessAEAD REALITY requires a fingerprint"
-    }
     return buildShareUri(
         scheme = "vmess",
         endpoint = requireShareEndpoint().toVmessAeadEndpoint(),
         encodedUserInfo = encodeShareComponent(uuid),
         parameters = buildList {
             add("encryption" to encryption)
+            stringOrEmpty("packet_encoding").takeIf(String::isNotBlank)?.let { encoding ->
+                require(encoding == "xudp" || encoding == "packetaddr") { "Unsupported VMess packet encoding" }
+                add("packetEncoding" to encoding)
+            }
             addAll(transport.parameters)
             addAll(tls.securityParameters())
         },
@@ -400,12 +406,5 @@ private fun JsonObject.singleWebSocketHost(): String {
     require(hosts.size == 1) { "WebSocket URL supports exactly one Host header value" }
     return hosts.single()
 }
-
-private val VmessAeadEncryptionMethods = setOf(
-    "auto",
-    "aes-128-gcm",
-    "chacha20-poly1305",
-    "none",
-)
 
 private const val VmessAeadEarlyDataHeader = "Sec-WebSocket-Protocol"

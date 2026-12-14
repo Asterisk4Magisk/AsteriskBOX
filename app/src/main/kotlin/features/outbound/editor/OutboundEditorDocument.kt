@@ -5,6 +5,7 @@ package features.outbound.editor
 
 import engine.singbox.config.SingBoxDeprecatedConfigValidator
 import engine.singbox.config.SingBoxJson
+import engine.singbox.plugin.normalizedVlessTransport
 import features.outbound.model.HYSTERIA2_DISABLE_CHROME_PARROT
 import features.outbound.model.ImportedSingBoxOutbound
 import features.outbound.model.encodeHysteriaPortRange
@@ -39,6 +40,7 @@ internal enum class OutboundEditorValidationReason {
 
 internal data class OutboundEditorDocument(
     val value: JsonObject,
+    private val transportDrafts: Map<String, JsonObject> = emptyMap(),
 ) {
     val type: String
         get() = text("type")
@@ -72,6 +74,9 @@ internal data class OutboundEditorDocument(
         if (usesRealm && field.path in setOf("server", "server_port", "server_ports", "hop_interval", "hop_interval_max")) {
             return false
         }
+        if (field.path in setOf("transport.host", "transport.path") && text("transport.type") == "raw") {
+            return text("transport.header_type") == "http"
+        }
         return field.conditions.all { condition ->
             val value = if (condition.path == "version" && type == "http") {
                 effectiveHttpVersion().toString()
@@ -93,19 +98,39 @@ internal data class OutboundEditorDocument(
             name.equals("Host", ignoreCase = true) && !(first as? JsonPrimitive)?.contentOrNull.isNullOrEmpty()
         } == true
 
-    private fun inactiveHttpOptionPaths(): List<String> {
-        if (type != "http") return emptyList()
-        return OutboundEditorRegistry.schema(type).sections
-            .first { it.section == OutboundEditorSection.HTTP_VERSION_OPTIONS }
-            .fields.filterNot(::isVisible).map(OutboundFieldSpec::path)
+    fun selectOptions(field: OutboundFieldSpec): List<String> {
+        if (type != "snell") return field.options
+        val version = text("version").toIntOrNull() ?: return field.options
+        return when {
+            field.path == "network" && version < 3 -> field.options - "udp"
+            field.path == "obfs_mode" && version > 3 -> field.options - "tls"
+            else -> field.options
+        }
+    }
+
+    private fun inactiveOptionPaths(): List<String> {
+        val fields = when (type) {
+            "http" -> OutboundEditorRegistry.schema(type).sections
+                .first { it.section == OutboundEditorSection.HTTP_VERSION_OPTIONS }.fields
+            "snell" -> OutboundEditorRegistry.schema(type).fields.filter { field ->
+                field.conditions.any { it.path == "version" }
+            }
+            else -> return emptyList()
+        }
+        return fields.filterNot(::isVisible).map(OutboundFieldSpec::path)
     }
 
     fun configurationForExport(): JsonObject {
-        val inactivePaths = inactiveHttpOptionPaths()
-        return if (inactivePaths.isEmpty()) value else JsonObject(value - inactivePaths)
+        val inactivePaths = inactiveOptionPaths()
+        var result = if (inactivePaths.isEmpty()) value else JsonObject(value - inactivePaths)
+        if (result["tls"] is JsonObject && !boolean("tls.enabled")) {
+            result = result.setPath("tls", null)
+        }
+        return result.normalizedVlessTransport()
     }
 
     fun setText(path: String, text: String): OutboundEditorDocument {
+        if (path == "transport.type") return selectTransport(text.trim())
         val field = runCatching {
             OutboundEditorRegistry.schema(type).fields.firstOrNull { it.path == path }
         }.getOrNull()
@@ -138,6 +163,18 @@ internal data class OutboundEditorDocument(
         return copy(value = value.setPath(path, element))
     }
 
+    // Keep each transport's fields in its own draft. Only the selected one is serialized.
+    private fun selectTransport(next: String): OutboundEditorDocument {
+        val current = text("transport.type")
+        if (current == next) return this
+        val draft = JsonObject(value.filterKeys { it == "transport" || it == "xray_finalmask" })
+        val drafts = transportDrafts + (current to draft)
+        val selected = drafts[next] ?: buildJsonObject {
+            if (next.isNotEmpty()) put("transport", buildJsonObject { put("type", next) })
+        }
+        return copy(value = JsonObject(value - draft.keys + selected), transportDrafts = drafts)
+    }
+
     fun setBoolean(path: String, enabled: Boolean): OutboundEditorDocument =
         copy(value = value.setPath(path, if (enabled) JsonPrimitive(true) else null))
 
@@ -151,7 +188,6 @@ internal data class OutboundEditorDocument(
 
     fun validate(): List<OutboundEditorValidationError> {
         val schema = OutboundEditorRegistry.schema(type)
-        val inactiveHttpOptions = inactiveHttpOptionPaths()
         val hopping = type in setOf("hysteria", "hysteria2") && text("server_ports").isNotBlank()
         val errors = buildList {
             schema.fields.filter { it.required && isVisible(it) }.forEach { field ->
@@ -176,7 +212,7 @@ internal data class OutboundEditorDocument(
                     ),
                 )
             }
-            schema.fields.filter { it.kind == OutboundFieldKind.INTEGER && it.path !in inactiveHttpOptions }.forEach { field ->
+            schema.fields.filter { it.kind == OutboundFieldKind.INTEGER && isVisible(it) }.forEach { field ->
                 val value = text(field.path)
                 if (value.isNotBlank() && value.toLongOrNull() == null) {
                     add(
@@ -193,15 +229,22 @@ internal data class OutboundEditorDocument(
             ) {
                 add(OutboundEditorValidationError("server_ports", OutboundEditorValidationReason.INVALID_PORT))
             }
-            if (boolean("tls.reality.enabled") && boolean("tls.ech.enabled")) {
+            if (boolean("tls.enabled") && boolean("tls.reality.enabled") && boolean("tls.ech.enabled")) {
                 add(OutboundEditorValidationError("tls.ech.enabled", OutboundEditorValidationReason.REALITY_ECH_CONFLICT))
             }
-            if (type == "vless") {
+            if (type == "vless" && boolean("tls.enabled")) {
                 val pins = text("tls.pinned_peer_cert_sha256")
                 if (pins.isNotBlank() && (boolean("tls.insecure") || boolean("tls.reality.enabled") ||
                         runCatching { pins.split(',').forEach(::normalizeCertificateFingerprint) }.isFailure)
                 ) {
                     add(OutboundEditorValidationError("tls.pinned_peer_cert_sha256", OutboundEditorValidationReason.INVALID_VALUE))
+                }
+            }
+            if (type == "snell") {
+                schema.fields.filter { it.path in setOf("network", "obfs_mode") && isVisible(it) }.forEach { field ->
+                    if (text(field.path) !in selectOptions(field)) {
+                        add(OutboundEditorValidationError(field.path, OutboundEditorValidationReason.INVALID_VALUE))
+                    }
                 }
             }
             if (type == "mieru") {

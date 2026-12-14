@@ -7,9 +7,9 @@ import engine.singbox.config.SingBoxJson
 import kotlinx.serialization.json.JsonObject
 import utils.ShareUriEndpoint
 import utils.booleanOrFalse
+import utils.checkedTlsFingerprint
 import utils.decodeBase64OrNull
 import utils.echLinkValue
-import utils.hasMeaningfulFieldBesides
 import utils.intOrZero
 import utils.normalizeCertificateFingerprint
 import utils.objectValue
@@ -67,7 +67,7 @@ internal fun JsonObject.requireOnlyOutboundFields(vararg allowed: String) {
 }
 
 internal fun JsonObject.readShareTls(required: Boolean): OutboundShareTls {
-    val tls = objectValue("tls")
+    val tls = objectValue("tls")?.takeIf { it.booleanOrFalse("enabled") }
     if (tls == null) {
         require(!required) { "TLS is required" }
         return OutboundShareTls(enabled = false, reality = false, parameters = emptyList())
@@ -87,13 +87,6 @@ internal fun JsonObject.readShareTls(required: Boolean): OutboundShareTls {
         *if (type == "tuic") arrayOf("disable_sni") else emptyArray(),
         *if (type in setOf("vless", "vmess", "trojan", "http", "anytls")) arrayOf("certificate_pin_sha256") else emptyArray(),
     )
-    val enabled = tls.booleanOrFalse("enabled")
-    require(enabled || !tls.hasMeaningfulFieldBesides("enabled")) {
-        "Disabled TLS contains connection options"
-    }
-    require(!required || enabled) { "TLS is required" }
-    if (!enabled) return OutboundShareTls(false, false, emptyList())
-
     val parameters = mutableListOf<Pair<String, String>>()
     tls.stringOrEmpty("server_name").takeIf(String::isNotBlank)?.let { parameters += "sni" to it }
     if (tls.booleanOrFalse("disable_sni")) parameters += "disable_sni" to "1"
@@ -118,49 +111,32 @@ internal fun JsonObject.readShareTls(required: Boolean): OutboundShareTls {
         parameters += "alpn" to values.joinToString(",")
     }
 
-    tls.objectValue("utls")?.let { utls ->
+    tls.objectValue("utls")?.takeIf { it.booleanOrFalse("enabled") }?.let { utls ->
         utls.requireOnlyShareFields("enabled", "fingerprint")
-        val utlsEnabled = utls.booleanOrFalse("enabled")
-        require(utlsEnabled || !utls.hasMeaningfulFieldBesides("enabled")) {
-            "Disabled uTLS contains connection options"
-        }
-        if (utlsEnabled) {
-            parameters += "fp" to utls.stringOrEmpty("fingerprint").ifBlank { "chrome" }
-        }
+        parameters += "fp" to utls.stringOrEmpty("fingerprint").ifBlank { "chrome" }.checkedTlsFingerprint()
     }
 
-    var realityEnabled = false
-    tls.objectValue("reality")?.let { reality ->
+    val reality = tls.objectValue("reality")?.takeIf { it.booleanOrFalse("enabled") }
+    if (reality != null) {
         reality.requireOnlyShareFields("enabled", "public_key", "short_id")
-        realityEnabled = reality.booleanOrFalse("enabled")
-        require(realityEnabled || !reality.hasMeaningfulFieldBesides("enabled")) {
-            "Disabled REALITY contains connection options"
-        }
-        if (realityEnabled) {
-            require(parameters.none { it.first == "vcn" || it.first == "pcs" })
-            val publicKey = reality.stringOrEmpty("public_key")
-            require(publicKey.isNotBlank()) { "REALITY public key is required" }
-            parameters += "pbk" to publicKey
-            reality.stringOrEmpty("short_id").takeIf(String::isNotBlank)?.let {
-                parameters += "sid" to it
-            }
+        require(parameters.none { it.first == "vcn" || it.first == "pcs" })
+        val publicKey = reality.stringOrEmpty("public_key")
+        require(publicKey.isNotBlank()) { "REALITY public key is required" }
+        parameters += "pbk" to publicKey
+        reality.stringOrEmpty("short_id").takeIf(String::isNotBlank)?.let {
+            parameters += "sid" to it
         }
     }
 
-    tls.objectValue("ech")?.let { ech ->
-        ech.requireOnlyShareFields("enabled", "config")
-        val echEnabled = ech.booleanOrFalse("enabled")
-        require(echEnabled || !ech.hasMeaningfulFieldBesides("enabled")) {
-            "Disabled ECH contains connection options"
-        }
-        if (echEnabled) {
-            require(!realityEnabled) { "REALITY and ECH cannot be combined" }
-            val configs = ech.stringListValue("config")
-            require(configs.isNotEmpty()) { "ECH config is required" }
-            parameters += "ech" to echLinkValue(configs, allowDns = type == "vless")
-        }
+    tls.objectValue("ech")?.takeIf { it.booleanOrFalse("enabled") }?.let { ech ->
+        require(reality == null) { "REALITY and ECH cannot be combined" }
+        // sing-box only queries the server name when no explicit ECH config is present.
+        ech.requireOnlyShareFields("enabled", "config", "query_server_name")
+        val configs = ech.stringListValue("config")
+        require(configs.isNotEmpty()) { "ECH config is required" }
+        parameters += "ech" to echLinkValue(configs, allowDns = type == "vless")
     }
-    return OutboundShareTls(enabled, realityEnabled, parameters)
+    return OutboundShareTls(enabled = true, reality = reality != null, parameters = parameters)
 }
 
 private val CommonShareRootFields = arrayOf(

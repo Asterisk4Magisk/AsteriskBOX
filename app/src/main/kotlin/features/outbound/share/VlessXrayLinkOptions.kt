@@ -3,6 +3,7 @@
 
 package features.outbound.share
 
+import engine.singbox.plugin.normalizedVlessTransport
 import engine.singbox.plugin.vlessListValues
 import engine.singbox.plugin.withoutXrayVlessExtensions
 import kotlinx.serialization.json.Json
@@ -13,6 +14,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
+import utils.booleanOrFalse
 import utils.normalizeCertificateFingerprint
 import utils.param
 import utils.putIfNotBlank
@@ -46,16 +48,13 @@ internal fun vlessXrayLinkTransport(query: Map<String, List<String>>): JsonObjec
             put("type", "xdrive")
         }
 
-        "kcp", "mkcp" -> buildJsonObject {
-            put("type", "mkcp")
-            val headerType = query.param("headerType", "header_type").canonicalKcpHeader()
-            putIfNotBlank("header_type", headerType.takeUnless { it.equals("none", ignoreCase = true) })
-            putIfNotBlank("host", query.param("host"))
-            // NG drops a non-numeric mtu or tti.
-            query.param("mtu").toIntOrNull()?.let { mtu -> put("mtu", mtu) }
-            query.param("tti").toIntOrNull()?.let { tti -> put("tti", tti) }
-            putIfNotBlank("seed", query.param("seed"))
-        }
+        "kcp", "mkcp" -> vlessMkcpTransport(
+            mtu = query.param("mtu"),
+            tti = query.param("tti"),
+            headerType = query.param("headerType", "header_type"),
+            host = query.param("host"),
+            seed = query.param("seed"),
+        )
 
         "", "tcp", "raw" -> {
             val headerType = query.param("headerType", "header_type")
@@ -82,6 +81,22 @@ internal fun vlessXrayLinkTransport(query: Map<String, List<String>>): JsonObjec
 
         else -> null
     }
+}
+
+/** Both import paths pass legacy masking options to normalizedVlessTransport. */
+internal fun vlessMkcpTransport(
+    mtu: String,
+    tti: String,
+    headerType: String,
+    host: String,
+    seed: String,
+): JsonObject = buildJsonObject {
+    put("type", "mkcp")
+    mtu.toIntOrNull()?.let { put("mtu", it) }
+    tti.toIntOrNull()?.let { put("tti", it) }
+    putIfNotBlank("header_type", headerType)
+    putIfNotBlank("host", host)
+    putIfNotBlank("seed", seed)
 }
 
 /**
@@ -184,22 +199,22 @@ internal data class VlessXrayShareParameters(
 )
 
 internal fun JsonObject.vlessXrayShareParameters(): VlessXrayShareParameters {
-    val transport = this["transport"] as? JsonObject
+    val normalized = normalizedVlessTransport()
+    val transport = normalized["transport"] as? JsonObject
     val transportParameters = transport?.vlessXrayTransportShareParameters()
-    var shareable = withoutXrayVlessExtensions()
+    var shareable = normalized.withoutXrayVlessExtensions()
     if (transportParameters != null) shareable = JsonObject(shareable - "transport")
-    val tls = this["tls"] as? JsonObject
+    val tls = (this["tls"] as? JsonObject)?.takeIf { it.booleanOrFalse("enabled") }
     val reality = tls?.get("reality") as? JsonObject
     val pins = tls?.text("pinned_peer_cert_sha256").orEmpty()
     if (pins.isNotBlank()) {
-        require(tls != null && tls.isTrueText("enabled") && !tls.isTrueText("insecure") &&
-            reality?.isTrueText("enabled") != true)
+        require(tls != null && !tls.booleanOrFalse("insecure") && reality?.booleanOrFalse("enabled") != true)
         // The plugin gives its own pin field precedence over a stale native value.
         val nativeTls = shareable["tls"] as JsonObject
         shareable = JsonObject(shareable + ("tls" to JsonObject(nativeTls - "certificate_pin_sha256")))
     }
     val tlsParameters = buildList {
-        if (reality != null && reality.isTrueText("enabled")) {
+        if (reality != null && reality.booleanOrFalse("enabled")) {
             reality.text("mldsa65_verify").takeIf(String::isNotBlank)?.let { add("pqv" to it) }
             reality.text("spider_x").takeIf(String::isNotBlank)?.let { add("spx" to it) }
         } else if (pins.isNotBlank()) {
@@ -209,7 +224,7 @@ internal fun JsonObject.vlessXrayShareParameters(): VlessXrayShareParameters {
     return VlessXrayShareParameters(
         shareable = shareable,
         transportParameters = transportParameters,
-        finalmask = this["xray_finalmask"].compactJsonObjectText(),
+        finalmask = normalized["xray_finalmask"].compactJsonObjectText(),
         tlsParameters = tlsParameters,
     )
 }
@@ -220,7 +235,7 @@ private fun JsonObject.vlessXrayTransportShareParameters(): List<Pair<String, St
     fun MutableList<Pair<String, String>>.addText(name: String, field: String) {
         transport.text(field).takeIf(String::isNotBlank)?.let { add(name to it) }
     }
-    // Hosts are read as the plugin config reads them. XHTTP and mKCP links
+    // Hosts are read as the plugin config reads them. XHTTP links
     // carry one host, RAW's HTTP header a comma-separated list.
     fun MutableList<Pair<String, String>>.addHosts(single: Boolean) {
         val hosts = transport["host"].vlessListValues()
@@ -240,11 +255,8 @@ private fun JsonObject.vlessXrayTransportShareParameters(): List<Pair<String, St
 
         "mkcp" -> buildList {
             add("type" to "mkcp")
-            transport.text("header_type").takeIf(String::isNotBlank)?.let { add("headerType" to it.canonicalKcpHeader()) }
-            addHosts(single = true)
             addText("mtu", "mtu")
             addText("tti", "tti")
-            addText("seed", "seed")
         }
 
         "raw" -> buildList {
@@ -255,7 +267,7 @@ private fun JsonObject.vlessXrayTransportShareParameters(): List<Pair<String, St
         }
 
         "grpc" -> {
-            val multi = isTrueText("multi_mode")
+            val multi = text("multi_mode").equals("true", ignoreCase = true)
             if (text("authority").isBlank() && !multi) return null
             buildList {
                 add("type" to "grpc")
@@ -269,12 +281,7 @@ private fun JsonObject.vlessXrayTransportShareParameters(): List<Pair<String, St
     }
 }
 
-private fun String.canonicalKcpHeader(): String =
-    if (equals("wechat-video", ignoreCase = true)) "wechat" else this
-
 private fun JsonObject.text(name: String): String = stringOrEmpty(name).trim()
-
-private fun JsonObject.isTrueText(name: String): Boolean = text(name).equals("true", ignoreCase = true)
 
 /** An object option (an object, or editor JSON text) in compact form; null when unset. */
 private fun JsonElement?.compactJsonObjectText(): String? = when (this) {

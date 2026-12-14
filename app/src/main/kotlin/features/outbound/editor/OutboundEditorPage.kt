@@ -256,7 +256,7 @@ internal fun OutboundEditorPage(
             padding = contentPadding,
             onSelect = select@{ targetId ->
                 if (saving || targetId == activeOutboundId) return@select
-                if (document != initialDocument || remarks != editing?.remarks.orEmpty() ||
+                if (document.value != initialDocument.value || remarks != editing?.remarks.orEmpty() ||
                     selectedGroupId != originalGroupId
                 ) {
                     focusManager.clearFocus(force = true)

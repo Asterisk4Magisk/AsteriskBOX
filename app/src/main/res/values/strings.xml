@@ -692,7 +692,6 @@
     <string name="outbound_field_minimum_padding">Minimum padding (%)</string>
     <string name="outbound_field_minimum_streams">Minimum streams</string>
     <string name="outbound_field_minimum_tls_version">Minimum TLS version</string>
-    <string name="outbound_field_mkcp_seed">mKCP seed</string>
     <string name="outbound_field_multiplex">Multiplex</string>
     <string name="outbound_field_multiplex_mode">Multiplex mode</string>
     <string name="outbound_field_multiplex_protocol">Multiplex protocol</string>

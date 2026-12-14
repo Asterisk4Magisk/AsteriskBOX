@@ -66,7 +66,7 @@ private fun JsonObject.encodeHysteriaShareUrl(remarks: String): String {
     val alpn = objectValue("tls")?.stringListValue("alpn").orEmpty()
     require(alpn.size <= 1) { "Hysteria URI supports at most one ALPN value" }
     val tls = readShareTls(required = true)
-        .requireOnlyShareParameters("Hysteria", "sni", "insecure", "alpn")
+        .requireOnlyShareParameters("Hysteria", "sni", "insecure", "fp", "alpn")
     val parameters = buildList {
         add("protocol" to "udp")
         if (ports.isNotEmpty()) add("mport" to ports.joinToString(","))
@@ -76,6 +76,7 @@ private fun JsonObject.encodeHysteriaShareUrl(remarks: String): String {
         stringOrEmpty("auth_str").takeIf(String::isNotBlank)?.let { add("auth" to it) }
         tls.parameterValue("sni").takeIf(String::isNotBlank)?.let { add("peer" to it) }
         tls.parameterValue("insecure").takeIf(String::isNotBlank)?.let { add("insecure" to it) }
+        tls.parameterValue("fp").takeIf(String::isNotBlank)?.let { add("fp" to it) }
         add("upmbps" to upMbps.toString())
         add("downmbps" to downMbps.toString())
         alpn.singleOrNull()?.let { add("alpn" to it) }
@@ -141,7 +142,7 @@ private fun JsonObject.encodeHysteria2ShareUrl(remarks: String): String {
         }
     }
     val tls = readShareTls(required = true)
-        .requireOnlyShareParameters("Hysteria2", "sni", "insecure", "pinSHA256", "ech", "vcn", "alpn")
+        .requireOnlyShareParameters("Hysteria2", "sni", "insecure", "fp", "pinSHA256", "ech", "vcn", "alpn")
     parameters += tls.parameters
     // Always explicit: an absent value means disabled on import, but enabled in the core.
     parameters += HYSTERIA2_DISABLE_CHROME_PARROT to
@@ -149,7 +150,7 @@ private fun JsonObject.encodeHysteria2ShareUrl(remarks: String): String {
     val serverPorts = stringListValue("server_ports")
     val interval = stringOrEmpty("hop_interval")
     val maximum = stringOrEmpty("hop_interval_max")
-    if (interval.isNotBlank() || maximum.isNotBlank()) {
+    if (serverPorts.isNotEmpty() && (interval.isNotBlank() || maximum.isNotBlank())) {
         val min = hysteria2HopSeconds(interval)
         if (maximum.isBlank()) {
             parameters += "mportHopInt" to min.toString()
@@ -161,7 +162,7 @@ private fun JsonObject.encodeHysteria2ShareUrl(remarks: String): String {
     }
     objectValue("realm")?.let { realm ->
         require(stringOrEmpty("server").isBlank() && intOrZero("server_port") == 0 &&
-            serverPorts.isEmpty() && interval.isBlank()
+            serverPorts.isEmpty()
         ) { "Realm conflicts with a server or port hopping" }
         if (password.isNotBlank()) parameters += "auth" to password
         return realm.encodeHysteria2RealmUrl(parameters, remarks)
@@ -249,7 +250,7 @@ private fun JsonObject.encodeTuicShareUrl(remarks: String): String {
         "TUIC v5 UUID and password are required"
     }
     val tls = readShareTls(required = true)
-        .requireOnlyShareParameters("TUIC", "sni", "insecure", "alpn", "disable_sni", "ech", "vcn")
+        .requireOnlyShareParameters("TUIC", "sni", "insecure", "fp", "alpn", "disable_sni", "ech", "vcn")
     val parameters = buildList {
         stringOrEmpty("congestion_control").takeIf(String::isNotBlank)?.let {
             add("congestion_control" to it)

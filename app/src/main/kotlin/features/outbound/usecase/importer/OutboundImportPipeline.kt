@@ -40,13 +40,24 @@ internal object OutboundImportPipeline {
         }
         candidates.forEach { candidate ->
             val element = runCatching { SingBoxImportJson.parseToJsonElement(candidate) }.getOrNull()
+            // A JSON-formatted Mihomo node still needs port, transport and TLS conversion.
+            if (element is JsonObject && element.looksLikeMihomoProxy()) return@forEach
+            if (element is JsonObject && "outbounds" !in element && "type" !in element &&
+                ("proxies" in element || "proxy-providers" in element)
+            ) return@forEach
+            if (element is JsonArray && element.isNotEmpty() &&
+                element.all { it is JsonObject && it.looksLikeMihomoProxy() }
+            ) return@forEach
             if (element is JsonObject || element is JsonArray) {
                 return runCatching {
                     val parsed = SingBoxOutboundImporter.parseImportOutcome(element, jsonFormatter)
                     providerContext.options.fold(parsed) { result, options -> options.apply(result) }
                 }.getOrElse { invalidJsonDocument() }
             }
-            if (candidate.looksLikeJsonContainer()) return invalidJsonDocument()
+            if (candidate.looksLikeJsonContainer()) {
+                return MihomoYamlOutboundParser.parseOutcomeOrNull(candidate, jsonFormatter, providerContext)
+                    ?: invalidJsonDocument()
+            }
         }
         candidates.forEach { candidate ->
             MihomoYamlOutboundParser.parseOutcomeOrNull(candidate, jsonFormatter, providerContext)?.let { return it }

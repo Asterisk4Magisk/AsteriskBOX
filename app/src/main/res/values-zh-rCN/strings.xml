@@ -679,7 +679,6 @@
     <string name="outbound_field_minimum_padding">最小填充率 (%)</string>
     <string name="outbound_field_minimum_streams">最少数据流数</string>
     <string name="outbound_field_minimum_tls_version">最低 TLS 版本</string>
-    <string name="outbound_field_mkcp_seed">mKCP 种子</string>
     <string name="outbound_field_multiplex">启用多路复用</string>
     <string name="outbound_field_multiplex_mode">多路复用模式</string>
     <string name="outbound_field_multiplex_protocol">多路复用协议</string>

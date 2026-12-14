@@ -14,6 +14,7 @@ import features.importing.importParseError
 import features.importing.requireImportCandidateCount
 import features.outbound.model.Hysteria2DefaultStunServers
 import features.outbound.model.ImportedSingBoxOutbound
+import features.outbound.model.NaiveQuicCongestionControls
 import features.outbound.model.OutboundImportFormat
 import features.outbound.model.SupportedSingBoxProxyOutboundTypes
 import features.outbound.model.hysteria2HopSeconds
@@ -28,6 +29,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import utils.checkedTlsFingerprint
 import utils.decodePaddedBase64StringOrNull
 import utils.echPem
 import utils.encodeBase64
@@ -265,14 +267,9 @@ internal object ProxyUrlOutboundParser {
         if (query.param("pinSHA256").isNotBlank() && type != "hysteria2") return null
         if (type == "naive") validateNaiveUrlOptions(query)
         val tlsEnabled = isUrlTlsEnabled(type, scheme, query)
+        // Inactive SNI and client fingerprint defaults do not imply TLS.
         val tlsOptionsPresent = query.insecureTls() ||
             listOf(
-                "sni",
-                "peer",
-                "serverName",
-                "servername",
-                "fp",
-                "fingerprint",
                 "pbk",
                 "public-key",
                 "public_key",
@@ -342,14 +339,10 @@ internal object ProxyUrlOutboundParser {
                         "udp-over-tcp",
                         "udp_over_tcp",
                     ) ?: false
-                    val udpOverTcpVersion = query.naiveUdpOverTcpVersion()
-                    require(udpOverTcpVersion == null || udpOverTcp) {
-                        "Naive URL UDP over TCP version requires UDP over TCP"
-                    }
                     if (udpOverTcp) {
                         put("udp_over_tcp", buildJsonObject {
                             put("enabled", true)
-                            udpOverTcpVersion?.let { put("version", it) }
+                            query.naiveUdpOverTcpVersion()?.let { put("version", it) }
                         })
                     }
                     val queryQuic = query.naiveBoolean("QUIC", "quic")
@@ -428,7 +421,8 @@ internal object ProxyUrlOutboundParser {
                 "hysteria2" -> {
                     putIfNotBlank("password", authentication)
                     putHysteria2LinkOptions(query)
-                    query.param("mportHopInt", "hop-interval").takeIf(String::isNotBlank)?.let { interval ->
+                    val interval = query.param("mportHopInt", "hop-interval")
+                    if (serverPorts.usesPortHopping() && interval.isNotBlank()) {
                         val bounds = interval.split('-', limit = 2).map(::hysteria2HopSeconds)
                         require(bounds.first() <= bounds.last()) { "Invalid hop interval range" }
                         put("hop_interval", "${bounds.first()}s")
@@ -482,7 +476,7 @@ internal object ProxyUrlOutboundParser {
         require(query["lport"] == null || query["lport"]?.singleOrNull() == "0") {
             "Hysteria2 Realm local port is not supported by this core"
         }
-        require(query.param("mport", "ports", "mportHopInt", "hop-interval").isBlank()) {
+        require(query.param("mport", "ports").isBlank()) {
             "Hysteria2 Realm does not use port hopping"
         }
         val rendezvousScheme = if (uri.scheme.endsWith("+realm+http", true)) "http" else "https"
@@ -631,14 +625,14 @@ internal object ProxyUrlOutboundParser {
             putIfNotBlank("password", password)
             val uot = query.param("uot", "udp-over-tcp", "udp_over_tcp").lowercase()
             require(uot in setOf("", "true", "false", "1", "0"))
-            val version = query.param("udp-over-tcp-version", "udp_over_tcp_version")
             if (uot in setOf("true", "1")) {
+                val version = query.param("udp-over-tcp-version", "udp_over_tcp_version")
                 require(version in setOf("", "1", "2"))
                 put("udp_over_tcp", buildJsonObject {
                     put("enabled", true)
                     version.toIntOrNull()?.let { put("version", it) }
                 })
-            } else require(version.isBlank())
+            }
             if (plugin != null) {
                 put("plugin", plugin.first)
                 putIfNotBlank("plugin_opts", plugin.second)
@@ -675,7 +669,7 @@ internal object ProxyUrlOutboundParser {
         if (!isUrlTlsEnabled(type, scheme, query)) return null
         val serverName = query.param("sni", "peer", "serverName", "servername")
         val insecure = query.insecureTls()
-        val fingerprint = query.param("fp", "fingerprint")
+        val fingerprint = query.param("fp", "fingerprint").checkedTlsFingerprint()
         val realityPublicKey = query.param("pbk", "public-key", "public_key")
         val realityShortId = query.param("sid", "short-id", "short_id")
         return buildJsonObject {
@@ -714,9 +708,7 @@ internal object ProxyUrlOutboundParser {
                 .filter(String::isNotBlank)
                 .takeIf(List<String>::isNotEmpty)
                 ?.let { values -> put("alpn", JsonArray(values.map(::JsonPrimitive))) }
-            // sing-quic requires a QUIC-capable TLS config. A TCP uTLS fingerprint fails at dial time.
-            require(type !in setOf("tuic", "hysteria") || fingerprint.isBlank())
-            if (type != "hysteria2" && fingerprint.isNotBlank()) {
+            if (fingerprint.isNotBlank()) {
                 put("utls", buildJsonObject {
                     put("enabled", true)
                     put("fingerprint", fingerprint)

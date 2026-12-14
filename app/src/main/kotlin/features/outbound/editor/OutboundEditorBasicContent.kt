@@ -3,13 +3,11 @@
 
 package features.outbound.editor
 
-import androidx.compose.foundation.lazy.LazyListScope
-
 internal fun socksOutboundFields() = listOf(
     outboundSelect("version", "SOCKS version", listOf("5", "4", "4a")),
     outboundField("username", "Username"),
     outboundField("password", "Password"),
-    outboundSelect("network", "Network", listOf("", "tcp", "udp")),
+    outboundNetworkField(),
     outboundField("udp_over_tcp.enabled", "UDP over TCP", OutboundFieldKind.BOOLEAN),
     outboundField(
         "udp_over_tcp.version",
@@ -33,7 +31,7 @@ internal fun shadowsocksOutboundFields() = listOf(
     outboundField("password", "Password", required = true),
     outboundSelect("plugin", "Plugin", listOf("", "obfs-local", "v2ray-plugin")),
     outboundField("plugin_opts", "Plugin options"),
-    outboundSelect("network", "Network", listOf("", "tcp", "udp")),
+    outboundNetworkField(),
     outboundField("udp_over_tcp.enabled", "UDP over TCP", OutboundFieldKind.BOOLEAN),
 )
 
@@ -57,15 +55,3 @@ private val SingBoxShadowsocksMethods = listOf(
     "chacha20-ietf",
     "xchacha20",
 )
-
-internal fun LazyListScope.socksOutboundEditor(state: OutboundEditorContentState) {
-    outboundEditorSections(state)
-}
-
-internal fun LazyListScope.httpOutboundEditor(state: OutboundEditorContentState) {
-    outboundEditorSections(state)
-}
-
-internal fun LazyListScope.shadowsocksOutboundEditor(state: OutboundEditorContentState) {
-    outboundEditorSections(state)
-}

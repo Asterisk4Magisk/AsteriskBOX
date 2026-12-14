@@ -4,6 +4,8 @@
 package features.outbound.editor
 
 import androidx.annotation.StringRes
+import features.outbound.model.XhttpModes
+import utils.TlsFingerprints
 
 internal enum class OutboundFieldKind {
     TEXT,
@@ -225,13 +227,13 @@ internal object OutboundEditorRegistry {
         select(
             "tls.min_version",
             "Minimum TLS version",
-            listOf("", "1.0", "1.1", "1.2", "1.3"),
+            TlsVersions,
             conditions = on("tls.enabled"),
         ),
         select(
             "tls.max_version",
             "Maximum TLS version",
-            listOf("", "1.0", "1.1", "1.2", "1.3"),
+            TlsVersions,
             conditions = on("tls.enabled"),
         ),
         field(
@@ -326,7 +328,7 @@ internal object OutboundEditorRegistry {
         select(
             "tls.utls.fingerprint",
             "uTLS fingerprint",
-            listOf("", "chrome", "firefox", "edge", "safari", "360", "qq", "ios", "android", "random", "randomized"),
+            listOf("") + TlsFingerprints,
             conditions = listOf(
                 OutboundFieldCondition("tls.enabled"),
                 OutboundFieldCondition("tls.utls.enabled"),
@@ -366,7 +368,7 @@ internal object OutboundEditorRegistry {
                 select(
                     "transport.mode",
                     "XHTTP mode",
-                    listOf("", "auto", "packet-up", "stream-up", "stream-one"),
+                    XhttpModes,
                     conditions = onType("xhttp"),
                 ),
                 field(
@@ -397,12 +399,11 @@ internal object OutboundEditorRegistry {
                 select(
                     "transport.header_type",
                     "Header type",
-                    listOf("", "none", "http", "srtp", "utp", "wechat", "dtls", "wireguard", "dns"),
-                    conditions = onType("raw", "mkcp"),
+                    listOf("", "none", "http"),
+                    conditions = onType("raw"),
                 ),
                 field("transport.mtu", "MTU", OutboundFieldKind.INTEGER, conditions = onType("mkcp")),
                 field("transport.tti", "TTI", OutboundFieldKind.INTEGER, conditions = onType("mkcp")),
-                field("transport.seed", "mKCP seed", conditions = onType("mkcp")),
             )
     }
 
@@ -444,7 +445,7 @@ internal object OutboundEditorRegistry {
             conditions = listOf(
                 OutboundFieldCondition(
                     "transport.type",
-                    setOf("http", "httpupgrade") + if (xray) setOf("xhttp", "mkcp", "raw") else emptySet(),
+                    setOf("http", "httpupgrade") + if (xray) setOf("xhttp", "raw") else emptySet(),
                 ),
             ),
         ),
@@ -675,6 +676,10 @@ internal fun outboundSelect(
     conditions = conditions,
 )
 
+internal fun outboundNetworkField() = outboundSelect("network", "Network", listOf("", "tcp", "udp"))
+
+private val TlsVersions = listOf("", "1.0", "1.1", "1.2", "1.3")
+
 private val SingBoxNetworkTypes = listOf("wifi", "cellular", "ethernet", "other")
 
 private val SingBoxTlsCurvePreferences = listOf(
@@ -686,10 +691,6 @@ private val SingBoxTlsCurvePreferences = listOf(
 )
 
 private val SingBoxTlsCipherSuites = listOf(
-    "TLS_RSA_WITH_AES_128_CBC_SHA",
-    "TLS_RSA_WITH_AES_256_CBC_SHA",
-    "TLS_RSA_WITH_AES_128_GCM_SHA256",
-    "TLS_RSA_WITH_AES_256_GCM_SHA384",
     "TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA",
     "TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA",
     "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA",
