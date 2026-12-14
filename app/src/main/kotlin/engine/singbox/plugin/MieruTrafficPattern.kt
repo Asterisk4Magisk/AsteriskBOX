@@ -47,6 +47,7 @@ internal fun encodeMieruTrafficPatternBase64(raw: String): String? {
 private sealed interface ProtoKind {
     data object Int32 : ProtoKind
     data object Bool : ProtoKind
+    data object Text : ProtoKind
     data object RepeatedString : ProtoKind
     class Enum(val names: Map<Int, String>) : ProtoKind
     class Message(val schema: () -> ProtoSchema) : ProtoKind
@@ -124,6 +125,50 @@ private val TrafficPatternSchema = ProtoSchema(
     ),
 )
 
+// ClientConfig uses repeated profiles, servers and bindings. The plugin maps one
+// target per outbound, so these messages must occur exactly once in a share.
+private val MieruBinding = ProtoSchema(listOf(
+    ProtoField(1, "port", ProtoKind.Int32),
+    ProtoField(2, "protocol", ProtoKind.Enum(mapOf(1 to "UDP", 2 to "TCP"))),
+    ProtoField(3, "portRange", ProtoKind.Text),
+))
+private val MieruServer = ProtoSchema(listOf(
+    ProtoField(1, "ipAddress", ProtoKind.Text),
+    ProtoField(2, "domainName", ProtoKind.Text),
+    ProtoField(3, "binding", ProtoKind.Message { MieruBinding }),
+))
+private val MieruUser = ProtoSchema(listOf(
+    ProtoField(1, "name", ProtoKind.Text),
+    ProtoField(2, "password", ProtoKind.Text),
+    ProtoField(3, "hashedPassword", ProtoKind.Text),
+))
+private val MieruMux = ProtoSchema(listOf(
+    ProtoField(1, "level", ProtoKind.Enum(mapOf(
+        0 to "MULTIPLEXING_DEFAULT", 1 to "MULTIPLEXING_OFF", 2 to "MULTIPLEXING_LOW",
+        3 to "MULTIPLEXING_MIDDLE", 4 to "MULTIPLEXING_HIGH",
+    ))),
+))
+private val MieruProfile = ProtoSchema(listOf(
+    ProtoField(1, "profileName", ProtoKind.Text),
+    ProtoField(2, "user", ProtoKind.Message { MieruUser }),
+    ProtoField(3, "server", ProtoKind.Message { MieruServer }),
+    ProtoField(4, "mtu", ProtoKind.Int32),
+    ProtoField(5, "multiplexing", ProtoKind.Message { MieruMux }),
+    ProtoField(6, "handshakeMode", ProtoKind.Int32),
+    ProtoField(7, "trafficPattern", ProtoKind.Message { TrafficPatternSchema }),
+    ProtoField(8, "dialer", ProtoKind.Message { ProtoSchema(emptyList()) }),
+))
+private val MieruClient = ProtoSchema(listOf(
+    ProtoField(1, "profile", ProtoKind.Message { MieruProfile }),
+    ProtoField(2, "activeProfile", ProtoKind.Text),
+    ProtoField(4, "socks5Port", ProtoKind.Int32),
+))
+
+internal fun decodeMieruClientConfig(payload: String): JsonObject =
+    ProtoReader(requireNotNull(payload.decodePaddedBase64OrNull())).readMessage(MieruClient)
+
+internal fun encodeMieruClientConfig(config: JsonObject): String = encodeMessage(config, MieruClient).encodeBase64()
+
 private class ProtoReader(private val bytes: ByteArray, private var position: Int = 0, private val end: Int = bytes.size) {
 
     fun readMessage(schema: ProtoSchema): JsonObject {
@@ -145,6 +190,9 @@ private class ProtoReader(private val bytes: ByteArray, private var position: In
                     val value = expectVarint(wireType).toInt()
                     values[field.name] = kind.names[value]?.let(::JsonPrimitive) ?: JsonPrimitive(value)
                 }
+                ProtoKind.Text -> values[field.name] = JsonPrimitive(
+                    readLengthDelimited(wireType).decodeToString(throwOnInvalidSequence = true),
+                )
                 ProtoKind.RepeatedString -> {
                     val content = readLengthDelimited(wireType)
                     repeated.getOrPut(field.name) { mutableListOf() } +=
@@ -152,6 +200,7 @@ private class ProtoReader(private val bytes: ByteArray, private var position: In
                 }
                 is ProtoKind.Message -> {
                     val content = readLengthDelimited(wireType)
+                    require(field.name !in values) { "Repeated message cannot be represented in one Mieru outbound" }
                     values[field.name] = ProtoReader(content).readMessage(kind.schema())
                 }
             }
@@ -209,6 +258,7 @@ private fun encodeMessage(message: JsonObject, schema: ProtoSchema): ByteArray {
     schema.byNumber.values.sortedBy(ProtoField::number).forEach { field ->
         val value = message[field.name] ?: return@forEach
         when (val kind = field.kind) {
+            ProtoKind.Text -> output.writeBytesField(field.number, (value as JsonPrimitive).content.encodeToByteArray())
             ProtoKind.Int32 -> output.writeVarintField(field.number, value.requireInt(field.name).toLong())
             ProtoKind.Bool -> output.writeVarintField(field.number, if (value.requireBoolean(field.name)) 1 else 0)
             is ProtoKind.Enum -> output.writeVarintField(field.number, kind.numberOf(value, field.name).toLong())

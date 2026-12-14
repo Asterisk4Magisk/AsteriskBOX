@@ -13,8 +13,8 @@ import app.SubscriptionInfo
 import engine.singbox.config.SingBoxConfigChecker
 import engine.singbox.config.encodeSingBoxJson
 import engine.singbox.config.parseSingBoxJson
-import features.outbound.MihomoProviderRequest
-import features.outbound.containsMihomoProviders
+import features.outbound.usecase.importer.MihomoProviderRequest
+import features.outbound.usecase.importer.containsMihomoProviders
 import features.importing.MaxImportErrorPreviewBytes
 import features.importing.readImportUtf8WithinLimit
 import features.importing.requireImportSizeWithinLimit

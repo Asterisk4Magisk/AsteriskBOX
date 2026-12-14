@@ -3,7 +3,6 @@
 
 package features.endpoint
 
-import utils.requireIntIn
 import engine.singbox.config.SingBoxJson
 import features.importing.ImportIssue
 import features.importing.ImportIssueReason
@@ -13,20 +12,22 @@ import features.importing.ImportMutation
 import features.importing.ImportOutcome
 import features.importing.ImportStage
 import features.importing.MaxImportBytes
-import java.net.Inet6Address
-import java.net.InetAddress
-import java.net.URI
-import utils.decodePaddedBase64OrNull
-import utils.decodeUrlComponentPreservingPlusStrict
-import utils.toCsvValues
-import utils.withBase64Padding
-import kotlin.io.encoding.Base64
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import utils.decodePaddedBase64OrNull
+import utils.decodePaddedBase64StringOrNull
+import utils.decodeUrlComponentPreservingPlusStrict
+import utils.encodeBase64
+import utils.parseUrlQueryPairs
+import utils.requireIntIn
+import utils.toCsvValues
+import java.net.Inet6Address
+import java.net.InetAddress
+import java.net.URI
 
 internal object WireGuardEndpointParser {
     fun parseUrlOutcomeOrNull(content: String): RecognizedEndpointImport? {
@@ -83,7 +84,8 @@ internal object WireGuardEndpointParser {
         require(uri.scheme.lowercase() in AllowedWireGuardSchemes) {
             "Unsupported WireGuard URL scheme"
         }
-        val query = parseQuery(uri.rawQuery)
+        val query = parseUrlQueryPairs(uri.rawQuery, String::decodeUrlComponentPreservingPlusStrict)
+            .groupBy({ it.first.normalizedOption() }, { it.second })
         val unknown = query.keys - WireGuardUrlFields
         require(unknown.isEmpty()) { "Unsupported WireGuard URL option" }
         require(query.keys.none { it in AwgOnlyFields }) {
@@ -107,15 +109,12 @@ internal object WireGuardEndpointParser {
             ?.takeIf(String::isNotBlank)
             ?: error("WireGuard peer host is required")
         val port = uri.port.requirePort("WireGuard peer port")
-        requireWireGuardKey(privateKey, "WireGuard private key")
-        requireWireGuardKey(publicKey, "WireGuard peer public key")
         require(addresses.isNotEmpty()) { "WireGuard interface address is required" }
         addresses.forEach(::requireCidr)
         allowedIps.forEach(::requireCidr)
         val preSharedKey = query.firstValue("presharedkey", "psk")
-        preSharedKey?.let { requireWireGuardKey(it, "WireGuard pre-shared key") }
         val keepalive = query.firstValue("keepalive", "persistentkeepalive")
-            ?.requireIntIn("WireGuard keepalive", 0, Int.MAX_VALUE)
+            ?.requireIntIn("WireGuard keepalive", 0, 65_535)
         val mtu = query.firstValue("mtu")?.requireIntIn("WireGuard MTU", 1, 65_535)
         val listenPort = query.firstValue("listenport")
             ?.requireIntIn("WireGuard listen port", 1, 65_535)
@@ -129,16 +128,17 @@ internal object WireGuardEndpointParser {
             format = EndpointImportFormat.WIREGUARD_URL,
             remarks = remarks,
             addresses = addresses,
-            privateKey = privateKey!!,
+            privateKey = normalizedWireGuardKey(privateKey, "WireGuard private key"),
             listenPort = listenPort,
             mtu = mtu,
             workers = workers,
+            mutations = ignoredEndpointOptionMutations("WireGuard", query.keys.intersect(setOf("dns"))),
             peers = listOf(
                 WireGuardPeer(
                     address = host,
                     port = port,
-                    publicKey = publicKey!!,
-                    preSharedKey = preSharedKey,
+                    publicKey = normalizedWireGuardKey(publicKey, "WireGuard peer public key"),
+                    preSharedKey = preSharedKey?.let { normalizedWireGuardKey(it, "WireGuard pre-shared key") },
                     allowedIps = allowedIps,
                     keepalive = keepalive,
                     reserved = reserved,
@@ -201,7 +201,6 @@ internal object WireGuardEndpointParser {
         }
         require(interfaceCount == 1) { "WireGuard Interface section is required" }
         val privateKey = interfaceValues.singleValue("privatekey", "WireGuard private key")
-        requireWireGuardKey(privateKey, "WireGuard private key")
         val addresses = interfaceValues["address"].orEmpty().flatMap(String::toCsvValues)
         require(addresses.isNotEmpty()) { "WireGuard interface address is required" }
         addresses.forEach(::requireCidr)
@@ -211,20 +210,18 @@ internal object WireGuardEndpointParser {
                 values.singleValue("endpoint", "WireGuard peer endpoint"),
             )
             val publicKey = values.singleValue("publickey", "WireGuard peer public key")
-            requireWireGuardKey(publicKey, "WireGuard peer public key")
             val allowedIps = values["allowedips"].orEmpty().flatMap(String::toCsvValues)
             require(allowedIps.isNotEmpty()) { "WireGuard peer allowed IPs are required" }
             allowedIps.forEach(::requireCidr)
             val psk = values.optionalSingleValue("presharedkey")
-            psk?.let { requireWireGuardKey(it, "WireGuard pre-shared key") }
             WireGuardPeer(
                 address = endpoint.first,
                 port = endpoint.second,
-                publicKey = publicKey,
-                preSharedKey = psk,
+                publicKey = normalizedWireGuardKey(publicKey, "WireGuard peer public key"),
+                preSharedKey = psk?.let { normalizedWireGuardKey(it, "WireGuard pre-shared key") },
                 allowedIps = allowedIps,
                 keepalive = values.optionalSingleValue("persistentkeepalive")
-                    ?.requireIntIn("WireGuard keepalive", 0, Int.MAX_VALUE),
+                    ?.requireIntIn("WireGuard keepalive", 0, 65_535),
                 reserved = values.optionalSingleValue("reserved")?.let(::parseReservedBytes),
             )
         }
@@ -233,7 +230,7 @@ internal object WireGuardEndpointParser {
             format = EndpointImportFormat.WIREGUARD_CONFIG,
             remarks = "wireguard",
             addresses = addresses,
-            privateKey = privateKey,
+            privateKey = normalizedWireGuardKey(privateKey, "WireGuard private key"),
             listenPort = interfaceValues.optionalSingleValue("listenport")
                 ?.requireIntIn("WireGuard listen port", 1, 65_535),
             mtu = interfaceValues.optionalSingleValue("mtu")
@@ -334,19 +331,8 @@ private fun decodeWrappedUrlOrSelf(content: String): String? {
             message = "Decoded WireGuard URL exceeds the allowed size",
         )
     }
-    return compact.decodePaddedBase64OrNull()?.decodeToString()?.takeIf {
+    return compact.decodePaddedBase64StringOrNull()?.takeIf {
         it.substringBefore(':').lowercase() in RecognizedWireGuardSchemes
-    }
-}
-
-private fun parseQuery(rawQuery: String?): Map<String, List<String>> {
-    if (rawQuery.isNullOrBlank()) return emptyMap()
-    return buildMap<String, MutableList<String>> {
-        rawQuery.split('&').forEach { part ->
-            val key = part.substringBefore('=').decodeUrlComponentPreservingPlusStrict().normalizedOption()
-            val value = part.substringAfter('=', "").decodeUrlComponentPreservingPlusStrict()
-            getOrPut(key) { mutableListOf() } += value
-        }
     }
 }
 
@@ -362,14 +348,12 @@ private fun Map<String, List<String>>.values(vararg names: String): List<String>
 private fun String.normalizedOption(): String =
     lowercase().replace("_", "").replace("-", "")
 
-private fun requireWireGuardKey(value: String?, label: String) {
+internal fun normalizedWireGuardKey(value: String?, label: String): String {
     require(!value.isNullOrBlank()) { "$label is required" }
-    val padded = value.withBase64Padding()
-    val decoded = sequenceOf(
-        Base64.Default,
-        Base64.UrlSafe
-    ).firstNotNullOfOrNull { decoder -> runCatching { decoder.decode(padded) }.getOrNull() }
-    require(decoded?.size == WireGuardKeyBytes) { "$label is invalid" }
+    require(value.none(Char::isWhitespace)) { "$label is invalid" }
+    val decoded = value.decodePaddedBase64OrNull()
+    require(decoded != null && decoded.size == WireGuardKeyBytes) { "$label is invalid" }
+    return decoded.encodeBase64()
 }
 
 private fun requireCidr(value: String) {
@@ -457,6 +441,7 @@ private val WireGuardUrlFields = setOf(
     "address",
     "ip",
     "allowedips",
+    "dns",
     "localaddress",
     "presharedkey",
     "psk",

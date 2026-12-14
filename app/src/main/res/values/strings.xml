@@ -538,8 +538,11 @@
     <string name="outbound_search_empty">No matching outbounds</string>
     <string name="outbound_search_empty_summary">Try other remarks, protocol, or server.</string>
     <string name="outbound_share_json">Copy JSON</string>
+    <string name="outbound_share_mieru_full_url">Copy full Mieru URL</string>
     <string name="outbound_share_qr">Generate QR code</string>
+    <string name="outbound_share_summary">%1$s · Links %2$d · Skipped %3$d</string>
     <string name="outbound_share_url">Copy URL</string>
+    <string name="outbound_share_xdrive_notice">XDRIVE links omit storage settings and secrets. Complete them after import.</string>
     <string name="outbound_sort">Sort</string>
     <string name="outbound_sort_latency">PING latency</string>
     <string name="outbound_sort_original">Manual order</string>
@@ -552,6 +555,7 @@
     <string name="outbound_choice_type_endpoint">Endpoint</string>
     <string name="outbound_choice_with_group">%1$s (%2$s)</string>
     <string name="outbound_choice_with_type">%1$s (%2$s)</string>
+    <string name="outbound_editor_field_invalid">Invalid value for %1$s</string>
     <string name="outbound_editor_field_required">%1$s is required</string>
     <string name="outbound_editor_http_path_host_conflict">Set either a request path or a Host header.</string>
     <string name="outbound_editor_http_version_auto">Automatic</string>
@@ -562,6 +566,7 @@
     <string name="outbound_editor_key_value_empty">No entries</string>
     <string name="outbound_editor_list_hint">One item per line; commas are also accepted</string>
     <string name="outbound_editor_port_invalid">Port must be between 1 and 65535</string>
+    <string name="outbound_editor_reality_ech_conflict">REALITY and ECH cannot be enabled together.</string>
     <string name="outbound_editor_reference_unavailable">The selected %1$s is unavailable</string>
     <string name="outbound_editor_section_dial">Dial</string>
     <string name="outbound_editor_section_dial_summary">Optional interface, resolver, timeout, and network strategy</string>

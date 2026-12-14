@@ -11,8 +11,8 @@ import features.importing.ImportOutcome
 import features.importing.ImportStage
 import utils.resolveSubscriptionName
 import features.importing.sanitizePersistedImportSummary
-import features.outbound.ImportedSingBoxOutbound
-import features.outbound.planOutboundImport
+import features.outbound.model.ImportedSingBoxOutbound
+import features.outbound.usecase.planOutboundImport
 import features.subscription.compileSubscriptionAliasFilter
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.cancellation.CancellationException

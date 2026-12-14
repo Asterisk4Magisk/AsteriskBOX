@@ -13,7 +13,7 @@ import app.managedOutboundGroupSelectorTag
 import engine.singbox.plugin.PluginOutbounds
 import engine.singbox.plugin.supportsPluginGroupLanding
 import engine.singbox.plugin.xrayOnlyVlessFeatures
-import features.outbound.SupportedSingBoxProxyOutboundTypes
+import features.outbound.model.SupportedSingBoxProxyOutboundTypes
 import features.selector.expandSelectorMemberReferences
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject

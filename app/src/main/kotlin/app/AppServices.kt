@@ -13,9 +13,9 @@ import engine.singbox.runtime.SingBoxRuntimeRepository
 import features.logs.CoreLogRepository
 import features.monitoring.MonitoringRepository
 import features.monitoring.overlay.ConnectionMonitorOverlay
-import features.outbound.OutboundListProjectionCache
-import features.outbound.OutboundPingRuntimeRepository
-import features.outbound.OutboundRepository
+import features.outbound.list.OutboundListProjectionCache
+import features.outbound.runtime.OutboundPingRuntimeRepository
+import features.outbound.usecase.OutboundRepository
 import features.resources.ResourceFileUpdateCoordinator
 import features.resources.ResourceFileUseCase
 import features.settings.usecase.SwitchRunModeUseCase

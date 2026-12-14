@@ -107,9 +107,9 @@ import features.monitoring.connections.ConnectionsMonitorPage
 import features.monitoring.network.NetworkMonitorPage
 import features.monitoring.resource.ResourceMonitorPage
 import features.monitoring.traffic.TrafficMonitorPage
-import features.outbound.OutboundEditorPage
-import features.outbound.OutboundGroupListPage
-import features.outbound.OutboundListPage
+import features.outbound.editor.OutboundEditorPage
+import features.outbound.group.OutboundGroupListPage
+import features.outbound.list.OutboundListPage
 import features.proxy.app.ProxyAppListPage
 import features.resources.ResourceCidrEditorPage
 import features.resources.ResourceManagementPage

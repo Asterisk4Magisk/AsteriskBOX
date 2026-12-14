@@ -37,3 +37,7 @@ internal fun String.requireSecondsDuration(label: String): String {
     require(seconds != null && seconds >= 0) { "$label is invalid" }
     return "${seconds}s"
 }
+
+private val HttpHeaderName = Regex("[!#$%&'*+.^_`|~0-9A-Za-z-]+")
+
+internal fun String.isHttpHeaderName(): Boolean = HttpHeaderName.matches(this)

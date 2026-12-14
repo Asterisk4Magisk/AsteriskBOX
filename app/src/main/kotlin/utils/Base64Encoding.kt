@@ -23,12 +23,24 @@ internal fun String.decodeBase64StringOrNull(): String? {
     return decodeBase64OrNull()?.toString(Charsets.UTF_8)
 }
 
+internal fun ByteArray.encodeUrlSafeBase64NoPadding(): String {
+    return Base64.UrlSafe
+        .withPadding(Base64.PaddingOption.ABSENT)
+        .encode(this)
+}
+
+internal fun String.encodeUrlSafeBase64NoPadding(): String =
+    encodeToByteArray().encodeUrlSafeBase64NoPadding()
+
 internal fun String.decodePaddedBase64OrNull(): ByteArray? {
-    val padded = trim().filterNot(Char::isWhitespace).withBase64Padding()
+    val padded = filterNot(Char::isWhitespace).withBase64Padding()
     return sequenceOf(Base64.UrlSafe, Base64.Default).firstNotNullOfOrNull { decoder ->
         runCatching { decoder.decode(padded) }.getOrNull()
     }
 }
 
+internal fun String.decodePaddedBase64StringOrNull(): String? =
+    decodePaddedBase64OrNull()?.decodeToString()
+
 /** Append the `=` padding a strict decoder needs; the alphabet is left untouched. */
-internal fun String.withBase64Padding(): String = this + "=".repeat((4 - length % 4) % 4)
+private fun String.withBase64Padding(): String = this + "=".repeat((4 - length % 4) % 4)

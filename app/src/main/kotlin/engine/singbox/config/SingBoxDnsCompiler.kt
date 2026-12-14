@@ -31,6 +31,8 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
+import utils.putIfNotBlank
+import utils.putStringArrayIfNotEmpty
 import utils.toTrimmedNonEmptyDistinctList
 
 internal data class SingBoxDnsCompileResult(
@@ -491,22 +493,6 @@ private fun kotlinx.serialization.json.JsonObjectBuilder.putRouteOptions(ruleSta
         ?.let { ttl -> put("rewrite_ttl", ttl) }
     putIfNotBlank("timeout", ruleState.timeout)
     putIfNotBlank("client_subnet", ruleState.clientSubnet)
-}
-
-private fun kotlinx.serialization.json.JsonObjectBuilder.putIfNotBlank(
-    key: String,
-    value: String,
-) {
-    value.takeIf(String::isNotBlank)?.let { put(key, it) }
-}
-
-private fun kotlinx.serialization.json.JsonObjectBuilder.putStringArrayIfNotEmpty(
-    key: String,
-    values: List<String>,
-) {
-    if (values.isNotEmpty()) {
-        putJsonArray(key) { values.forEach(::add) }
-    }
 }
 
 private fun parsePredefinedHosts(values: List<String>): Map<String, List<String>> =

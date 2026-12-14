@@ -15,7 +15,7 @@ import androidx.compose.runtime.setValue
 import app.LocalAppServices
 import app.LocalAppStateStore
 import app.collectAppState
-import features.outbound.OutboundListPage
+import features.outbound.list.OutboundListPage
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 

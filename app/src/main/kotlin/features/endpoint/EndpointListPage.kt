@@ -64,6 +64,7 @@ import app.withRemovedManagedOutboundTags
 import engine.singbox.config.validateSingBoxRuntimeConfiguration
 import features.importing.ImportOperation
 import features.importing.ImportResultDialog
+import features.outbound.display.OutboundQrCodeDialog
 import features.importing.ImportResultPresentation
 import features.importing.ImportSource
 import features.importing.ImportStage
@@ -104,6 +105,7 @@ internal fun EndpointListPage(padding: PaddingValues) {
     var importResultPresentation by remember {
         mutableStateOf<ImportResultPresentation?>(null)
     }
+    var qr by remember { mutableStateOf<Pair<String, String>?>(null) }
     var pendingDelete by remember { mutableStateOf<SingBoxEndpointState?>(null) }
     val typeSearchLabels = SupportedSingBoxEndpointTypes.associateWith { type ->
         endpointTypeTitle(type)
@@ -384,9 +386,10 @@ internal fun EndpointListPage(padding: PaddingValues) {
                         onEdit = {
                             navigator.push(Route.EndpointEdit(endpointId = endpoint.id))
                         },
-                        onCopy = {
+                        onShowQr = { qr = endpoint.remarks to it },
+                        onCopy = { url ->
                             scope.launch {
-                                clipboard.setPlainText(endpointJsonForEditing(endpoint.json))
+                                clipboard.setPlainText(url ?: endpointJsonForEditing(endpoint.json))
                                 services.tipNotifier.show(copiedMessage)
                             }
                         },
@@ -398,6 +401,9 @@ internal fun EndpointListPage(padding: PaddingValues) {
         }
     }
 
+    qr?.let { (title, url) ->
+        OutboundQrCodeDialog(title, url) { qr = null }
+    }
     WarningConfirmDialog(
         show = pendingDelete != null,
         title = stringResource(R.string.endpoint_delete_title),
@@ -436,7 +442,8 @@ internal fun EndpointListPage(padding: PaddingValues) {
 private fun EndpointCard(
     endpoint: SingBoxEndpointState,
     onEdit: () -> Unit,
-    onCopy: () -> Unit,
+    onCopy: (String?) -> Unit,
+    onShowQr: (String) -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -477,12 +484,34 @@ private fun EndpointCard(
                     onDelete = onDelete,
                     showDividerBeforeDelete = false,
                 ) {
+                    if (menuExpanded && endpoint.type == "wireguard") {
+                        remember(endpoint.json, endpoint.remarks) {
+                            wireGuardShareUrl(endpoint.json, endpoint.remarks)
+                        }?.let { url ->
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.outbound_share_url)) },
+                                leadingIcon = { Icon(Icons.Rounded.ContentCopy, null) },
+                                onClick = {
+                                    menuExpanded = false
+                                    onCopy(url)
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.outbound_share_qr)) },
+                                leadingIcon = { Icon(Icons.Rounded.QrCodeScanner, null) },
+                                onClick = {
+                                    menuExpanded = false
+                                    onShowQr(url)
+                                },
+                            )
+                        }
+                    }
                     DropdownMenuItem(
-                        text = { Text(stringResource(R.string.common_copy)) },
+                        text = { Text(stringResource(R.string.outbound_share_json)) },
                         leadingIcon = { Icon(Icons.Rounded.ContentCopy, contentDescription = null) },
                         onClick = {
                             menuExpanded = false
-                            onCopy()
+                            onCopy(null)
                         },
                     )
                 }

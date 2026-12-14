@@ -6,8 +6,8 @@ package features.subscription.usecase
 import app.AppState
 import app.OutboundGroupState
 import app.nextAvailableOutboundGroupId
-import features.outbound.OutboundCommandResult
-import features.outbound.OutboundRepository
+import features.outbound.usecase.OutboundCommandResult
+import features.outbound.usecase.OutboundRepository
 import features.subscription.SubscriptionInstallConfig
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock

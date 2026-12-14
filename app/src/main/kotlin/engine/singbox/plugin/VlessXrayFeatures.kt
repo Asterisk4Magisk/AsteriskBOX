@@ -19,6 +19,8 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import utils.booleanOrNull
 import utils.intOrNull
+import utils.echLinkValue
+import utils.stringListValue
 import utils.stringOrEmpty
 
 /*
@@ -78,9 +80,13 @@ internal fun JsonObject.xrayOnlyVlessTransportFeatures(): List<String> = buildLi
 /** The Xray-only features [this] vless outbound uses; empty when the built-in core can run it. */
 internal fun JsonObject.xrayOnlyVlessFeatures(): List<String> = buildList {
     addAll(xrayOnlyVlessTransportFeatures())
+    if (stringOrEmpty("flow") == "xtls-rprx-vision-udp443") add("xtls-rprx-vision-udp443")
     val encryption = stringOrEmpty("encryption")
     if (encryption.isNotBlank() && !encryption.equals("none", ignoreCase = true)) add("VLESS Encryption")
     val tls = this@xrayOnlyVlessFeatures["tls"] as? JsonObject
+    val ech = tls?.get("ech") as? JsonObject
+    if (ech?.isTrue("enabled") == true && ech.stringListValue("config").any { "://" in it }) add("DNS ECH")
+    if (',' in tls?.stringOrEmpty("certificate_server_name").orEmpty()) add("verifyPeerCertByName")
     if (tls?.stringOrEmpty("pinned_peer_cert_sha256").orEmpty().isNotBlank()) add("pinnedPeerCertSha256")
     val reality = tls?.get("reality") as? JsonObject
     if (reality?.stringOrEmpty("mldsa65_verify").orEmpty().isNotBlank()) add("ML-DSA-65")
@@ -114,6 +120,7 @@ internal fun JsonObject.withoutXrayVlessExtensions(): JsonObject {
 private val VlessPluginUnsupportedTlsFields = listOf(
     "certificate",
     "certificate_path",
+    "certificate_sha256",
     "certificate_public_key_sha256",
     "client_certificate",
     "client_certificate_path",
@@ -127,6 +134,9 @@ internal fun JsonObject.requireSupportedByVlessPlugin(tag: String) {
         "VLESS plugin outbound $tag does not support multiplex; UDP always uses XUDP"
     }
     val tls = this["tls"] as? JsonObject
+    require((tls?.get("reality") as? JsonObject)?.isTrue("enabled") != true ||
+        (tls["ech"] as? JsonObject)?.isTrue("enabled") != true
+    ) { "VLESS plugin outbound $tag cannot combine REALITY and ECH" }
     require(!(tls?.isTrue("insecure") ?: false)) {
         "VLESS plugin outbound $tag does not support insecure TLS; pin the certificate instead"
     }
@@ -172,7 +182,8 @@ internal fun buildVlessConfig(
                 copyString(tls, "server_name")
                 copyList(tls, "alpn")
                 copyString(tls, "certificate_server_name")
-                copyString(tls, "pinned_peer_cert_sha256")
+                val pins = tls.stringOrEmpty("pinned_peer_cert_sha256").ifBlank { tls.stringOrEmpty("certificate_pin_sha256") }
+                if (pins.isNotBlank()) put("pinned_peer_cert_sha256", pins)
                 (tls["utls"] as? JsonObject)?.let { utls ->
                     putJsonObject("utls") {
                         put("enabled", utls.isTrue("enabled"))
@@ -182,7 +193,10 @@ internal fun buildVlessConfig(
                 (tls["ech"] as? JsonObject)?.let { ech ->
                     putJsonObject("ech") {
                         put("enabled", ech.isTrue("enabled"))
-                        copyPem(ech, "config")
+                        val configs = ech.stringListValue("config")
+                        if (ech.isTrue("enabled") && configs.isNotEmpty()) {
+                            put("config", JsonArray(listOf(JsonPrimitive(echLinkValue(configs, allowDns = true)))))
+                        }
                     }
                 }
                 (tls["reality"] as? JsonObject)?.let { reality ->
@@ -258,14 +272,6 @@ private fun JsonObjectBuilder.copyList(source: JsonObject, name: String) {
 }
 
 /** A PEM-like option kept whole: a string, or an array of its lines. */
-private fun JsonObjectBuilder.copyPem(source: JsonObject, name: String) {
-    when (val element = source[name]) {
-        is JsonArray -> put(name, element)
-        is JsonPrimitive -> element.contentOrNull?.takeIf(String::isNotBlank)?.let { value -> put(name, value) }
-        else -> Unit
-    }
-}
-
 /** An object option the editor may store as JSON text; null when unset. */
 private fun JsonObject.jsonObjectField(name: String, tag: String): JsonObject? = when (val element = this[name]) {
     null -> null

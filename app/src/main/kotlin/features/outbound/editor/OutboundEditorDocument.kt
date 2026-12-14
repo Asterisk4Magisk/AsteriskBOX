@@ -1,0 +1,329 @@
+// Copyright 2026, AsteriskBOX contributors
+// SPDX-License-Identifier: GPL-3.0
+
+package features.outbound.editor
+
+import engine.singbox.config.SingBoxDeprecatedConfigValidator
+import engine.singbox.config.SingBoxJson
+import features.outbound.model.HYSTERIA2_DISABLE_CHROME_PARROT
+import features.outbound.model.ImportedSingBoxOutbound
+import features.outbound.model.encodeHysteriaPortRange
+import features.outbound.model.isMieruCredential
+import features.outbound.model.isMieruMtu
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.put
+import utils.normalizeCertificateFingerprint
+
+internal data class OutboundEditorValidationError(
+    val path: String,
+    val reason: OutboundEditorValidationReason,
+)
+
+internal enum class OutboundEditorValidationReason {
+    REQUIRED,
+    INVALID_PORT,
+    INVALID_VALUE,
+    REALITY_ECH_CONFLICT,
+    INVALID_INTEGER,
+    INVALID_REFERENCE,
+    HTTP_PATH_HOST_CONFLICT,
+    HTTP_VERSION_PATH_OR_HOST_CONFLICT,
+    HTTP_VERSION_REQUIRES_TLS,
+}
+
+internal data class OutboundEditorDocument(
+    val value: JsonObject,
+) {
+    val type: String
+        get() = text("type")
+
+    fun text(path: String): String {
+        val element = element(path) ?: if (path == "tls.pinned_peer_cert_sha256" && type == "vless") {
+            element("tls.certificate_pin_sha256") ?: return ""
+        } else return ""
+        return when (element) {
+            is JsonArray -> element.joinToString("\n") { item ->
+                (item as? JsonPrimitive)?.contentOrNull ?: item.toString()
+            }
+            is JsonObject -> SingBoxJson.encodeToString(JsonElement.serializer(), element)
+            is JsonPrimitive -> element.contentOrNull.orEmpty()
+        }
+    }
+
+    fun boolean(path: String): Boolean =
+        (element(path) as? JsonPrimitive)?.booleanOrNull == true
+
+    fun entries(path: String): List<Pair<String, String>> =
+        (element(path) as? JsonObject)
+            ?.map { (key, value) ->
+                key to ((value as? JsonPrimitive)?.contentOrNull ?: value.toString())
+            }
+            .orEmpty()
+
+    private val usesRealm: Boolean get() = type == "hysteria2" && value["realm"] is JsonObject
+
+    fun isVisible(field: OutboundFieldSpec): Boolean {
+        if (usesRealm && field.path in setOf("server", "server_port", "server_ports", "hop_interval", "hop_interval_max")) {
+            return false
+        }
+        return field.conditions.all { condition ->
+            val value = if (condition.path == "version" && type == "http") {
+                effectiveHttpVersion().toString()
+            } else {
+                text(condition.path)
+            }
+            value in condition.values
+        }
+    }
+
+    fun effectiveHttpVersion(): Int = text("version").toIntOrNull()?.takeUnless { it == 0 }
+        ?: if (hasHttpPath || hasHttpHostHeader) 1 else 2
+
+    private val hasHttpPath: Boolean get() = text("path").isNotEmpty()
+
+    private val hasHttpHostHeader: Boolean
+        get() = (value["headers"] as? JsonObject)?.any { (name, entry) ->
+            val first = if (entry is JsonArray) entry.firstOrNull() else entry
+            name.equals("Host", ignoreCase = true) && !(first as? JsonPrimitive)?.contentOrNull.isNullOrEmpty()
+        } == true
+
+    private fun inactiveHttpOptionPaths(): List<String> {
+        if (type != "http") return emptyList()
+        return OutboundEditorRegistry.schema(type).sections
+            .first { it.section == OutboundEditorSection.HTTP_VERSION_OPTIONS }
+            .fields.filterNot(::isVisible).map(OutboundFieldSpec::path)
+    }
+
+    fun configurationForExport(): JsonObject {
+        val inactivePaths = inactiveHttpOptionPaths()
+        return if (inactivePaths.isEmpty()) value else JsonObject(value - inactivePaths)
+    }
+
+    fun setText(path: String, text: String): OutboundEditorDocument {
+        val field = runCatching {
+            OutboundEditorRegistry.schema(type).fields.firstOrNull { it.path == path }
+        }.getOrNull()
+        val kind = field?.kind
+        val normalized = text.trim()
+        val element = when {
+            normalized.isEmpty() -> null
+            kind == OutboundFieldKind.INTEGER -> normalized.toLongOrNull()?.let(::JsonPrimitive)
+                ?: JsonPrimitive(normalized)
+            kind == OutboundFieldKind.SELECT &&
+                field.options.filter(String::isNotBlank).all { it.toIntOrNull() != null } ->
+                normalized.toLongOrNull()?.let(::JsonPrimitive) ?: JsonPrimitive(normalized)
+            kind in setOf(OutboundFieldKind.TEXT_LIST, OutboundFieldKind.MULTI_SELECT) -> JsonArray(
+                text.lineSequence()
+                    .flatMap { line -> line.split(',').asSequence() }
+                    .map(String::trim)
+                    .filter(String::isNotBlank)
+                    .map(::JsonPrimitive)
+                    .toList(),
+            )
+            else -> JsonPrimitive(text)
+        }
+        if (type == "vless" && path == "tls.pinned_peer_cert_sha256") {
+            // A single pin is native. Only multiple pins need the Xray extension.
+            val single = ',' !in normalized
+            val updated = value.setPath("tls.certificate_pin_sha256", element.takeIf { single })
+                .setPath(path, element.takeUnless { single })
+            return copy(value = updated)
+        }
+        return copy(value = value.setPath(path, element))
+    }
+
+    fun setBoolean(path: String, enabled: Boolean): OutboundEditorDocument =
+        copy(value = value.setPath(path, if (enabled) JsonPrimitive(true) else null))
+
+    fun setEntries(path: String, entries: List<Pair<String, String>>): OutboundEditorDocument {
+        val values = entries
+            .map { (key, value) -> key.trim() to value.trim() }
+            .filter { (key, _) -> key.isNotBlank() }
+            .associate { (key, value) -> key to JsonPrimitive(value) }
+        return copy(value = value.setPath(path, JsonObject(values).takeIf { it.isNotEmpty() }))
+    }
+
+    fun validate(): List<OutboundEditorValidationError> {
+        val schema = OutboundEditorRegistry.schema(type)
+        val inactiveHttpOptions = inactiveHttpOptionPaths()
+        val hopping = type in setOf("hysteria", "hysteria2") && text("server_ports").isNotBlank()
+        val errors = buildList {
+            schema.fields.filter { it.required && isVisible(it) }.forEach { field ->
+                if (field.path == "server_port" && hopping) return@forEach
+                if (field.path == "password" && usesRealm) return@forEach
+                if (text(field.path).isBlank()) {
+                    add(OutboundEditorValidationError(field.path, OutboundEditorValidationReason.REQUIRED))
+                }
+            }
+            val port = text("server_port").toIntOrNull()
+            if (usesRealm) {
+                if (text("server").isNotBlank() || (port ?: 0) != 0 || hopping ||
+                    text("realm.server_url").isBlank() || text("realm.realm_id").isBlank()
+                ) {
+                    add(OutboundEditorValidationError("server", OutboundEditorValidationReason.INVALID_VALUE))
+                }
+            } else if ((!hopping || text("server_port").isNotBlank()) && port !in 1..65535) {
+                add(
+                    OutboundEditorValidationError(
+                        "server_port",
+                        OutboundEditorValidationReason.INVALID_PORT,
+                    ),
+                )
+            }
+            schema.fields.filter { it.kind == OutboundFieldKind.INTEGER && it.path !in inactiveHttpOptions }.forEach { field ->
+                val value = text(field.path)
+                if (value.isNotBlank() && value.toLongOrNull() == null) {
+                    add(
+                        OutboundEditorValidationError(
+                            field.path,
+                            OutboundEditorValidationReason.INVALID_INTEGER,
+                        ),
+                    )
+                }
+            }
+            if (hopping && text("server_ports").lines().any { range ->
+                    ':' !in range || runCatching { encodeHysteriaPortRange(range) }.isFailure
+                }
+            ) {
+                add(OutboundEditorValidationError("server_ports", OutboundEditorValidationReason.INVALID_PORT))
+            }
+            if (boolean("tls.reality.enabled") && boolean("tls.ech.enabled")) {
+                add(OutboundEditorValidationError("tls.ech.enabled", OutboundEditorValidationReason.REALITY_ECH_CONFLICT))
+            }
+            if (type == "vless") {
+                val pins = text("tls.pinned_peer_cert_sha256")
+                if (pins.isNotBlank() && (boolean("tls.insecure") || boolean("tls.reality.enabled") ||
+                        runCatching { pins.split(',').forEach(::normalizeCertificateFingerprint) }.isFailure)
+                ) {
+                    add(OutboundEditorValidationError("tls.pinned_peer_cert_sha256", OutboundEditorValidationReason.INVALID_VALUE))
+                }
+            }
+            if (type == "mieru") {
+                if (text("mtu").isNotBlank() && text("mtu").toIntOrNull()?.isMieruMtu() != true) {
+                    add(OutboundEditorValidationError("mtu", OutboundEditorValidationReason.INVALID_VALUE))
+                }
+                for (field in listOf("username", "password")) {
+                    if (!text(field).isMieruCredential()) {
+                        add(OutboundEditorValidationError(field, OutboundEditorValidationReason.INVALID_VALUE))
+                    }
+                }
+            }
+            if (type == "http") addAll(validateHttpOptions())
+        }
+        if (errors.isEmpty()) {
+            val root = buildJsonObject { put("outbounds", JsonArray(listOf(configurationForExport()))) }
+            SingBoxDeprecatedConfigValidator.validate(root)
+        }
+        return errors.distinctBy(OutboundEditorValidationError::path)
+    }
+
+    private fun validateHttpOptions(): List<OutboundEditorValidationError> = buildList {
+        val hasPath = hasHttpPath
+        val hasHost = hasHttpHostHeader
+        val version = effectiveHttpVersion()
+        if (hasPath && hasHost) {
+            add(OutboundEditorValidationError("path", OutboundEditorValidationReason.HTTP_PATH_HOST_CONFLICT))
+        }
+        if (version >= 2 && (hasPath || hasHost)) {
+            add(OutboundEditorValidationError("version", OutboundEditorValidationReason.HTTP_VERSION_PATH_OR_HOST_CONFLICT))
+        }
+        if (!boolean("tls.enabled") && (version == 3 || version == 2 && boolean("disable_version_fallback"))) {
+            add(OutboundEditorValidationError("tls.enabled", OutboundEditorValidationReason.HTTP_VERSION_REQUIRES_TLS))
+        }
+    }
+
+    fun validateReferences(
+        referenceOptions: Map<String, List<String>>,
+    ): List<OutboundEditorValidationError> {
+        val schema = OutboundEditorRegistry.schema(type)
+        return schema.fields
+            .filter { field -> field.kind == OutboundFieldKind.REFERENCE }
+            .mapNotNull { field ->
+                val value = text(field.path).trim()
+                if (value.isBlank() || value in referenceOptions[field.path].orEmpty()) {
+                    null
+                } else {
+                    OutboundEditorValidationError(
+                        path = field.path,
+                        reason = OutboundEditorValidationReason.INVALID_REFERENCE,
+                    )
+                }
+            }
+    }
+
+    fun toImported(remarks: String): ImportedSingBoxOutbound {
+        val errors = validate()
+        require(errors.isEmpty()) { "Invalid outbound field: ${errors.first().path}" }
+        val tag = text("tag").trim()
+        require(tag.isNotBlank()) { "Tag is required" }
+        return ImportedSingBoxOutbound(
+            sourceTag = tag,
+            remarks = remarks.trim(),
+            type = type,
+            json = SingBoxJson.encodeToString(JsonElement.serializer(), configurationForExport()),
+        )
+    }
+
+    private fun element(path: String): JsonElement? {
+        var current: JsonElement = value
+        path.split('.').forEach { part ->
+            current = (current as? JsonObject)?.get(part) ?: return null
+        }
+        return current
+    }
+
+    companion object {
+        fun create(type: String, tag: String): OutboundEditorDocument {
+            OutboundEditorRegistry.schema(type)
+            var document = OutboundEditorDocument(
+                buildJsonObject {
+                    put("type", type)
+                    put("tag", tag)
+                },
+            )
+            when (type) {
+                "socks" -> document = document.setText("version", "5")
+                "shadowsocks" -> document = document.setText("method", "aes-128-gcm")
+                "vmess" -> document = document.setText("security", "auto")
+                "shadowtls" -> document = document.setText("version", "3")
+                "tuic" -> {
+                    document = document
+                        .setText("congestion_control", "bbr")
+                        .setText("udp_relay_mode", "native")
+                }
+                "hysteria2" -> document = document.setBoolean(HYSTERIA2_DISABLE_CHROME_PARROT, true)
+                "snell" -> document = document.setText("version", "4")
+            }
+            if (type in MandatoryTlsOutboundTypes) {
+                document = document.setBoolean("tls.enabled", true)
+            }
+            return document
+        }
+    }
+}
+
+private fun JsonObject.setPath(path: String, replacement: JsonElement?): JsonObject {
+    fun update(current: JsonObject, parts: List<String>): JsonObject {
+        val key = parts.first()
+        val values = current.toMutableMap()
+        if (parts.size == 1) {
+            if (replacement == null || replacement is JsonArray && replacement.isEmpty()) {
+                values.remove(key)
+            } else {
+                values[key] = replacement
+            }
+        } else {
+            val child = current[key] as? JsonObject ?: JsonObject(emptyMap())
+            val updatedChild = update(child, parts.drop(1))
+            if (updatedChild.isEmpty()) values.remove(key) else values[key] = updatedChild
+        }
+        return JsonObject(values)
+    }
+    return update(this, path.split('.'))
+}

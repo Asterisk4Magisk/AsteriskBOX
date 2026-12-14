@@ -5,10 +5,12 @@ package utils
 
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.put
 
 // Field readers for sing-box JSON. The suffix names the result for a missing, null or
 // non-primitive field, so lenient and strict readers cannot be mistaken for each other.
@@ -44,4 +46,26 @@ internal fun JsonObject.stringListValue(name: String): List<String> = when (val 
     }
     is JsonPrimitive -> value.contentOrNull?.takeIf(String::isNotBlank)?.let(::listOf).orEmpty()
     else -> emptyList()
+}
+
+/** Preserve nonblank values verbatim, including whitespace in credentials. */
+internal fun JsonObjectBuilder.putIfNotBlank(name: String, value: String?) {
+    if (!value.isNullOrBlank()) {
+        put(name, value)
+    }
+}
+
+internal fun JsonObjectBuilder.putStringArrayIfNotEmpty(
+    name: String,
+    values: List<String>,
+) {
+    if (values.isNotEmpty()) put(name, JsonArray(values.map(::JsonPrimitive)))
+}
+
+internal fun JsonObjectBuilder.putIfPositive(name: String, value: Int) {
+    if (value > 0) put(name, value)
+}
+
+internal fun JsonObjectBuilder.putIfTrue(name: String, value: Boolean) {
+    if (value) put(name, true)
 }

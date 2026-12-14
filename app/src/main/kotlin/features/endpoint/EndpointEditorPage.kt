@@ -49,7 +49,7 @@ import app.selectableDetourOutbounds
 import engine.singbox.config.validateSingBoxRuntimeConfiguration
 import features.logs.FailureLogContext
 import features.logs.reportFailure
-import features.outbound.EditorSectionCard
+import features.outbound.editor.EditorSectionCard
 import features.settings.SettingsDropdownRow
 import features.dns.dnsServerTypeLabel
 import features.singbox.JsonCodeEditor
