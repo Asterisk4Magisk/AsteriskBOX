@@ -4,6 +4,7 @@
 package engine.singbox.plugin
 
 import engine.singbox.config.encodeSingBoxJson
+import engine.singbox.config.updated
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -77,10 +78,19 @@ internal fun JsonObject.xrayOnlyVlessTransportFeatures(): List<String> = buildLi
     }
 }
 
+private const val XrayVisionUdp443 = "xtls-rprx-vision-udp443"
+
+/** Prefer native Vision on import unless another option already requires Xray. */
+internal fun JsonObject.withPreferredVlessImportFlow(): JsonObject {
+    if (stringOrEmpty("type") != "vless" || stringOrEmpty("flow") != XrayVisionUdp443) return this
+    val native = updated("flow", JsonPrimitive("xtls-rprx-vision"))
+    return if (native.xrayOnlyVlessFeatures().isEmpty()) native else this
+}
+
 /** The Xray-only features [this] vless outbound uses; empty when the built-in core can run it. */
 internal fun JsonObject.xrayOnlyVlessFeatures(): List<String> = buildList {
     addAll(xrayOnlyVlessTransportFeatures())
-    if (stringOrEmpty("flow") == "xtls-rprx-vision-udp443") add("xtls-rprx-vision-udp443")
+    if (stringOrEmpty("flow") == XrayVisionUdp443) add(XrayVisionUdp443)
     val encryption = stringOrEmpty("encryption")
     if (encryption.isNotBlank() && !encryption.equals("none", ignoreCase = true)) add("VLESS Encryption")
     val tls = this@xrayOnlyVlessFeatures["tls"] as? JsonObject
