@@ -91,8 +91,8 @@
     <string name="home_network_activity">网络活动</string>
     <string name="home_no_network_activity">暂无活动</string>
     <string name="home_waiting_for_network_samples">正在等待流量数据</string>
-    <string name="home_service_disabled">服务未启用</string>
-    <string name="home_service_enabled">服务已启用</string>
+    <string name="home_service_disabled">已停止</string>
+    <string name="home_service_enabled">运行中</string>
     <string name="home_service_start">启动服务</string>
     <string name="home_service_applying">应用中…</string>
     <string name="home_service_starting">启动中…</string>
