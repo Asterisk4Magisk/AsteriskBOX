@@ -117,10 +117,6 @@ android {
     }
 }
 
-tasks.named("preBuild") {
-    dependsOn(rootProject.tasks.named("updateResourceFileAssets"))
-}
-
 dependencies {
     implementation(libs.compose.ui)
     implementation(libs.haze)
@@ -210,7 +206,9 @@ val updateAboutLibrariesJson = tasks.register<GenerateAboutLibrariesJsonTask>("u
     outputFile.set(aboutLibrariesJsonFile)
 }
 
-tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach {
+tasks.named("preBuild") {
+    dependsOn(rootProject.tasks.named("updateResourceFileAssets"))
+    // Both lint and asset merging read the checked-in dependency manifest.
     mustRunAfter(updateAboutLibrariesJson)
     if (!aboutLibrariesJsonFile.asFile.exists()) {
         dependsOn(updateAboutLibrariesJson)
