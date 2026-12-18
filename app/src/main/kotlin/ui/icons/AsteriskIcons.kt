@@ -97,6 +97,7 @@ import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.TravelExplore
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.UTurnLeft
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material.icons.rounded.ViewAgenda
@@ -217,6 +218,7 @@ internal object AsteriskIcons {
         val Timer: ImageVector = MaterialIcons.Rounded.Timer
         val TravelExplore: ImageVector = MaterialIcons.Rounded.TravelExplore
         val Tune: ImageVector = MaterialIcons.Rounded.Tune
+        val UTurnLeft: ImageVector = MaterialIcons.Rounded.UTurnLeft
         val Upload: ImageVector = MaterialIcons.Rounded.Upload
         val Usb: ImageVector = MaterialIcons.Rounded.Usb
         val ViewAgenda: ImageVector = MaterialIcons.Rounded.ViewAgenda

@@ -509,7 +509,7 @@ internal fun SettingsProxyModeSections(
                 if (runMode != RunModeTun && runMode != RunModeEbpf) {
                     SwitchPreference(
                         title = stringResource(R.string.settings_root_fake_icmp),
-                        icon = Icons.Rounded.SwapHoriz,
+                        icon = Icons.Rounded.UTurnLeft,
                         accent = IconAccent.MaskBlue,
                         summary = stringResource(R.string.settings_root_fake_icmp_summary),
                         checked = enableRootFakeIcmp,
