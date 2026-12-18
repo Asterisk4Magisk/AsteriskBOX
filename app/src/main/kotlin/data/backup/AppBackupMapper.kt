@@ -161,6 +161,7 @@ private fun AppState.toBackupSettings(): AppBackupSettings =
         enableRootEbpfDirectCidrBypass = enableRootEbpfDirectCidrBypass,
         enableRootEbpfPrivateAddressBypass = enableRootEbpfPrivateAddressBypass,
         tunBypassRuleSetTags = tunBypassRuleSetTags,
+        enableRootFakeIcmp = enableRootFakeIcmp,
         enableRootIpv6Disabler = enableRootIpv6Disabler,
         socks5ProxyPort = socks5ProxyPort,
         bpf2SocksBridgePort = bpf2SocksBridgePort,
@@ -426,6 +427,7 @@ private fun AppBackupData.toAppState(): AppState {
         enableRootEbpfPrivateAddressBypass = settings.enableRootEbpfPrivateAddressBypass,
         tunBypassRuleSetTags = settings.tunBypassRuleSetTags
             ?: settings.legacyEbpfBypassRuleSetTags,
+        enableRootFakeIcmp = settings.enableRootFakeIcmp,
         enableRootIpv6Disabler = settings.enableRootIpv6Disabler,
         socks5ProxyPort = settings.socks5ProxyPort,
         bpf2SocksBridgePort = settings.bpf2SocksBridgePort,

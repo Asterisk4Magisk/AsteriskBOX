@@ -372,6 +372,7 @@ internal fun SettingsProxyModeSections(
     enableRootEbpfPrivateAddressBypass: Boolean,
     tunBypassRuleSetsSummary: String,
     enableIpv6: Boolean,
+    enableRootFakeIcmp: Boolean,
     enableRootIpv6Disabler: Boolean,
     externalInterfacesSummary: String,
     ignoredInterfacesSummary: String,
@@ -390,6 +391,7 @@ internal fun SettingsProxyModeSections(
     onEnableRootEbpfDirectCidrBypassChange: (Boolean) -> Unit,
     onEnableRootEbpfPrivateAddressBypassChange: (Boolean) -> Unit,
     onOpenTunBypassRuleSets: () -> Unit,
+    onEnableRootFakeIcmpChange: (Boolean) -> Unit,
     onEnableRootIpv6DisablerChange: (Boolean) -> Unit,
     onOpenExternalInterfaces: () -> Unit,
     onOpenServiceControl: () -> Unit,
@@ -504,6 +506,16 @@ internal fun SettingsProxyModeSections(
                     onClick = onOpenServiceControl,
                     accent = IconAccent.MaskPink,
                 )
+                if (runMode != RunModeTun && runMode != RunModeEbpf) {
+                    SwitchPreference(
+                        title = stringResource(R.string.settings_root_fake_icmp),
+                        icon = Icons.Rounded.SwapHoriz,
+                        accent = IconAccent.MaskBlue,
+                        summary = stringResource(R.string.settings_root_fake_icmp_summary),
+                        checked = enableRootFakeIcmp,
+                        onCheckedChange = onEnableRootFakeIcmpChange,
+                    )
+                }
                 AnimatedVisibility(
                     visible = runMode != RunModeBpf2Socks && runMode != RunModeEbpf && runMode != RunModeTun,
             enter = AsteriskMotion.contentEnter(),

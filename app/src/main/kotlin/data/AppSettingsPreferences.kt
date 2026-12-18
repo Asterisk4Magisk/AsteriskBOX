@@ -294,6 +294,10 @@ internal class AppSettingsPreferences(
                 },
                 defaults.tunBypassRuleSetTags,
             ),
+            enableRootFakeIcmp = preferences.getBoolean(
+                KeyEnableRootFakeIcmp,
+                defaults.enableRootFakeIcmp,
+            ),
             enableRootIpv6Disabler = preferences.getBoolean(
                 KeyEnableRootIpv6Disabler,
                 defaults.enableRootIpv6Disabler,
@@ -556,6 +560,7 @@ internal const val KeyEbpfLocalDnsMode = "ebpf_local_dns_mode"
 internal const val KeyEbpfSharedDnsMode = "ebpf_shared_dns_mode"
 internal const val KeyTunBypassRuleSetTags = "tun_bypass_rule_set_tags"
 private const val LegacyKeyEbpfBypassRuleSetTags = "ebpf_bypass_rule_set_tags"
+internal const val KeyEnableRootFakeIcmp = "enable_root_fake_icmp"
 internal const val KeyEnableRootIpv6Disabler = "enable_root_ipv6_disabler"
 internal const val KeySocks5ProxyPort = "socks5_proxy_port"
 internal const val KeyBpf2SocksBridgePort = "bpf2socks_bridge_port"
