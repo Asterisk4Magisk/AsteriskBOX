@@ -187,19 +187,13 @@ internal class AndroidResourceFileRepository(
         AndroidResourceFileDownloadCancellation.begin()
         currentCoroutineContext().ensureActive()
         val notifier = AndroidResourceFileDownloadNotifier(appContext)
-        val downloadProxy = options.toHttpProxy()
-        if (downloadProxy != null) {
-            AndroidResourceFileLogger.info(
-                "Resource file update will use local proxy ${downloadProxy.host}:${downloadProxy.port}",
-            )
-        }
-        fun downloadOnly(indexed: IndexedValue<ResourceFileDownloadTarget>) {
+        suspend fun downloadOnly(indexed: IndexedValue<ResourceFileDownloadTarget>) {
             val index = indexed.index
             val download = indexed.value
             val workingFile = download.candidateFactory?.invoke() ?: download.targetFile
             try {
                 notifier.showProgress(download.displayName, progress = null, force = true)
-                downloader.download(download.url, workingFile, downloadProxy) { downloadedBytes, totalBytes ->
+                downloader.download(download.url, workingFile, options) { downloadedBytes, totalBytes ->
                     notifier.showProgress(
                         fileName = download.displayName,
                         progress = overallProgress(

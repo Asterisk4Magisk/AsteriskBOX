@@ -5,37 +5,36 @@ package features.resources.runtime
 
 import engine.network.NetworkDefaults
 import engine.network.ProxyCredentials
-import engine.network.isPort
 import engine.network.toSocksProxy
-import engine.proxy.LocalProxyLoopbackAddress
-import engine.proxy.LocalProxyRuntime
+import engine.network.withProxyAuthenticator
 import features.resources.ResourceFileUpdateOptions
+import features.resources.resolveResourceProxy
 import java.net.HttpURLConnection
+import java.net.SocketException
 import java.net.URI
 
-internal data class AndroidResourceHttpProxy(
-    override val host: String,
-    override val port: Int,
-    override val username: String,
-    override val password: String,
-) : ProxyCredentials
+internal suspend fun <T> ResourceFileUpdateOptions.withResourceProxy(request: (ProxyCredentials?) -> T): T {
+    fun send(proxy: ProxyCredentials?): T {
+        if (proxy != null) {
+            AndroidResourceFileLogger.info("Resource file update will use local proxy ${proxy.host}:${proxy.port}")
+        }
+        return proxy.withProxyAuthenticator { request(proxy) }
+    }
 
-internal fun ResourceFileUpdateOptions.toHttpProxy(): AndroidResourceHttpProxy? {
-    if (!useRunningProxy) return null
-    val runtimeOptions = LocalProxyRuntime.current()
-    val port = runtimeOptions?.port
-        ?: fallbackProxyPort?.takeIf(Int::isPort)
-        ?: error("Local proxy port is unavailable")
-    return AndroidResourceHttpProxy(
-        host = LocalProxyLoopbackAddress,
-        port = port,
-        username = runtimeOptions?.username ?: fallbackProxyUsername,
-        password = runtimeOptions?.password ?: fallbackProxyPassword,
-    )
+    val proxy = resolveResourceProxy()
+    try {
+        return send(proxy)
+    } catch (error: SocketException) {
+        // The listener may have disappeared between the SOCKS handshake and the GET.
+        if (proxy == null) throw error
+        val refreshed = resolveResourceProxy()
+        if (refreshed == proxy) throw error
+        return send(refreshed)
+    }
 }
 
 internal fun URI.toHttpConnection(
-    proxy: AndroidResourceHttpProxy?,
+    proxy: ProxyCredentials?,
     headers: Map<String, String> = emptyMap(),
 ): HttpURLConnection {
     val connection = if (proxy == null) {

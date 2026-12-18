@@ -3,19 +3,20 @@
 
 package features.resources.runtime
 
-import engine.network.withProxyAuthenticator
+import features.resources.ResourceFileUpdateOptions
 import features.resources.runtime.writeResourceAtomically as writeAtomically
 import java.io.File
 import java.net.URI
 
 internal class AndroidResourceFileDownloader {
-    fun download(
+    suspend fun download(
         url: String,
         target: File,
-        proxy: AndroidResourceHttpProxy? = null,
+        options: ResourceFileUpdateOptions,
         onProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit = { _, _ -> },
     ) {
-        proxy.withProxyAuthenticator {
+        AndroidResourceFileDownloadCancellation.throwIfCancelled()
+        options.withResourceProxy { proxy ->
             val connection = URI.create(url).toHttpConnection(proxy)
             try {
                 AndroidResourceFileDownloadCancellation.track(connection)

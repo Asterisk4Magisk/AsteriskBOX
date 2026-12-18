@@ -28,9 +28,9 @@ internal class ResourceFileBatchDownloadFailedException(
     failures.firstOrNull()?.error,
 )
 
-internal fun <T> runResourceFileBatch(
+internal suspend fun <T> runResourceFileBatch(
     targets: List<T>,
-    execute: (T) -> Unit,
+    execute: suspend (T) -> Unit,
 ): ResourceFileBatchRunResult<T> {
     val succeeded = mutableListOf<T>()
     val failures = mutableListOf<ResourceFileBatchFailure<T>>()
