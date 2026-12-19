@@ -138,8 +138,9 @@ internal class AndroidSubscriptionPreparer(
                 onStage(SubscriptionSyncStage.Verifying)
                 stage = SubscriptionSyncStage.Verifying
                 decryptedContent = withContext(Dispatchers.Default) {
-                    val normalized = encodeSingBoxJson(parseSingBoxJson(decryptedContent))
-                    SingBoxConfigChecker.check(normalized)
+                    val root = parseSingBoxJson(decryptedContent)
+                    val normalized = encodeSingBoxJson(root)
+                    SingBoxConfigChecker.check(root, normalized)
                     normalized
                 }
             }

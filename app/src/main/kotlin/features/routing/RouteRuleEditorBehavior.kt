@@ -7,7 +7,6 @@ import engine.singbox.singBoxRuleMatcherValueError
 import app.AppState
 import app.SingBoxRouteRuleActionReject
 import app.SingBoxRouteRuleActionRoute
-import engine.singbox.config.hasLegacyRouteModeMatcher
 import app.SingBoxRouteRuleLogicalModeAnd
 import app.SingBoxRouteRuleLogicalModeOr
 import app.SingBoxRouteRuleState
@@ -16,6 +15,7 @@ import app.SingBoxRouteRuleTypeLogical
 import app.nextAvailableRouteRuleId
 import engine.singbox.config.APP_GLOBAL_SELECTOR
 import engine.singbox.config.withoutInactiveFields
+import engine.singbox.config.withoutLegacyRouteModeMatcher
 
 internal fun AppState.withSavedRouteRule(
     rule: SingBoxRouteRuleState,
@@ -61,7 +61,7 @@ internal fun SingBoxRouteRuleState.sanitized(): SingBoxRouteRuleState {
     val sanitizedRejectMethod = rejectMethod.takeIf {
         it in setOf("default", "drop", "reply")
     } ?: "default"
-    return copy(
+    return withoutLegacyRouteModeMatcher().copy(
         remarks = remarks.trim(),
         type = type.takeIf {
             it == SingBoxRouteRuleTypeDefault || it == SingBoxRouteRuleTypeLogical
@@ -85,8 +85,6 @@ internal fun SingBoxRouteRuleState.sanitized(): SingBoxRouteRuleState {
         sourceHostname = sourceHostname.normalized(),
         preferredBy = preferredBy.normalized(),
 
-        enabled = enabled && !hasLegacyRouteModeMatcher(),
-        clashMode = "",
         network = network.normalized(),
         protocol = protocol.normalized(),
         domain = domain.normalized(),

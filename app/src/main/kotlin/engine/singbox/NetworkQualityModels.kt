@@ -4,8 +4,7 @@
 package engine.singbox
 
 /**
- * Mirrors the `libbox.NetworkQualityPhase*` int constants exposed by
- * `io.nekohasekai.libbox.Libbox`:
+ * Mirrors the `io.nekohasekai.libbox.NetworkQualityPhase*` constants:
  *   Idle = 0, Download = 1, Upload = 2, Done = 3
  *
  * Values map to the wire constants used by both `NetworkQualityProgress.phase`

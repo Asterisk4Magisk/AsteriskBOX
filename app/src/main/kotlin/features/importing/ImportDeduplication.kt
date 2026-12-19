@@ -29,8 +29,13 @@ internal fun importFingerprint(
     type: String,
     remarks: String,
     json: String,
+): ImportFingerprint = importFingerprint(type, remarks, Json.parseToJsonElement(json))
+
+internal fun importFingerprint(
+    type: String,
+    remarks: String,
+    parsed: JsonElement,
 ): ImportFingerprint {
-    val parsed = Json.parseToJsonElement(json)
     val withoutManagedTag = if (parsed is JsonObject) {
         JsonObject(parsed - "tag")
     } else {

@@ -12,6 +12,7 @@ import android.net.IpPrefix
 import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.ProxyInfo
 import android.net.VpnService
 import android.net.wifi.WifiInfo
@@ -29,28 +30,31 @@ import engine.network.NetworkCidrAddress
 import engine.network.PrivateAddressRoutes
 import engine.proxy.LocalProxyLoopbackAddress
 import features.logs.AndroidAppLogger
-import io.nekohasekai.libbox.AutoRedirectHandler
+import io.nekohasekai.libbox.AutoRedirectHandlerRef
 import io.nekohasekai.libbox.AutoRedirectSession
 import io.nekohasekai.libbox.BridgeOptions
 import io.nekohasekai.libbox.BridgeSession
 import io.nekohasekai.libbox.ConnectionOwner
-import io.nekohasekai.libbox.ExchangeContext
-import io.nekohasekai.libbox.InterfaceUpdateListener
-import io.nekohasekai.libbox.Libbox
+import io.nekohasekai.libbox.DNSModeDisabled
+import io.nekohasekai.libbox.InterfaceTypeCellular
+import io.nekohasekai.libbox.InterfaceTypeEthernet
+import io.nekohasekai.libbox.InterfaceTypeOther
+import io.nekohasekai.libbox.InterfaceTypeWIFI
+import io.nekohasekai.libbox.InterfaceUpdateListenerRef
+import io.nekohasekai.libbox.LocalDNSExchangeResult
+import io.nekohasekai.libbox.LocalDNSLookupResult
 import io.nekohasekai.libbox.LocalDNSTransport
-import io.nekohasekai.libbox.NeighborUpdateListener
-import io.nekohasekai.libbox.NetworkInterfaceIterator
+import io.nekohasekai.libbox.NeighborUpdateListenerRef
 import io.nekohasekai.libbox.Notification
 import io.nekohasekai.libbox.PlatformInterface
 import io.nekohasekai.libbox.PlatformUser
 import io.nekohasekai.libbox.ShellSession
-import io.nekohasekai.libbox.StringIterator
 import io.nekohasekai.libbox.TunOptions
 import io.nekohasekai.libbox.WIFIState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asExecutor
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import system.AndroidNetworks
 import system.getInstalledApplicationsCompat
 import utils.toTrimmedNonEmptyDistinctList
@@ -63,6 +67,7 @@ import java.net.UnknownHostException
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import io.nekohasekai.libbox.NetworkInterface as LibboxNetworkInterface
+import io.nekohasekai.libbox.findConnectionOwner as findLegacyConnectionOwner
 
 internal class AndroidLibboxPlatformInterface(
     private val service: VpnService,
@@ -73,6 +78,9 @@ internal class AndroidLibboxPlatformInterface(
     private val packageCache = AndroidVpnPackageCache(service)
     private var activeConfig: VpnServiceStartConfig? = null
     private var tunFileDescriptor: ParcelFileDescriptor? = null
+    @Volatile
+    private var defaultNetwork: Network? = null
+    private var defaultListener: InterfaceUpdateListenerRef? = null
     private var defaultNetworkCallback: ConnectivityManager.NetworkCallback? = null
 
     fun prepare(config: VpnServiceStartConfig) {
@@ -81,6 +89,7 @@ internal class AndroidLibboxPlatformInterface(
     }
 
     fun closeTun() {
+        closeDefaultInterfaceMonitor(null)
         packageCache.close()
         closeTunDescriptor()
     }
@@ -128,8 +137,8 @@ internal class AndroidLibboxPlatformInterface(
     override fun openTun(options: TunOptions): Int {
         check(VpnService.prepare(service) == null) { "android: missing VPN permission" }
         val config = activeConfig ?: error("android: VPN configuration is unavailable")
-        val inet4Addresses = options.inet4Address.toList()
-        val inet6Addresses = options.inet6Address.toList()
+        val inet4Addresses = options.inet4Address
+        val inet6Addresses = options.inet6Address
 
         val builder = service.Builder()
             .setSession(config.sessionName)
@@ -139,12 +148,12 @@ internal class AndroidLibboxPlatformInterface(
             builder.setMetered(false)
         }
         (inet4Addresses + inet6Addresses).forEach { prefix ->
-            builder.addAddress(prefix.address(), prefix.prefix())
+            builder.addAddress(prefix.address, prefix.prefix)
         }
 
         if (options.autoRoute) {
-            if (options.dnsMode.value != Libbox.DNSModeDisabled) {
-                options.dnsServerAddress.toList().forEach { address -> builder.addDnsServer(address) }
+            if (options.dnsMode != DNSModeDisabled) {
+                options.dnsServerAddress.forEach { address -> builder.addDnsServer(address) }
             }
             builder.applyRoutes(
                 options = options,
@@ -152,22 +161,22 @@ internal class AndroidLibboxPlatformInterface(
                 hasIpv6 = inet6Addresses.isNotEmpty(),
                 bypassPrivateAddresses = config.bypassPrivateAddresses,
             )
-            options.includePackage.toList().forEachInstalledApplication { packageName ->
+            options.includePackage.forEachInstalledApplication { packageName ->
                 builder.addAllowedApplication(packageName)
             }
-            options.excludePackage.toList().forEachInstalledApplication { packageName ->
+            options.excludePackage.forEachInstalledApplication { packageName ->
                 builder.addDisallowedApplication(packageName)
             }
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             when {
-                options.isHTTPProxyEnabled -> {
+                options.httpProxyEnabled -> {
                     builder.setHttpProxy(
                         ProxyInfo.buildDirectProxy(
                             options.httpProxyServer,
                             options.httpProxyServerPort,
-                            options.httpProxyBypassDomain.toList(),
+                            options.httpProxyBypassDomain,
                         ),
                     )
                 }
@@ -198,33 +207,33 @@ internal class AndroidLibboxPlatformInterface(
     ) {
         if (bypassPrivateAddresses) {
             // Use libbox's effective ranges so its own route exclusions are preserved.
-            val routes = options.inet4RouteRange.toList() + options.inet6RouteRange.toList()
+            val routes = options.inet4RouteRange + options.inet6RouteRange
             routes.forEach { route ->
-                PrivateAddressRoutes.excludeFrom(NetworkCidrAddress(route.address(), route.prefix()))
+                PrivateAddressRoutes.excludeFrom(NetworkCidrAddress(route.address, route.prefix))
                     .forEach { remaining -> addRoute(remaining.address, remaining.prefixLength) }
             }
         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val inet4Routes = options.inet4RouteAddress.toList()
-            val inet6Routes = options.inet6RouteAddress.toList()
+            val inet4Routes = options.inet4RouteAddress
+            val inet6Routes = options.inet6RouteAddress
             if (inet4Routes.isEmpty() && hasIpv4) {
                 addRoute("0.0.0.0", 0)
             } else {
-                inet4Routes.forEach { addRoute(IpPrefix(InetAddress.getByName(it.address()), it.prefix())) }
+                inet4Routes.forEach { addRoute(IpPrefix(InetAddress.getByName(it.address), it.prefix)) }
             }
             if (inet6Routes.isEmpty() && hasIpv6) {
                 addRoute("::", 0)
             } else {
-                inet6Routes.forEach { addRoute(IpPrefix(InetAddress.getByName(it.address()), it.prefix())) }
+                inet6Routes.forEach { addRoute(IpPrefix(InetAddress.getByName(it.address), it.prefix)) }
             }
-            options.inet4RouteExcludeAddress.toList().forEach {
-                excludeRoute(IpPrefix(InetAddress.getByName(it.address()), it.prefix()))
+            options.inet4RouteExcludeAddress.forEach {
+                excludeRoute(IpPrefix(InetAddress.getByName(it.address), it.prefix))
             }
-            options.inet6RouteExcludeAddress.toList().forEach {
-                excludeRoute(IpPrefix(InetAddress.getByName(it.address()), it.prefix()))
+            options.inet6RouteExcludeAddress.forEach {
+                excludeRoute(IpPrefix(InetAddress.getByName(it.address), it.prefix))
             }
         } else {
-            options.inet4RouteRange.toList().forEach { addRoute(it.address(), it.prefix()) }
-            options.inet6RouteRange.toList().forEach { addRoute(it.address(), it.prefix()) }
+            options.inet4RouteRange.forEach { addRoute(it.address, it.prefix) }
+            options.inet6RouteRange.forEach { addRoute(it.address, it.prefix) }
         }
     }
 
@@ -236,7 +245,7 @@ internal class AndroidLibboxPlatformInterface(
         destinationPort: Int,
     ): ConnectionOwner {
         val uid = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            Libbox.findConnectionOwner(
+            findLegacyConnectionOwner(
                 ipProtocol,
                 sourceAddress,
                 sourcePort,
@@ -253,15 +262,25 @@ internal class AndroidLibboxPlatformInterface(
             ownerUid
         }
         val packages = packageCache.packagesForUid(uid)
-        return ConnectionOwner().apply {
-            userId = uid
-            userName = packages.firstOrNull().orEmpty()
-            setAndroidPackageNames(packages.toStringIterator())
-        }
+        return ConnectionOwner(
+            userId = uid,
+            userName = packages.firstOrNull().orEmpty(),
+            processPath = "",
+            processPaths = emptyList(),
+            androidPackageNames = packages,
+        )
     }
 
-    override fun startDefaultInterfaceMonitor(listener: InterfaceUpdateListener) {
-        closeDefaultInterfaceMonitor(listener)
+    @Synchronized
+    override fun startDefaultInterfaceMonitor(listener: InterfaceUpdateListenerRef?) {
+        closeDefaultInterfaceMonitor(null)
+        if (listener == null) return
+        defaultListener = listener
+        // The app default can be our own TUN. libbox needs the underlying network for dialing and DNS.
+        val request = NetworkRequest.Builder()
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+            .build()
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) = updateDefaultInterface(listener, network)
             override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) =
@@ -270,21 +289,36 @@ internal class AndroidLibboxPlatformInterface(
             override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) =
                 updateDefaultInterface(listener, network)
 
-            override fun onLost(network: Network) = updateDefaultInterface(listener, connectivityManager.activeNetwork)
+            override fun onLost(network: Network) {
+                if (network == defaultNetwork) updateDefaultInterface(listener, null)
+            }
         }
         defaultNetworkCallback = callback
-        connectivityManager.registerDefaultNetworkCallback(callback)
-        updateDefaultInterface(listener, connectivityManager.activeNetwork)
+        connectivityManager.requestNetwork(request, callback)
+        updateDefaultInterface(listener, currentNetwork())
     }
 
-    override fun closeDefaultInterfaceMonitor(listener: InterfaceUpdateListener) {
+    @Synchronized
+    override fun closeDefaultInterfaceMonitor(listener: InterfaceUpdateListenerRef?) {
+        listener?.close()
+        defaultListener?.close()
+        defaultListener = null
         defaultNetworkCallback?.let { callback ->
             val _ = runCatching { connectivityManager.unregisterNetworkCallback(callback) }
         }
         defaultNetworkCallback = null
+        defaultNetwork = null
     }
 
-    private fun updateDefaultInterface(listener: InterfaceUpdateListener, network: Network?) {
+    private fun currentNetwork(): Network? = defaultNetwork ?: connectivityManager.activeNetwork?.takeIf {
+        connectivityManager.getNetworkCapabilities(it)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN) == true
+    }
+
+    @Synchronized
+    private fun updateDefaultInterface(listener: InterfaceUpdateListenerRef, network: Network?) {
+        // Android can deliver a queued callback after unregistration.
+        if (listener !== defaultListener) return
+        defaultNetwork = network
         val interfaceName = network
             ?.let(connectivityManager::getLinkProperties)
             ?.interfaceName
@@ -293,71 +327,68 @@ internal class AndroidLibboxPlatformInterface(
         listener.updateDefaultInterface(interfaceName, index, false, false)
     }
 
-    override fun getInterfaces(): NetworkInterfaceIterator {
+    override fun getInterfaces(): List<LibboxNetworkInterface> {
         val androidNetworks = networks.snapshot().mapNotNull { network ->
             val linkProperties = connectivityManager.getLinkProperties(network) ?: return@mapNotNull null
             val capabilities = connectivityManager.getNetworkCapabilities(network) ?: return@mapNotNull null
             linkProperties.interfaceName.orEmpty() to (linkProperties to capabilities)
         }.toMap()
-        val interfaces = NetworkInterface.getNetworkInterfaces()?.toList().orEmpty().map { networkInterface ->
-            val androidNetwork = androidNetworks[networkInterface.name]
-            LibboxNetworkInterface().apply {
-                index = networkInterface.index
-                name = networkInterface.name
-                mtu = runCatching { networkInterface.mtu }.getOrDefault(0)
-                addresses = networkInterface.interfaceAddresses
-                    .map { address -> address.toPrefix() }
-                    .toStringIterator()
-                flags = networkInterface.toFlags()
-                type = androidNetwork?.second?.toLibboxInterfaceType()
-                    ?: Libbox.InterfaceTypeOther
-                dnsServer = androidNetwork?.first?.dnsServers
-                    .orEmpty()
-                    .mapNotNull { it.hostAddress }
-                    .toStringIterator()
-                dnsSearchDomain = androidNetwork?.first?.domains
-                    .toDnsSearchDomains()
-                    .toStringIterator()
-                metered = androidNetwork?.second
-                    ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
-                    ?.not()
-                    ?: false
-            }
+        return NetworkInterface.getNetworkInterfaces()?.toList().orEmpty().map { networkInterface ->
+            val [properties, capabilities] = androidNetworks[networkInterface.name] ?: (null to null)
+            LibboxNetworkInterface(
+                index = networkInterface.index,
+                name = networkInterface.name,
+                mtu = runCatching { networkInterface.mtu }.getOrDefault(0),
+                addresses = networkInterface.interfaceAddresses.map { it.toPrefix() },
+                flags = networkInterface.toFlags(),
+                type = capabilities?.toLibboxInterfaceType() ?: InterfaceTypeOther,
+                dnsServer = properties?.dnsServers.orEmpty().mapNotNull { it.hostAddress },
+                dnsSearchDomain = properties?.domains.toDnsSearchDomains(),
+                gateway = properties?.routes.orEmpty().filter { it.isDefaultRoute }
+                    .mapNotNull { it.gateway?.hostAddress }.distinct(),
+                metered = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == false,
+            )
         }
-        return LibboxNetworkInterfaceIterator(interfaces.iterator())
     }
 
     override fun underNetworkExtension(): Boolean = false
     override fun underAppStore(): Boolean = false
     override fun includeAllNetworks(): Boolean = false
     override fun clearDNSCache() = Unit
-    override fun localDNSTransport(): LocalDNSTransport = AndroidLocalDnsTransport(service.applicationContext)
-    override fun startNeighborMonitor(listener: NeighborUpdateListener?) = Unit
-    override fun closeNeighborMonitor(listener: NeighborUpdateListener?) = Unit
+    override fun localDNSTransport(): LocalDNSTransport =
+        AndroidLocalDnsTransport(service.applicationContext, ::currentNetwork)
+    override fun startNeighborMonitor(listener: NeighborUpdateListenerRef?) {
+        listener?.close()
+    }
+    override fun closeNeighborMonitor(listener: NeighborUpdateListenerRef?) {
+        listener?.close()
+    }
     override fun usePlatformShell(): Boolean = false
     override fun checkPlatformShell(): Unit = unsupported("platform shell")
     override fun openShellSession(
-        user: PlatformUser?,
-        command: String?,
-        environ: StringIterator?,
-        term: String?,
+        user: PlatformUser,
+        command: String,
+        environ: List<String>,
+        term: String,
         rows: Int,
         cols: Int,
     ): ShellSession = unsupported("platform shell")
 
     override fun readSystemSSHHostKey(): String = unsupported("system SSH host key")
     override fun lookupSFTPServer(): String = unsupported("SFTP server")
-    override fun lookupUser(username: String?): PlatformUser = unsupported("platform user")
+    override fun lookupUser(username: String): PlatformUser = unsupported("platform user")
     override fun usePlatformAutoRedirect(): Boolean = false
     override fun createAutoRedirectListener(inet6: Boolean): Int = unsupported("platform auto redirect listener")
-    override fun createAutoRedirect(options: ByteArray?, handler: AutoRedirectHandler?): AutoRedirectSession =
-        unsupported("platform auto redirect")
+    override fun createAutoRedirect(options: ByteArray, handler: AutoRedirectHandlerRef?): AutoRedirectSession {
+        handler?.close()
+        return unsupported("platform auto redirect")
+    }
 
     override fun usePlatformBridge(): Boolean = false
-    override fun createBridge(options: BridgeOptions?): BridgeSession = unsupported("platform bridge")
-    override fun registerMyInterface(name: String?) = Unit
+    override fun createBridge(options: BridgeOptions): BridgeSession = unsupported("platform bridge")
+    override fun registerMyInterface(name: String) = Unit
 
-    override fun readWIFIState(): WIFIState? {
+    override fun readWIFIState(): WIFIState {
         val wifiInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             networks.snapshot().firstNotNullOfOrNull { network ->
                 connectivityManager.getNetworkCapabilities(network)?.transportInfo as? WifiInfo
@@ -366,7 +397,7 @@ internal class AndroidLibboxPlatformInterface(
             // WifiInfo moved to NetworkCapabilities in Android 12.
             @Suppress("DEPRECATION")
             service.applicationContext.getSystemService(WifiManager::class.java)?.connectionInfo
-        } ?: return null
+        } ?: return WIFIState("", "")
         val ssid = wifiInfo.ssid
             .orEmpty()
             .removeSurrounding("\"")
@@ -403,12 +434,12 @@ internal class AndroidLibboxPlatformInterface(
 
     private fun NetworkCapabilities.toLibboxInterfaceType(): Int = when {
         hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ->
-            Libbox.InterfaceTypeWIFI
+            InterfaceTypeWIFI
         hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ->
-            Libbox.InterfaceTypeCellular
+            InterfaceTypeCellular
         hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) ->
-            Libbox.InterfaceTypeEthernet
-        else -> Libbox.InterfaceTypeOther
+            InterfaceTypeEthernet
+        else -> InterfaceTypeOther
     }
 
     private fun NetworkInterface.toFlags(): Int {
@@ -441,29 +472,10 @@ internal class AndroidLibboxPlatformInterface(
 private fun String?.toDnsSearchDomains(): List<String> =
     orEmpty().split(Regex("\\s+")).filter(String::isNotEmpty).distinct()
 
-internal class LibboxStringIterator(
-    private val values: Iterator<String>,
-    private val size: Int,
-) : StringIterator {
-    override fun len(): Int = size
-    override fun hasNext(): Boolean = values.hasNext()
-    override fun next(): String = values.next()
-}
-
-internal fun List<String>.toStringIterator(): StringIterator =
-    LibboxStringIterator(iterator(), size)
-
-private class LibboxNetworkInterfaceIterator(
-    private val values: Iterator<LibboxNetworkInterface>,
-) : NetworkInterfaceIterator {
-    override fun hasNext(): Boolean = values.hasNext()
-    override fun next(): LibboxNetworkInterface = values.next()
-}
-
 private class AndroidLocalDnsTransport(
     private val applicationContext: Context,
+    private val currentNetwork: () -> Network?,
 ) : LocalDNSTransport {
-    private val connectivityManager = applicationContext.getSystemService(ConnectivityManager::class.java)
     private var resolver: DnsResolver? = null
 
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.Q)
@@ -480,20 +492,20 @@ private class AndroidLocalDnsTransport(
 
     override fun raw(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
 
-    override fun exchange(context: ExchangeContext, message: ByteArray) {
+    override suspend fun exchange(message: ByteArray): LocalDNSExchangeResult {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             error("android: raw DNS exchange requires Android 10")
         }
-        exchangeRaw(context, message)
+        return exchangeRaw(message)
     }
 
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.Q)
-    private fun exchangeRaw(context: ExchangeContext, message: ByteArray) = runBlocking {
-        val network = connectivityManager.activeNetwork
+    private suspend fun exchangeRaw(message: ByteArray): LocalDNSExchangeResult {
+        val network = currentNetwork()
             ?: error("android: default network is unavailable")
-        suspendCancellableCoroutine { continuation ->
+        return suspendCancellableCoroutine { continuation ->
             val cancellation = CancellationSignal()
-            context.onCancel(cancellation::cancel)
+            continuation.invokeOnCancellation { cancellation.cancel() }
             dnsResolver().rawQuery(
                 network,
                 message,
@@ -502,19 +514,13 @@ private class AndroidLocalDnsTransport(
                 cancellation,
                 object : DnsResolver.Callback<ByteArray> {
                     override fun onAnswer(answer: ByteArray, rcode: Int) {
-                        if (rcode == 0) {
-                            context.rawSuccess(answer)
-                        } else {
-                            context.errorCode(rcode)
-                        }
-                        continuation.resume(Unit)
+                        continuation.resume(LocalDNSExchangeResult(answer, rcode, 0))
                     }
 
                     override fun onError(error: DnsResolver.DnsException) {
                         val cause = error.cause
                         if (cause is ErrnoException) {
-                            context.errnoCode(cause.errno)
-                            continuation.resume(Unit)
+                            continuation.resume(LocalDNSExchangeResult(byteArrayOf(), 0, cause.errno))
                         } else {
                             continuation.resumeWithException(error)
                         }
@@ -524,48 +530,40 @@ private class AndroidLocalDnsTransport(
         }
     }
 
-    override fun lookup(context: ExchangeContext, network: String, domain: String) = runBlocking {
-        val defaultNetwork = connectivityManager.activeNetwork
+    override suspend fun lookup(network: String, domain: String): LocalDNSLookupResult {
+        val defaultNetwork = currentNetwork()
             ?: error("android: default network is unavailable")
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            lookupWithDnsResolver(context, defaultNetwork, network, domain)
-        } else {
-            val answer = try {
-                defaultNetwork.getAllByName(domain)
+            return lookupWithDnsResolver(defaultNetwork, network, domain)
+        }
+        return withContext(Dispatchers.IO) {
+            try {
+                val answer = defaultNetwork.getAllByName(domain)
+                LocalDNSLookupResult(answer.mapNotNull { it.hostAddress }, 0, 0)
             } catch (_: UnknownHostException) {
-                context.errorCode(DnsRcodeNameError)
-                return@runBlocking
+                LocalDNSLookupResult(emptyList(), DnsRcodeNameError, 0)
             }
-            context.success(answer.mapNotNull { address -> address.hostAddress }.joinToString("\n"))
         }
     }
 
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.Q)
     private suspend fun lookupWithDnsResolver(
-        context: ExchangeContext,
         defaultNetwork: Network,
         network: String,
         domain: String,
-    ) {
-        suspendCancellableCoroutine { continuation ->
+    ): LocalDNSLookupResult {
+        return suspendCancellableCoroutine { continuation ->
             val cancellation = CancellationSignal()
-            context.onCancel(cancellation::cancel)
+            continuation.invokeOnCancellation { cancellation.cancel() }
             val callback = object : DnsResolver.Callback<Collection<InetAddress>> {
                 override fun onAnswer(answer: Collection<InetAddress>, rcode: Int) {
-                    if (rcode == 0) {
-                        context.success(answer.mapNotNull { address -> address.hostAddress }
-                            .joinToString("\n"))
-                    } else {
-                        context.errorCode(rcode)
-                    }
-                    continuation.resume(Unit)
+                    continuation.resume(LocalDNSLookupResult(answer.mapNotNull { it.hostAddress }, rcode, 0))
                 }
 
                 override fun onError(error: DnsResolver.DnsException) {
                     val cause = error.cause
                     if (cause is ErrnoException) {
-                        context.errnoCode(cause.errno)
-                        continuation.resume(Unit)
+                        continuation.resume(LocalDNSLookupResult(emptyList(), 0, cause.errno))
                     } else {
                         continuation.resumeWithException(error)
                     }
@@ -603,17 +601,3 @@ private class AndroidLocalDnsTransport(
         const val DnsRcodeNameError = 3
     }
 }
-
-private fun io.nekohasekai.libbox.RoutePrefixIterator.toList(): List<io.nekohasekai.libbox.RoutePrefix> =
-    buildList {
-        while (this@toList.hasNext()) {
-            add(this@toList.next())
-        }
-    }
-
-private fun StringIterator.toList(): List<String> =
-    buildList {
-        while (this@toList.hasNext()) {
-            add(this@toList.next())
-        }
-    }

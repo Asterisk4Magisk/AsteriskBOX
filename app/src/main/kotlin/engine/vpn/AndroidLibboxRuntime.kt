@@ -10,10 +10,12 @@ import engine.singbox.plugin.PluginEnvelopeFileName
 import features.logs.AndroidAppLogger
 import io.nekohasekai.libbox.CommandServer
 import io.nekohasekai.libbox.CommandServerHandler
-import io.nekohasekai.libbox.Libbox
 import io.nekohasekai.libbox.OverrideOptions
 import io.nekohasekai.libbox.SetupOptions
 import io.nekohasekai.libbox.SystemProxyStatus
+import io.nekohasekai.libbox.newCommandServer
+import io.nekohasekai.libbox.setLocale
+import io.nekohasekai.libbox.setup as setupLibbox
 import java.io.File
 import java.util.Locale
 
@@ -31,17 +33,26 @@ internal object AndroidLibboxRuntime {
         val tempDir = File(appContext.cacheDir, "sing-box").apply { mkdirs() }
         val debuggable = appContext.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
 
-        Libbox.setLocale(Locale.getDefault().toLanguageTag())
-        Libbox.setup(
-            SetupOptions().apply {
-                basePath = baseDir.absolutePath
-                workingPath = workingDir.absolutePath
-                tempPath = tempDir.absolutePath
-                fixAndroidStack = debuggable || Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
-                logMaxLines = 3_000
-                debug = debuggable
-                crashReportSource = "AsteriskBOX"
-            },
+        setLocale(Locale.getDefault().toLanguageTag())
+        setupLibbox(
+            SetupOptions(
+                basePath = baseDir.absolutePath,
+                workingPath = workingDir.absolutePath,
+                tempPath = tempDir.absolutePath,
+                fixAndroidStack = debuggable || Build.VERSION.SDK_INT >= Build.VERSION_CODES.P,
+                commandServerListenPort = 0,
+                commandServerSecret = "",
+                logMaxLines = 3_000L,
+                debug = debuggable,
+                crashReportSource = "AsteriskBOX",
+                appVersion = "",
+                appMarketingVersion = "",
+                oomKillerEnabled = false,
+                oomKillerDisabled = false,
+                oomMemoryLimit = 0L,
+                powerReportEnabled = false,
+                platformMetadata = "",
+            ),
         )
         initialized = true
         AndroidAppLogger.info(LogTag, "AndroidLibBoxLite initialized")
@@ -67,9 +78,9 @@ internal class AndroidLibboxServiceRuntime(
         val configContent = configFile.readText()
         require(configContent.isNotBlank()) { "sing-box configuration is empty" }
 
-        platformInterface.prepare(config)
-        val server = CommandServer(this, platformInterface)
+        val server = checkNotNull(newCommandServer(this, platformInterface))
         runCatching {
+            platformInterface.prepare(config)
             server.start()
             server.startOrReloadServiceWithPlugins(
                 configContent,
@@ -77,8 +88,7 @@ internal class AndroidLibboxServiceRuntime(
                 config.pluginEnvelope(),
             )
         }.onFailure {
-            val _ = runCatching { server.closeService() }
-            val _ = runCatching { server.close() }
+            closeServer(server)
             platformInterface.closeTun()
             throw it
         }
@@ -105,13 +115,17 @@ internal class AndroidLibboxServiceRuntime(
         val server = commandServer
         commandServer = null
         activeConfig = null
-        if (server != null) {
-            runCatching { server.closeService() }
+        if (server != null) closeServer(server)
+        platformInterface.closeTun()
+    }
+
+    private fun closeServer(server: CommandServer) {
+        server.use {
+            runCatching { it.closeService() }
                 .onFailure { error -> AndroidAppLogger.warn(LogTag, "Failed to close sing-box service", error) }
-            runCatching { server.close() }
+            runCatching { it.goClose() }
                 .onFailure { error -> AndroidAppLogger.warn(LogTag, "Failed to close sing-box command server", error) }
         }
-        platformInterface.closeTun()
     }
 
     override fun serviceStop() {
@@ -123,12 +137,9 @@ internal class AndroidLibboxServiceRuntime(
     }
 
     override fun getSystemProxyStatus(): SystemProxyStatus =
-        SystemProxyStatus().apply {
-            available = false
-            enabled = false
-        }
+        SystemProxyStatus(available = false, enabled = false)
 
-    override fun setSystemProxyEnabled(isEnabled: Boolean) {
+    override fun setSystemProxyEnabled(enabled: Boolean) {
         reload()
     }
 
@@ -138,8 +149,8 @@ internal class AndroidLibboxServiceRuntime(
         error("Native crash requested by sing-box")
     }
 
-    override fun writeDebugMessage(message: String?) {
-        AndroidAppLogger.info(LogTag, message.orEmpty())
+    override fun writeDebugMessage(message: String) {
+        AndroidAppLogger.info(LogTag, message)
     }
 
     private companion object {
@@ -149,10 +160,13 @@ internal class AndroidLibboxServiceRuntime(
 
 private fun VpnServiceStartConfig.toOverrideOptions(
     platformInterface: AndroidLibboxPlatformInterface,
-): OverrideOptions = OverrideOptions().apply {
+): OverrideOptions {
     val override = platformInterface.applicationOverride(applicationPolicy)
-    includePackage = override.includePackages.toStringIterator()
-    excludePackage = override.excludePackages.toStringIterator()
+    return OverrideOptions(
+        autoRedirect = false,
+        includePackage = override.includePackages,
+        excludePackage = override.excludePackages,
+    )
 }
 
 internal data class VpnApplicationOverride(

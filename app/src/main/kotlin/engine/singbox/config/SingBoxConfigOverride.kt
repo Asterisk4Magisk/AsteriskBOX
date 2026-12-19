@@ -45,7 +45,7 @@ internal fun applySingBoxConfigOverride(
     return checkNotNull(result.output)
 }
 
-internal fun runSingBoxConfigOverride(root: JsonObject, script: String): SingBoxScriptResult {
+private fun runSingBoxConfigOverride(root: JsonObject, script: String): SingBoxScriptResult {
     if (script.isBlank()) return SingBoxScriptResult(output = root)
     return try {
         val raw = runBlocking(Dispatchers.Default) {
@@ -88,7 +88,7 @@ internal fun debugSingBoxConfigOverride(
     return try {
         // Plugin outbounds are compiled after the script, as at runtime.
         val output = compilePluginOutbounds(checkNotNull(result.output), pluginProtocols, target = null).root
-        SingBoxConfigChecker.check(encodeSingBoxJson(output))
+        SingBoxConfigChecker.check(output)
         result
     } catch (cancelled: CancellationException) {
         throw cancelled
@@ -97,7 +97,7 @@ internal fun debugSingBoxConfigOverride(
     }
 }
 
-internal fun buildSingBoxOverrideScript(script: String, root: JsonObject): String = """
+private fun buildSingBoxOverrideScript(script: String, root: JsonObject): String = """
     (function() {
       const logs = [];
       const stringify = JSON.stringify;

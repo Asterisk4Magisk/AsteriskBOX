@@ -1030,7 +1030,7 @@ internal fun RouteRuleEditorScaffold(
                 item(key = "preferred-by") {
                     ReferenceSelectionCard(
                         title = routeRuleMatcherLabel("preferred_by"),
-                        emptyText = stringResource(R.string.managed_preferred_by_empty),
+                        emptyText = stringResource(R.string.routing_preferred_by_empty),
                         choices = preferredByChoices,
                         selected = current.preferredBy.toSet(),
                         onToggle = { draft = current.copy(preferredBy = current.preferredBy.toggle(it)) },

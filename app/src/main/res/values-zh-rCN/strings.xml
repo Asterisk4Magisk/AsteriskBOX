@@ -524,6 +524,7 @@
     <string name="outbound_search_empty">没有匹配的出站</string>
     <string name="outbound_search_empty_summary">请尝试其他别名、协议或服务器。</string>
     <string name="outbound_share_json">复制 JSON</string>
+    <string name="outbound_share_json_failed">无法复制出站配置 JSON</string>
     <string name="outbound_share_mieru_full_url">复制 Mieru 完整链接</string>
     <string name="outbound_share_qr">生成二维码</string>
     <string name="outbound_share_summary">%1$s · %2$d 条链接，跳过 %3$d 项</string>
@@ -639,7 +640,6 @@
     <string name="outbound_field_fallback_delay">回退延迟</string>
     <string name="outbound_field_fallback_network_types">回退网络类型</string>
     <string name="outbound_field_flow">流控模式</string>
-    <string name="outbound_field_fragment_tls_handshake">拆分 TLS 握手</string>
     <string name="outbound_field_global_padding">全局填充</string>
     <string name="outbound_field_grpc_authority">gRPC authority</string>
     <string name="outbound_field_grpc_multi_mode">gRPC 多路模式</string>
@@ -732,7 +732,12 @@
     <string name="outbound_field_tls">启用 TLS</string>
     <string name="outbound_field_tls_fragment_fallback_delay">TLS 分片回退延迟</string>
     <string name="outbound_field_tls_handshake_timeout">TLS 握手超时</string>
-    <string name="outbound_field_tls_record_fragmentation">TLS 记录分片</string>
+    <string name="outbound_field_tls_fragmentation">TLS 分片方式</string>
+    <string name="outbound_tls_fragment_off">关闭</string>
+    <string name="outbound_tls_fragment_segment">TCP 分段</string>
+    <string name="outbound_tls_fragment_disorder">TCP 乱序分段</string>
+    <string name="outbound_tls_fragment_disorder_summary">需要通过 TCP 直连服务器。</string>
+    <string name="outbound_tls_fragment_record">TLS 记录分片</string>
     <string name="outbound_field_traffic_shaping_mode">流量整形模式</string>
     <string name="outbound_field_transport">传输类型</string>
     <string name="outbound_field_tti">TTI</string>
@@ -1226,6 +1231,7 @@
     <string name="managed_inbound_root">ROOT 转发</string>
     <string name="managed_inbound_tun">TUN</string>
     <string name="managed_preferred_by_empty">没有可提供首选域名的 DNS 服务器</string>
+    <string name="routing_preferred_by_empty">没有可提供首选路由的端点</string>
 
     <!-- Run mode and proxy service -->
     <string name="proxy_error_dialog_copied">已复制到剪贴板</string>

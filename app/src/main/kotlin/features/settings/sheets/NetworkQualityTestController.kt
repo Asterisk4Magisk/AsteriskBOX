@@ -55,7 +55,6 @@ internal class NetworkQualityTestController {
 
     // ----- Coroutine plumbing (not observable by Compose) --------------------
     private var job: Job? = null
-    private var executor: NetworkQualityExecutor? = null
 
     fun close() {
         showSettings = false
@@ -65,8 +64,6 @@ internal class NetworkQualityTestController {
     fun cancel() {
         job?.cancel()
         job = null
-        executor?.cancel()
-        executor = null
         running = false
     }
 
@@ -85,7 +82,6 @@ internal class NetworkQualityTestController {
         } else {
             StandaloneNetworkQualityExecutor()
         }
-        executor = selected
         running = true
         report.value = NetworkQualityReport()
         errorDialog = null

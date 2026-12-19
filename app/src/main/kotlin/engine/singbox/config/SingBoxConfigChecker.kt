@@ -3,55 +3,38 @@
 
 package engine.singbox.config
 
-import io.nekohasekai.libbox.Libbox
-import kotlinx.serialization.json.JsonArray
+import android.content.Context
+import app.AppState
+import engine.singbox.plugin.compilePluginOutbounds
+import features.resources.runtime.skipsBundledCoreConfigCheck
+import io.nekohasekai.libbox.checkConfig
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.put
+import java.io.File
 
 internal object SingBoxConfigChecker {
-    fun check(content: String) = check(parseSingBoxJson(content))
-
     fun check(root: JsonObject, encoded: String? = null) {
         SingBoxDeprecatedConfigValidator.validate(root)
-        val compatibleRoot = root.withLibboxCompatibleEbpfInbounds()
-        Libbox.checkConfig(
-            if (encoded != null && compatibleRoot === root) encoded else encodeSingBoxJson(compatibleRoot),
-        )
-    }
-
-    fun format(content: String): String {
-        val source = parseSingBoxJson(content)
-        SingBoxDeprecatedConfigValidator.validate(source)
-        val formatted = Libbox.formatConfig(content).value
-        val formattedRoot = parseSingBoxJson(formatted)
-        SingBoxDeprecatedConfigValidator.validate(formattedRoot)
-        Libbox.checkConfig(formatted)
-        return formatted
+        checkConfig(encoded ?: encodeSingBoxJson(root))
     }
 }
 
-internal fun JsonObject.withLibboxCompatibleEbpfInbounds(): JsonObject {
-    val inbounds = this["inbounds"] as? JsonArray ?: return this
-    var replaced = false
-    val compatibleInbounds = inbounds.map { element ->
-        val inbound = element as? JsonObject ?: return@map element
-        val type = (inbound["type"] as? JsonPrimitive)?.contentOrNull
-        if (type != "ebpf") return@map element
-        replaced = true
-        buildJsonObject {
-            put("type", "socks")
-            put("listen", "127.0.0.1")
-            inbound["tag"]?.let { tag -> put("tag", tag) }
-        }
-    }
-    if (!replaced) return this
-    return JsonObject(
-        buildMap {
-            putAll(this@withLibboxCompatibleEbpfInbounds)
-            put("inbounds", JsonArray(compatibleInbounds))
-        },
+internal fun validateSingBoxRuntimeConfiguration(
+    context: Context,
+    state: AppState,
+    customResourceFileOverrides: Map<Int, File> = emptyMap(),
+) {
+    // Check editable settings without the optional group hops. Runtime compilation uses the saved hops.
+    val editableState = state.copy(
+        outboundGroups = state.outboundGroups.map { group -> group.copy(detour = "", landing = "") },
     )
+    val generated = SingBoxConfigCompiler.generate(
+        context = context,
+        appState = editableState,
+        exposePorts = false,
+        customResourceFileOverrides = customResourceFileOverrides,
+    )
+    if (context.skipsBundledCoreConfigCheck(state.runMode)) return
+    // The core never sees plugin outbound types; check what it will run.
+    val checked = compilePluginOutbounds(generated, state.pluginProtocols, target = null).root
+    SingBoxConfigChecker.check(checked)
 }

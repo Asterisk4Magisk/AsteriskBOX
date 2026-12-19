@@ -43,6 +43,3 @@ internal fun JsonObject.updated(
         }
     },
 )
-
-internal fun jsonPointerToken(value: String): String =
-    value.replace("~", "~0").replace("/", "~1")

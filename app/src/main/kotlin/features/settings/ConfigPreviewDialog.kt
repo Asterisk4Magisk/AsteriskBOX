@@ -23,9 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.AppState
 import app.R
-import engine.singbox.SingBoxConfigFactory
-import engine.singbox.config.loadSingBoxConfigPreview
-import features.resources.runtime.singBoxResourceFilesDir
+import engine.singbox.loadSingBoxConfigPreview
 import features.singbox.JsonCodeEditor
 import features.singbox.SingBoxCodeEditorState
 import kotlinx.coroutines.CancellationException
@@ -36,7 +34,6 @@ import ui.components.AsteriskCodeCopyButton
 import ui.components.rememberCodePreviewDocument
 import ui.components.AsteriskActionButton
 import ui.icons.AsteriskIcons as Icons
-import java.io.File
 
 @Composable
 internal fun ConfigPreviewDialog(
@@ -52,11 +49,7 @@ internal fun ConfigPreviewDialog(
         failed = false
         try {
             content = withContext(Dispatchers.IO) {
-                loadSingBoxConfigPreview(
-                    running = appState.proxyRunning,
-                    configFile = File(context.singBoxResourceFilesDir(), "config.json"),
-                    generateConfig = { SingBoxConfigFactory.buildConfig(context, appState) },
-                )
+                loadSingBoxConfigPreview(context, appState)
             }
         } catch (error: CancellationException) {
             throw error

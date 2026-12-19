@@ -251,7 +251,11 @@ private fun OutboundSelectField(
     val options = document.selectOptions(field)
     val values = if (current in options) options else listOf(current) + options
     val defaultLabel = stringResource(
-        if (isHttpVersion) R.string.outbound_editor_http_version_auto else R.string.common_default,
+        when {
+            isHttpVersion -> R.string.outbound_editor_http_version_auto
+            field.path == "tls.fragment" -> R.string.outbound_tls_fragment_off
+            else -> R.string.common_default
+        },
     )
     SettingsDropdownRow(
         title = field.localizedLabel(),
@@ -260,7 +264,11 @@ private fun OutboundSelectField(
             option.takeIf(String::isNotBlank)?.let { field.localizedOptionLabel(it) } ?: defaultLabel
         },
         selectedIndex = values.indexOf(current).coerceAtLeast(0),
-        summary = error.orEmpty(),
+        summary = error ?: if (field.path == "tls.fragment" && current == "disorder") {
+            stringResource(R.string.outbound_tls_fragment_disorder_summary)
+        } else {
+            ""
+        },
         onSelectedIndexChange = { index ->
             onDocumentChange(document.setText(field.path, values[index]))
         },
@@ -410,7 +418,14 @@ private fun OutboundFieldSpec.localizedOptionLabel(option: String): String {
             else -> option
         }
     }
-    val labelRes = if (path in setOf("network_type", "fallback_network_type")) {
+    val labelRes = if (path == "tls.fragment") {
+        when (option) {
+            "segment" -> R.string.outbound_tls_fragment_segment
+            "disorder" -> R.string.outbound_tls_fragment_disorder
+            "record" -> R.string.outbound_tls_fragment_record
+            else -> null
+        }
+    } else if (path in setOf("network_type", "fallback_network_type")) {
         when (option) {
             "wifi" -> R.string.routing_network_type_wifi
             "cellular" -> R.string.routing_network_type_cellular

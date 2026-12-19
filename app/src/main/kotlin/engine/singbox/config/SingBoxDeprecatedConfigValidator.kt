@@ -173,6 +173,9 @@ internal object SingBoxDeprecatedConfigValidator {
     }
 }
 
+private fun jsonPointerToken(value: String): String =
+    value.replace("~", "~0").replace("/", "~1")
+
 private val AllowedCacheFileFields = setOf(
     "enabled",
     "path",

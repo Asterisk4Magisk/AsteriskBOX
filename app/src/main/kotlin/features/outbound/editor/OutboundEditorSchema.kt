@@ -277,10 +277,10 @@ internal object OutboundEditorRegistry {
             OutboundFieldKind.MULTILINE,
             conditions = on("tls.enabled"),
         ),
-        field(
+        select(
             "tls.fragment",
-            "Fragment TLS handshake",
-            OutboundFieldKind.BOOLEAN,
+            "TLS fragmentation",
+            listOf("", "segment", "disorder", "record"),
             conditions = on("tls.enabled"),
         ),
         field(
@@ -288,14 +288,8 @@ internal object OutboundEditorRegistry {
             "TLS fragment fallback delay",
             conditions = listOf(
                 OutboundFieldCondition("tls.enabled"),
-                OutboundFieldCondition("tls.fragment"),
+                OutboundFieldCondition("tls.fragment", setOf("segment")),
             ),
-        ),
-        field(
-            "tls.record_fragment",
-            "TLS record fragmentation",
-            OutboundFieldKind.BOOLEAN,
-            conditions = on("tls.enabled"),
         ),
         field("tls.handshake_timeout", "TLS handshake timeout", conditions = on("tls.enabled")),
         field("tls.ech.enabled", "ECH", OutboundFieldKind.BOOLEAN, conditions = on("tls.enabled")),

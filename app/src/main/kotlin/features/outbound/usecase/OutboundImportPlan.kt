@@ -11,6 +11,7 @@ import app.withRemovedManagedOutboundTags
 import engine.singbox.config.APP_DIRECT_OUTBOUND
 import engine.singbox.config.APP_GLOBAL_SELECTOR
 import engine.singbox.config.SingBoxJson
+import engine.singbox.config.normalizedOutboundTlsFragment
 import features.importing.ImportIssue
 import features.importing.ImportIssueReason
 import features.importing.ImportIssueSeverity
@@ -26,11 +27,12 @@ import kotlinx.serialization.json.contentOrNull
 import utils.hasNonBlankString
 
 internal fun outboundJsonWithoutManagedIdentity(json: String): String {
-    val outbound = SingBoxJson.parseToJsonElement(json) as? JsonObject
+    // A parser exception may contain the original configuration.
+    val outbound = runCatching { SingBoxJson.parseToJsonElement(json) }.getOrNull() as? JsonObject
         ?: throw IllegalArgumentException("Stored outbound is not a JSON object")
     return SingBoxJson.encodeToString(
         JsonElement.serializer(),
-        JsonObject(outbound - "tag"),
+        JsonObject(outbound.normalizedOutboundTlsFragment() - "tag"),
     )
 }
 

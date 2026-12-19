@@ -6,6 +6,7 @@ package features.outbound.usecase.importer
 import app.isManagedSingBoxTag
 import engine.singbox.config.SingBoxDeprecatedConfigValidator
 import engine.singbox.config.SingBoxJson
+import engine.singbox.config.normalizedOutboundTlsFragment
 import engine.singbox.plugin.normalizedVlessTransport
 import engine.singbox.plugin.withPreferredVlessImportFlow
 import features.importing.ImportIssue
@@ -143,7 +144,8 @@ internal object SingBoxOutboundImporter {
         formatter: SingBoxOutboundConfigFormatter = PassthroughSingBoxOutboundConfigFormatter,
     ): ImportedSingBoxOutbound {
         // Resolve the flow before plugin detection and defaults before formatting drops explicit false.
-        val prepared = outbound.normalizedVlessTransport()
+        val prepared = outbound.normalizedOutboundTlsFragment()
+            .normalizedVlessTransport()
             .withPreferredVlessImportFlow()
             .withHysteria2ChromeParrotDefault()
         val normalized = formatter.format(prepared)

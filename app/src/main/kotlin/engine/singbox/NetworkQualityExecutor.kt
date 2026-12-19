@@ -5,12 +5,10 @@ package engine.singbox
 
 import app.AppState
 import engine.singbox.runtime.SingBoxRuntimeRepository
-import io.nekohasekai.libbox.Libbox
 import io.nekohasekai.libbox.NetworkQualityProgress as LibboxNetworkQualityProgress
 import io.nekohasekai.libbox.NetworkQualityResult as LibboxNetworkQualityResult
-import io.nekohasekai.libbox.NetworkQualityTest
 import io.nekohasekai.libbox.NetworkQualityTestHandler
-import io.nekohasekai.libbox.NetworkQualityTestSession
+import io.nekohasekai.libbox.newNetworkQualityTest
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.channels.awaitClose
@@ -29,7 +27,7 @@ import kotlinx.coroutines.Dispatchers
  *    channel used by every other runtime command. Honours the `outboundTag`
  *    parameter and never touches ROOT shell, iptables, or BPF state.
  *  - [StandaloneNetworkQualityExecutor] — runs without the service. Uses the
- *    process-internal `Libbox.newNetworkQualityTest` entry point, which makes
+ *    process-internal `newNetworkQualityTest` entry point, which makes
  *    raw HTTPS requests directly; no ROOT, no gRPC control plane, no
  *    persistent state.
  *
@@ -45,16 +43,12 @@ internal interface NetworkQualityExecutor {
         maxRuntimeSeconds: Int,
         http3: Boolean,
     ): Flow<NetworkQualityProgress>
-
-    fun cancel()
 }
 
 internal class ServiceNetworkQualityExecutor(
     private val repository: SingBoxRuntimeRepository,
     private val appState: AppState,
 ) : NetworkQualityExecutor {
-    private val sessionRef = AtomicReference<NetworkQualityTestSession?>()
-
     override fun run(
         configUrl: String,
         outboundTag: String,
@@ -72,23 +66,13 @@ internal class ServiceNetworkQualityExecutor(
             http3 = http3,
             handler = handler,
         )
-        sessionRef.set(session)
         awaitClose {
-            sessionRef.set(null)
-            val _ = runCatching { session.close() }
+            val _ = runCatching { session.use { it.goClose() } }
         }
     }.flowOn(Dispatchers.IO)
-
-    override fun cancel() {
-        sessionRef.getAndSet(null)?.let {
-            val _ = runCatching { it.close() }
-        }
-    }
 }
 
 internal class StandaloneNetworkQualityExecutor : NetworkQualityExecutor {
-    private val testRef = AtomicReference<NetworkQualityTest?>()
-
     override fun run(
         configUrl: String,
         outboundTag: String,
@@ -100,21 +84,12 @@ internal class StandaloneNetworkQualityExecutor : NetworkQualityExecutor {
         // does not route through the proxy and has no proxy context to honour.
         @Suppress("UNUSED_PARAMETER")
         val ignored = outboundTag
-        val test = Libbox.newNetworkQualityTest()
         val handler = networkQualityHandler()
-        testRef.set(test)
-        test.start(configUrl, serial, maxRuntimeSeconds, http3, handler)
-        awaitClose {
-            testRef.set(null)
-            val _ = runCatching { test.cancel() }
+        checkNotNull(newNetworkQualityTest()).use { test ->
+            test.start(configUrl, serial, maxRuntimeSeconds, http3, handler)
+            awaitClose { test.cancel() }
         }
     }.flowOn(Dispatchers.IO)
-
-    override fun cancel() {
-        testRef.getAndSet(null)?.let {
-            val _ = runCatching { it.cancel() }
-        }
-    }
 }
 
 private fun LibboxNetworkQualityProgress.toModel(): NetworkQualityProgress = NetworkQualityProgress(
@@ -133,7 +108,7 @@ private fun LibboxNetworkQualityProgress.toModel(): NetworkQualityProgress = Net
 
 /** Forward libbox callbacks into this flow; an error or a result is the terminal emission. */
 private fun ProducerScope<NetworkQualityProgress>.networkQualityHandler(): NetworkQualityTestHandler {
-    val latestProgress = AtomicReference(LibboxNetworkQualityProgress())
+    val latestProgress = AtomicReference<LibboxNetworkQualityProgress?>()
     return object : NetworkQualityTestHandler {
         override fun onProgress(progress: LibboxNetworkQualityProgress) {
             latestProgress.set(progress)
@@ -143,7 +118,7 @@ private fun ProducerScope<NetworkQualityProgress>.networkQualityHandler(): Netwo
         override fun onError(message: String) {
             trySend(
                 NetworkQualityProgress(
-                    elapsedMs = latestProgress.get().elapsedMs,
+                    elapsedMs = latestProgress.get()?.elapsedMs ?: 0L,
                     error = message,
                     finished = true,
                 ),
@@ -160,7 +135,7 @@ private fun ProducerScope<NetworkQualityProgress>.networkQualityHandler(): Netwo
                     downloadRpm = result.downloadRPM,
                     uploadRpm = result.uploadRPM,
                     idleLatencyMs = result.idleLatencyMs,
-                    elapsedMs = latestProgress.get().elapsedMs,
+                    elapsedMs = latestProgress.get()?.elapsedMs ?: 0L,
                     downloadCapacityAccuracy = result.downloadCapacityAccuracy,
                     uploadCapacityAccuracy = result.uploadCapacityAccuracy,
                     downloadRpmAccuracy = result.downloadRPMAccuracy,

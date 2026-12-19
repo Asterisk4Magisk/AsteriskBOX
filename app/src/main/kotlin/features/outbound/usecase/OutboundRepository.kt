@@ -12,7 +12,6 @@ import app.withRemovedManagedOutbound
 import app.withRemovedManagedOutboundTags
 import app.withRemovedManagedOutbounds
 import app.withReplacedManagedTag
-import features.importing.importFingerprint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
@@ -395,10 +394,9 @@ internal class OutboundRepository(
     }
 
     private fun OutboundState.semanticallyMatches(other: OutboundState): Boolean {
-        return groupId == other.groupId && runCatching {
-            importFingerprint(type, remarks, json) ==
-                    importFingerprint(other.type, other.remarks, other.json)
-        }.getOrDefault(false)
+        if (groupId != other.groupId) return false
+        val fingerprint = outboundIdentityFingerprint(type, remarks, json) ?: return false
+        return fingerprint == outboundIdentityFingerprint(other.type, other.remarks, other.json)
     }
 
     private companion object {

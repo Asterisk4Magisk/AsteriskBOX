@@ -1405,8 +1405,9 @@ private val DnsActionsWithManagedServer = setOf("route", "evaluate")
 private val NetworkDnsServerTypesWithDomainResolver =
     setOf("udp", "tcp", "tls", "quic", "https", "h3")
 private val PreferredByDnsServerTypes =
-    setOf("hosts", "local", "mdns", "tailscale", "openconnect", "resolved")
-private val PreferredByRouteEndpointTypes = setOf("tailscale", "wireguard", "bridge")
+    setOf("hosts", "local", "mdns", "tailscale", "openconnect", "openvpn", "resolved")
+private val PreferredByRouteEndpointTypes =
+    setOf("tailscale", "wireguard", "openconnect", "openvpn-client", "masque-client")
 
 private fun MutableMap<String, String>.putVisibleRemarks(tag: String, remarks: String) {
     remarks.trim()

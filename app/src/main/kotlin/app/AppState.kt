@@ -32,6 +32,7 @@ import engine.singbox.DefaultSingBoxRouteDefaultDomainResolver
 import engine.singbox.DefaultSingBoxRouteRules
 import engine.singbox.DefaultSingBoxSnifferProtocols
 import engine.singbox.DefaultSingBoxSnifferTimeout
+import engine.singbox.config.withIpv4FakeIpSettings
 import engine.root.RootModeEngine
 import engine.vpn.VpnDefaults
 import features.resources.ResourceFileSourceDefault
@@ -41,7 +42,6 @@ import features.settings.DefaultConnectionTestTimeoutMillis
 import features.settings.DefaultConnectionTestUnifiedDelay
 import features.settings.DefaultConnectionTestUrl
 import features.settings.servicecontrol.ServiceControlSettings
-import features.dns.withIpv4FakeIpSettings
 
 data class AppState(
     val colorMode: Int = ColorModeSystem,

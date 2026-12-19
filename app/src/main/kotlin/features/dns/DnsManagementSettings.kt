@@ -9,6 +9,8 @@ import app.withPrunedDnsServerReferences
 import app.withCanonicalManagedTagReferences
 import features.settings.DnsSettingsDraft
 
+internal const val ManagedFakeIpDnsTag = "dns_fakeip"
+
 internal fun AppState.withDnsSettings(draft: DnsSettingsDraft): AppState {
     return copy(
         enableLocalDns = draft.enableLocalDns,

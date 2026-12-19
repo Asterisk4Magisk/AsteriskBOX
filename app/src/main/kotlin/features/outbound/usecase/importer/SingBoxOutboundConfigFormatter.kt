@@ -10,7 +10,7 @@ import engine.singbox.plugin.withoutXrayVlessExtensions
 import engine.singbox.plugin.xrayOnlyVlessFeatures
 import features.outbound.model.asOutboundConfig
 import features.resources.runtime.skipsBundledCoreConfigCheck
-import io.nekohasekai.libbox.Libbox
+import io.nekohasekai.libbox.formatConfig
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import utils.stringOrNull
@@ -21,7 +21,7 @@ internal fun interface SingBoxOutboundConfigFormatter {
 
 private object LibboxSingBoxOutboundConfigFormatter : SingBoxOutboundConfigFormatter {
     override fun format(outbound: JsonObject): JsonObject {
-        val formatted = Libbox.formatConfig(outbound.asOutboundConfig().toString()).value
+        val formatted = formatConfig(outbound.asOutboundConfig().toString())
         val entries = parseSingBoxJson(formatted)["outbounds"] as? JsonArray
         return requireNotNull(entries?.singleOrNull() as? JsonObject) {
             "Expected one formatted sing-box outbound"

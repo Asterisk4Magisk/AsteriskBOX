@@ -27,8 +27,8 @@ import features.logs.AndroidAppLogger
 import features.resources.runtime.singBoxResourceFilesDir
 import features.resources.runtime.singBoxResourceFilePaths
 import features.resources.runtime.skipsBundledCoreConfigCheck
-import io.nekohasekai.libbox.Libbox
 import io.nekohasekai.libbox.StatusMessage
+import io.nekohasekai.libbox.version
 import java.io.File
 import java.net.URI
 import java.util.concurrent.atomic.AtomicLong
@@ -437,7 +437,7 @@ internal class SingBoxRuntimeRepository(
                 updateIfCurrent(listenerGeneration) { current ->
                     current.copy(
                         running = true,
-                        version = SingBoxVersionState(Libbox.version()),
+                        version = SingBoxVersionState(version()),
                         // Keep refreshing until this session supplies its proxy snapshot.
                         lastError = "",
                     )
@@ -445,13 +445,8 @@ internal class SingBoxRuntimeRepository(
             }
 
             override fun onDisconnected(message: String) {
-                val reconnect = synchronized(sessionLock) {
-                    if (!isCurrentLocked(listenerGeneration, target) || session == null) {
-                        false
-                    } else {
-                        session = null
-                        true
-                    }
+                val disconnected = synchronized(sessionLock) {
+                    if (isCurrentLocked(listenerGeneration, target)) session.also { session = null } else null
                 }
                 updateIfCurrent(listenerGeneration) { current ->
                     current.copy(
@@ -467,8 +462,9 @@ internal class SingBoxRuntimeRepository(
                         lastError = message,
                     )
                 }
-                if (reconnect) {
+                if (disconnected != null) {
                     appScope.launch(Dispatchers.IO) {
+                        disconnected.disconnect()
                         delay(ReconnectDelayMillis.milliseconds)
                         synchronized(sessionLock) {
                             if (isCurrentLocked(listenerGeneration, target)) {

@@ -74,7 +74,6 @@ internal fun outboundFieldLabelResource(label: String): Int = when (label) {
     "Fallback delay" -> R.string.outbound_field_fallback_delay
     "Fallback network types" -> R.string.outbound_field_fallback_network_types
     "Flow" -> R.string.outbound_field_flow
-    "Fragment TLS handshake" -> R.string.outbound_field_fragment_tls_handshake
     "Global padding" -> R.string.outbound_field_global_padding
     "gRPC service name" -> R.string.outbound_field_grpc_service_name
     "gRPC authority" -> R.string.outbound_field_grpc_authority
@@ -177,7 +176,7 @@ internal fun outboundFieldLabelResource(label: String): Int = when (label) {
     "TLS" -> R.string.outbound_field_tls
     "TLS fragment fallback delay" -> R.string.outbound_field_tls_fragment_fallback_delay
     "TLS handshake timeout" -> R.string.outbound_field_tls_handshake_timeout
-    "TLS record fragmentation" -> R.string.outbound_field_tls_record_fragmentation
+    "TLS fragmentation" -> R.string.outbound_field_tls_fragmentation
     "Traffic shaping mode" -> R.string.outbound_field_traffic_shaping_mode
     "Transport" -> R.string.outbound_field_transport
     "UDP fragmentation" -> R.string.outbound_field_udp_fragmentation

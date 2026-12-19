@@ -537,6 +537,7 @@
     <string name="outbound_search_empty">No matching outbounds</string>
     <string name="outbound_search_empty_summary">Try other remarks, protocol, or server.</string>
     <string name="outbound_share_json">Copy JSON</string>
+    <string name="outbound_share_json_failed">Unable to copy the outbound JSON</string>
     <string name="outbound_share_mieru_full_url">Copy full Mieru URL</string>
     <string name="outbound_share_qr">Generate QR code</string>
     <string name="outbound_share_summary">%1$s · Links %2$d · Skipped %3$d</string>
@@ -652,7 +653,6 @@
     <string name="outbound_field_fallback_delay">Fallback delay</string>
     <string name="outbound_field_fallback_network_types">Fallback network types</string>
     <string name="outbound_field_flow">Flow</string>
-    <string name="outbound_field_fragment_tls_handshake">Fragment TLS handshake</string>
     <string name="outbound_field_global_padding">Global padding</string>
     <string name="outbound_field_grpc_authority">gRPC authority</string>
     <string name="outbound_field_grpc_multi_mode">gRPC multi mode</string>
@@ -745,7 +745,12 @@
     <string name="outbound_field_tls">TLS</string>
     <string name="outbound_field_tls_fragment_fallback_delay">TLS fragment fallback delay</string>
     <string name="outbound_field_tls_handshake_timeout">TLS handshake timeout</string>
-    <string name="outbound_field_tls_record_fragmentation">TLS record fragmentation</string>
+    <string name="outbound_field_tls_fragmentation">TLS fragmentation</string>
+    <string name="outbound_tls_fragment_off">Off</string>
+    <string name="outbound_tls_fragment_segment">TCP segmentation</string>
+    <string name="outbound_tls_fragment_disorder">Out-of-order TCP segments</string>
+    <string name="outbound_tls_fragment_disorder_summary">Requires a direct TCP connection to the server.</string>
+    <string name="outbound_tls_fragment_record">TLS record fragmentation</string>
     <string name="outbound_field_traffic_shaping_mode">Traffic shaping mode</string>
     <string name="outbound_field_transport">Transport</string>
     <string name="outbound_field_tti">TTI</string>
@@ -1248,6 +1253,7 @@
     <string name="managed_inbound_root">ROOT forwarding</string>
     <string name="managed_inbound_tun">TUN</string>
     <string name="managed_preferred_by_empty">No DNS servers provide preferred domains</string>
+    <string name="routing_preferred_by_empty">No endpoints provide preferred routes</string>
 
     <!-- Run mode and proxy service -->
     <string name="proxy_error_dialog_copied">Copied to clipboard</string>

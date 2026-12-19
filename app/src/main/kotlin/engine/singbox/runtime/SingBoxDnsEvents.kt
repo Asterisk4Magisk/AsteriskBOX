@@ -62,7 +62,7 @@ private fun CommandClient.dnsEventCallbacks(token: String): Flow<DnsCallbackUpda
         ?: throw IOException("Missing DNS events session")
     awaitClose {
         handshake.cancel()
-        val _ = runCatching { subscription.close() }
+        val _ = runCatching { subscription.use { it.goClose() } }
     }
 }.buffer(DnsBatchBufferCapacity)
 

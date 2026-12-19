@@ -9,24 +9,33 @@ import engine.network.ProxyIpProbeResponse
 import engine.singbox.SingBoxControlConfig
 import features.logs.AndroidCoreLogRepository
 import features.logs.currentLogTime
+import io.nekohasekai.libbox.CommandClashMode
 import io.nekohasekai.libbox.CommandClient
 import io.nekohasekai.libbox.CommandClientHandler
 import io.nekohasekai.libbox.CommandClientOptions
+import io.nekohasekai.libbox.CommandConnections
+import io.nekohasekai.libbox.CommandGroup
+import io.nekohasekai.libbox.CommandLog
+import io.nekohasekai.libbox.CommandStatus
 import io.nekohasekai.libbox.ConnectionEvents
+import io.nekohasekai.libbox.ConnectionSortByDate
+import io.nekohasekai.libbox.ConnectionStateActive
 import io.nekohasekai.libbox.Connections
-import io.nekohasekai.libbox.Libbox
-import io.nekohasekai.libbox.LogIterator
+import io.nekohasekai.libbox.LogEntry
 import io.nekohasekai.libbox.NetworkQualityTestHandler
 import io.nekohasekai.libbox.NetworkQualityTestSession
-import io.nekohasekai.libbox.OutboundGroupItemIterator
-import io.nekohasekai.libbox.OutboundGroupIterator
+import io.nekohasekai.libbox.OutboundGroup
+import io.nekohasekai.libbox.OutboundGroupItem
 import io.nekohasekai.libbox.ProxyIpProbeHandler
 import io.nekohasekai.libbox.RemoteConnectionOptions
 import io.nekohasekai.libbox.StatusMessage
-import io.nekohasekai.libbox.StringIterator
+import io.nekohasekai.libbox.newCommandClient
+import io.nekohasekai.libbox.newConnections
+import io.nekohasekai.libbox.newRemoteCommandClient
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asExecutor
+import kotlinx.coroutines.completeWith
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
@@ -60,7 +69,7 @@ internal class SingBoxCommandClient(
     private val access = Any()
     private val logWriter by lazy { SingBoxCommandLogWriter() }
     private var client: CommandClient? = null
-    private var connections: Connections = Libbox.newConnections()
+    private var connections: Connections? = null
     private val modeMutex = Mutex()
     private val modeStatus = MutableStateFlow(ClashModeStatus(disconnected = true))
 
@@ -70,92 +79,89 @@ internal class SingBoxCommandClient(
         includeGroupsAndLogs: Boolean = true,
         includeConnections: Boolean = true,
     ) {
-        val options = CommandClientOptions().apply {
+        val commands = buildList {
             if (!modeOnly) {
-                addCommand(Libbox.CommandStatus)
+                add(CommandStatus)
                 if (includeGroupsAndLogs) {
-                    addCommand(Libbox.CommandGroup)
-                    addCommand(Libbox.CommandLog)
+                    add(CommandGroup)
+                    add(CommandLog)
                 }
                 if (includeConnections) {
-                    addCommand(Libbox.CommandConnections)
+                    add(CommandConnections)
                 }
             }
-            addCommand(Libbox.CommandClashMode)
-            statusInterval = StatusIntervalNanos
+            add(CommandClashMode)
         }
-        connect(options)
+        connect(CommandClientOptions(commands, StatusIntervalNanos))
     }
 
     fun connectStatusOnly() {
-        connect(CommandClientOptions().apply {
-            addCommand(Libbox.CommandStatus)
-            statusInterval = StatusIntervalNanos
-        })
+        connect(CommandClientOptions(listOf(CommandStatus), StatusIntervalNanos))
     }
 
     private fun connect(options: CommandClientOptions) {
         disconnect()
         val nextClient = if (target.local) {
-            Libbox.newCommandClient(this, options)
+            newCommandClient(this, options)
         } else {
-            Libbox.newRemoteCommandClient(
+            newRemoteCommandClient(
                 this,
                 options,
-                RemoteConnectionOptions().apply {
-                    url = target.control.baseUrl
-                    secret = target.control.secret
-                },
+                RemoteConnectionOptions(url = target.control.baseUrl, secret = target.control.secret),
             )
         }
+        checkNotNull(nextClient) { "Missing sing-box command client" }
         synchronized(access) {
             client = nextClient
-            connections = Libbox.newConnections()
             modeStatus.value = ClashModeStatus()
         }
-        runCatching { nextClient.connect() }.onFailure { error ->
-            synchronized(access) {
-                if (client === nextClient) {
-                    client = null
-                    modeStatus.value = ClashModeStatus(disconnected = true)
-                }
-            }
-            val _ = runCatching { nextClient.disconnect() }
+        try {
+            nextClient.connect()
+        } catch (error: Throwable) {
+            disconnect(nextClient)
             throw error
         }
     }
 
-    fun disconnect() {
+    fun disconnect() = disconnect(null)
+
+    private fun disconnect(expected: CommandClient?) {
         val previous = synchronized(access) {
+            if (expected != null && client !== expected) return
             client.also {
                 client = null
-                connections = Libbox.newConnections()
+                connections?.close()
+                connections = null
                 modeStatus.value = ClashModeStatus(disconnected = true)
             }
         }
-        previous?.let {
+        previous?.use {
             val _ = runCatching { it.disconnect() }
         }
     }
 
     fun dnsEvents(token: String) = requireClient().streamDnsEvents(token)
 
-    suspend fun probeProxyIp(request: ProxyIpProbeRequest, token: String): ProxyIpProbeResponse =
-        suspendCancellableCoroutine { continuation ->
-            val handler = object : ProxyIpProbeHandler {
-                override fun onError(code: String) {
-                    continuation.resumeWithException(ProxyIpProbeException(code))
-                }
-
-                override fun onResult(resultJSON: String) {
-                    continuation.resumeWith(runCatching { ProxyIpProbeJson.decodeFromString(resultJSON) })
-                }
+    suspend fun probeProxyIp(request: ProxyIpProbeRequest, token: String): ProxyIpProbeResponse {
+        val response = CompletableDeferred<ProxyIpProbeResponse>()
+        val handler = object : ProxyIpProbeHandler {
+            override fun onError(code: String) {
+                response.completeExceptionally(ProxyIpProbeException(code))
             }
-            val session = requireClient().probeProxyIp(request.outboundTag, request.url, token, handler)
-            continuation.invokeOnCancellation {
-                val _ = runCatching { session.close() }
+
+            override fun onResult(resultJSON: String) {
+                response.completeWith(runCatching { ProxyIpProbeJson.decodeFromString(resultJSON) })
             }
         }
+        val session = checkNotNull(requireClient().probeProxyIp(request.outboundTag, request.url, token, handler))
+        return session.use {
+            try {
+                response.await()
+            } finally {
+                it.goClose()
+            }
+        }
+    }
 
     fun selectOutbound(groupTag: String, outboundTag: String) {
         requireClient().selectOutbound(groupTag, outboundTag)
@@ -164,13 +170,11 @@ internal class SingBoxCommandClient(
     /**
      * Measure one outbound with husi's custom URL test options.
      *
-     * Forwards to [CommandClient.urlTestWithOptions], which the aar binds to
-     * the same `daemon.StartedService/URLTest` gRPC method the plain urlTest
-     * uses — the options travel as protobuf unknown fields, so both VPN
-     * (process-internal channel) and ROOT (127.0.0.1:9090 gRPC) targets
-     * honour them. The call blocks until the daemon stored the result in its
-     * URL test history; the group subscription pushes that to the UI. Throws
-     * when the measurement fails.
+     * [CommandClient.urlTestWithOptions] sends the options as protobuf unknown
+     * fields on `daemon.StartedService/URLTest`. VPN uses `command.sock` across
+     * processes. ROOT uses the configured gRPC endpoint. The call blocks until
+     * the daemon stores the result or the measurement fails. The group
+     * subscription delivers the result to the UI.
      */
     fun urlTestWithOptions(
         outboundTag: String,
@@ -191,11 +195,9 @@ internal class SingBoxCommandClient(
     /**
      * Start an Apple networkQuality test through the running sing-box.
      *
-     * Forwards to [CommandClient.startNetworkQualityTest], which the aar binds to
-     * the `daemon.StartedService/StartNetworkQualityTest` gRPC method on both VPN
-     * (process-internal channel) and ROOT (127.0.0.1:9090 gRPC) targets. Caller
-     * must `close()` the returned [NetworkQualityTestSession] to cancel; the
-     * handler keeps receiving callbacks until either `onResult` or `onError`.
+     * [CommandClient.startNetworkQualityTest] uses the active command channel.
+     * The handler receives callbacks until `onResult` or `onError`. Call
+     * `goClose()` before releasing the [NetworkQualityTestSession].
      */
     fun startNetworkQualityTest(
         configURL: String,
@@ -204,13 +206,15 @@ internal class SingBoxCommandClient(
         maxRuntimeSeconds: Int,
         http3: Boolean,
         handler: NetworkQualityTestHandler,
-    ): NetworkQualityTestSession = requireClient().startNetworkQualityTest(
-        configURL,
-        outboundTag,
-        serial,
-        maxRuntimeSeconds,
-        http3,
-        handler,
+    ): NetworkQualityTestSession = checkNotNull(
+        requireClient().startNetworkQualityTest(
+            configURL,
+            outboundTag,
+            serial,
+            maxRuntimeSeconds,
+            http3,
+            handler,
+        ),
     )
 
     fun closeConnection(connectionId: String) {
@@ -241,9 +245,9 @@ internal class SingBoxCommandClient(
                 "sing-box does not support Clash mode $requested"
             }
             suspendCancellableCoroutine { continuation ->
-                // gomobile calls are blocking; cancellation must cancel the native gRPC context.
+                // Native calls are blocking; cancellation must cancel the native gRPC context.
                 continuation.invokeOnCancellation {
-                    val _ = runCatching { active.disconnect() }
+                    disconnect(active)
                 }
                 Dispatchers.IO.asExecutor().execute {
                     runCatching { active.setClashMode(requested) }.fold(
@@ -264,7 +268,7 @@ internal class SingBoxCommandClient(
         requireClient().serviceReload()
     }
 
-    fun serviceStartedAtMillis(): Long = requireClient().startedAt
+    fun serviceStartedAtMillis(): Long = requireClient().getStartedAt()
 
     private fun requireClient(): CommandClient =
         synchronized(access) { client } ?: error("sing-box API is not connected")
@@ -273,20 +277,19 @@ internal class SingBoxCommandClient(
         listener.onConnected()
     }
 
-    override fun disconnected(message: String?) {
+    override fun disconnected(message: String) {
         modeStatus.value = ClashModeStatus(disconnected = true)
-        listener.onDisconnected(message.orEmpty())
+        listener.onDisconnected(message)
     }
 
     override fun writeStatus(message: StatusMessage) {
         listener.onStatus(message)
     }
 
-    override fun initializeClashMode(modeList: StringIterator, currentMode: String) {
-        val supported = modeList.consume()
+    override fun initializeClashMode(modeList: List<String>, currentMode: String) {
         modeStatus.update { status ->
             if (status.disconnected) status else status.copy(
-                supported = supported,
+                supported = modeList,
                 // Android's stack workaround dispatches initialization on a separate goroutine.
                 current = status.current.ifEmpty { currentMode },
             )
@@ -297,16 +300,12 @@ internal class SingBoxCommandClient(
         modeStatus.update { if (it.disconnected) it else it.copy(current = newMode) }
     }
 
-    override fun writeGroups(message: OutboundGroupIterator?) {
-        if (message == null) return
+    override fun writeGroups(message: List<OutboundGroup>) {
         val groups = mutableListOf<SingBoxProxyGroup>()
         val nodes = linkedMapOf<String, SingBoxProxyNode>()
-        while (message.hasNext()) {
-            val group = message.next()
+        for (group in message) {
             val itemNames = mutableListOf<String>()
-            val items = group.items
-            while (items.hasNext()) {
-                val item = items.next()
+            for (item in group.items) {
                 itemNames += item.tag
                 nodes[item.tag] = singBoxProxyNode(
                     name = item.tag,
@@ -332,25 +331,28 @@ internal class SingBoxCommandClient(
         )
     }
 
-    override fun writeOutbounds(message: OutboundGroupItemIterator?) {
-        while (message?.hasNext() == true) {
-            message.next()
-        }
-    }
+    override fun writeOutbounds(message: List<OutboundGroupItem>) = Unit
 
     override fun writeConnectionEvents(events: ConnectionEvents?) {
         if (events == null) return
         val snapshot = synchronized(access) {
-            connections.applyEvents(events)
-            connections.filterState(Libbox.ConnectionStateActive.toInt())
-            val values = mutableListOf<SingBoxConnection>()
+            val page = events.use { batch ->
+                if (client == null) return
+                val active = connections ?: checkNotNull(newConnections()).also { connections = it }
+                active.applyEvents(batch)
+                active.query(
+                    state = ConnectionStateActive.toInt(),
+                    order = ConnectionSortByDate.toInt(),
+                    search = "",
+                    limit = 0,
+                )
+            }
+            val values = ArrayList<SingBoxConnection>(page.items.size)
             var uploadTotal = 0L
             var downloadTotal = 0L
-            val iterator = connections.iterator()
-            while (iterator.hasNext()) {
-                val connection = iterator.next()
-                val process = connection.processInfo
-                val packages = process?.packageNames()?.consume().orEmpty()
+            for (connection in page.items) {
+                val process = connection.processInfo.takeIf { connection.hasProcessInfo }
+                val packages = process?.packageNames.orEmpty()
                 uploadTotal += connection.uplinkTotal
                 downloadTotal += connection.downlinkTotal
                 values += SingBoxConnection(
@@ -358,13 +360,13 @@ internal class SingBoxCommandClient(
                     network = connection.network.lowercase(),
                     inboundType = connection.inboundType,
                     sourceAddress = connection.source,
-                    destinationAddress = connection.displayDestination(),
+                    destinationAddress = connection.displayDestination,
                     process = packages.firstOrNull() ?: process?.userName.orEmpty(),
                     processPath = process?.processPath.orEmpty(),
                     uid = process?.userID?.toLong()?.takeIf { it >= 0L },
                     outbound = connection.outbound,
                     outboundType = connection.outboundType,
-                    chains = connection.chain().consume(),
+                    chains = connection.chain,
                     rule = connection.rule,
                     uploadBytes = connection.uplinkTotal,
                     downloadBytes = connection.downlinkTotal,
@@ -391,9 +393,8 @@ internal class SingBoxCommandClient(
         logWriter.clear()
     }
 
-    override fun writeLogs(messageList: LogIterator?) {
-        while (messageList?.hasNext() == true) {
-            val entry = messageList.next()
+    override fun writeLogs(messageList: List<LogEntry>) {
+        for (entry in messageList) {
             logWriter.append(
                 level = entry.level,
                 message = entry.message,
@@ -421,7 +422,7 @@ internal class SingBoxCommandClient(
                 },
             )
             try {
-                client.connect(CommandClientOptions().apply { addCommand(Libbox.CommandGroup) })
+                client.connect(CommandClientOptions(listOf(CommandGroup), StatusIntervalNanos))
                 withTimeoutOrNull(GroupSnapshotTimeoutMillis.milliseconds) { snapshot.await() }
             } finally {
                 client.disconnect()
@@ -497,10 +498,4 @@ private fun String.toOfficialClashMode(): String = when (lowercase()) {
     "direct" -> "Direct"
     "rule" -> "Rule"
     else -> error("Unknown Clash mode: $this")
-}
-
-private fun StringIterator.consume(): List<String> = buildList {
-    while (this@consume.hasNext()) {
-        add(this@consume.next())
-    }
 }

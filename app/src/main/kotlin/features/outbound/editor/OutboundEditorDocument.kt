@@ -70,7 +70,17 @@ internal data class OutboundEditorDocument(
 
     private val usesRealm: Boolean get() = type == "hysteria2" && value["realm"] is JsonObject
 
+    private val usesQuic: Boolean
+        get() = when (type) {
+            "hysteria", "hysteria2", "tuic" -> true
+            "http" -> effectiveHttpVersion() == 3
+            else -> text("transport.type") == "quic"
+        }
+
     fun isVisible(field: OutboundFieldSpec): Boolean {
+        if ((field.path == "tls.fragment" || field.path == "tls.fragment_fallback_delay") && usesQuic) {
+            return false
+        }
         if (usesRealm && field.path in setOf("server", "server_port", "server_ports", "hop_interval", "hop_interval_max")) {
             return false
         }
@@ -123,8 +133,18 @@ internal data class OutboundEditorDocument(
     fun configurationForExport(): JsonObject {
         val inactivePaths = inactiveOptionPaths()
         var result = if (inactivePaths.isEmpty()) value else JsonObject(value - inactivePaths)
-        if (result["tls"] is JsonObject && !boolean("tls.enabled")) {
-            result = result.setPath("tls", null)
+        val tls = result["tls"] as? JsonObject
+        if (tls != null) {
+            result = when {
+                !boolean("tls.enabled") -> result.setPath("tls", null)
+                usesQuic -> result.setPath(
+                    "tls",
+                    JsonObject(tls - "fragment" - "record_fragment" - "fragment_fallback_delay"),
+                )
+                text("tls.fragment") != "segment" && "fragment_fallback_delay" in tls ->
+                    result.setPath("tls.fragment_fallback_delay", null)
+                else -> result
+            }
         }
         return result.normalizedVlessTransport()
     }
@@ -152,6 +172,9 @@ internal data class OutboundEditorDocument(
                     .toList(),
             )
             else -> JsonPrimitive(text)
+        }
+        if (path == "tls.fragment") {
+            return copy(value = value.setPath("tls.record_fragment", null).setPath(path, element))
         }
         if (type == "vless" && path == "tls.pinned_peer_cert_sha256") {
             // A single pin is native. Only multiple pins need the Xray extension.
@@ -228,6 +251,9 @@ internal data class OutboundEditorDocument(
                 }
             ) {
                 add(OutboundEditorValidationError("server_ports", OutboundEditorValidationReason.INVALID_PORT))
+            }
+            if (boolean("tls.enabled") && !usesQuic && element("tls.record_fragment") != null) {
+                add(OutboundEditorValidationError("tls.fragment", OutboundEditorValidationReason.INVALID_VALUE))
             }
             if (boolean("tls.enabled") && boolean("tls.reality.enabled") && boolean("tls.ech.enabled")) {
                 add(OutboundEditorValidationError("tls.ech.enabled", OutboundEditorValidationReason.REALITY_ECH_CONFLICT))
