@@ -858,6 +858,7 @@
     <string name="selector_target_direct">直连</string>
     <string name="selector_target_endpoint">托管端点</string>
     <string name="selector_target_group">应用分组</string>
+    <string name="selector_target_group_selector">分组 Selector</string>
     <string name="selector_target_locked_by_group">已由应用分组选中并锁定</string>
     <string name="selector_target_outbound">托管出站</string>
     <string name="selector_target_unavailable">不可用出站</string>

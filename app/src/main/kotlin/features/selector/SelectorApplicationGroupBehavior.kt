@@ -6,16 +6,57 @@ package features.selector
 import app.AppState
 import app.ManagedOutboundChoice
 import app.ManagedOutboundChoiceKind
+import app.groupSelectorReference
+
+// Declaration order is the display order in the member picker.
+internal enum class SelectorTargetKind {
+    Group,
+    GroupSelector,
+    Selector,
+    UrlTest,
+    Direct,
+    Endpoint,
+    Outbound,
+    GlobalSelector,
+    Unavailable,
+}
+
+internal data class SelectorTarget(
+    val tag: String,
+    val label: String,
+    val groupName: String? = null,
+    val kind: SelectorTargetKind,
+) {
+    val reference = if (kind == SelectorTargetKind.GroupSelector) groupSelectorReference(tag) else tag
+}
+
+internal fun buildSelectorTargets(choices: List<ManagedOutboundChoice>): List<SelectorTarget> = buildList {
+    for (choice in choices) {
+        val kind = when (choice.kind) {
+            ManagedOutboundChoiceKind.Group -> SelectorTargetKind.Group
+            ManagedOutboundChoiceKind.Selector -> SelectorTargetKind.Selector
+            ManagedOutboundChoiceKind.UrlTest -> SelectorTargetKind.UrlTest
+            ManagedOutboundChoiceKind.Outbound -> SelectorTargetKind.Outbound
+            ManagedOutboundChoiceKind.Endpoint -> SelectorTargetKind.Endpoint
+            ManagedOutboundChoiceKind.Direct -> SelectorTargetKind.Direct
+            ManagedOutboundChoiceKind.GlobalSelector -> SelectorTargetKind.GlobalSelector
+        }
+        val target = SelectorTarget(choice.tag, choice.label, choice.groupName, kind)
+        add(target)
+        if (kind == SelectorTargetKind.Group) add(target.copy(kind = SelectorTargetKind.GroupSelector))
+    }
+}.sortedBy(SelectorTarget::kind)
 
 internal fun selectorEffectiveMemberTags(
     state: AppState,
     memberReferences: List<String>,
-    targets: List<ManagedOutboundChoice>,
-): List<String> = state.expandSelectorMemberReferences(
+    targets: List<SelectorTarget>,
+): List<String> = expandSelectorMemberReferences(
     references = memberReferences,
+    groups = state.selectorGroupMembersByReference(),
     availableMemberTags = targets
-        .filterNot { target -> target.kind == ManagedOutboundChoiceKind.Group }
-        .map(ManagedOutboundChoice::tag),
+        .filterNot { target -> target.kind == SelectorTargetKind.Group }
+        .map(SelectorTarget::tag),
 )
 
 internal fun selectorInteractiveTargetTags(
@@ -55,12 +96,3 @@ internal fun updateSelectorMemberReferencesForMatches(
     }
     return (updated + selectableMatches).distinct()
 }
-
-internal val ManagedOutboundChoice.selectorTargetPriority: Int
-    get() = when (kind) {
-        ManagedOutboundChoiceKind.Group -> 0
-        ManagedOutboundChoiceKind.Selector -> 1
-        ManagedOutboundChoiceKind.UrlTest -> 2
-        ManagedOutboundChoiceKind.Direct -> 3
-        else -> 4
-    }

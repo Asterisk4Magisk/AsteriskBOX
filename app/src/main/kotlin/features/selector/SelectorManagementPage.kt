@@ -84,7 +84,6 @@ import app.LocalIsWideScreen
 import app.LocalNavigator
 import app.LocalUpdateAppState
 import app.ManagedOutboundChoice
-import app.ManagedOutboundChoiceKind
 import app.OutboundGroupState
 import app.R
 import app.SingBoxSelectorState
@@ -672,24 +671,6 @@ private fun SelectorEmptyState(hasQuery: Boolean) {
     }
 }
 
-private data class SelectorTargetUi(
-    val tag: String,
-    val label: String,
-    val groupName: String? = null,
-    val kind: SelectorTargetKind,
-)
-
-private enum class SelectorTargetKind {
-    Group,
-    Selector,
-    UrlTest,
-    Outbound,
-    Endpoint,
-    Direct,
-    GlobalSelector,
-    Unavailable,
-}
-
 @Composable
 internal fun SelectorEditorScaffold(
     outerPadding: PaddingValues,
@@ -763,24 +744,27 @@ internal fun SelectorEditorScaffold(
         )
     }
     val targets = remember(targetChoices, selector?.outbounds) {
-        val available = buildSelectorTargets(targetChoices)
-        available + selector?.outbounds
+        val available = targetChoices.mapTo(mutableSetOf(), SelectorTarget::reference)
+        targetChoices + selector?.outbounds
             .orEmpty()
-            .filterNot { member -> available.any { target -> target.tag == member } }
+            .filterNot(available::contains)
+            .distinct()
             .map { member ->
-                SelectorTargetUi(
+                SelectorTarget(
                     tag = member,
                     label = "",
                     kind = SelectorTargetKind.Unavailable,
                 )
             }
     }
-    val targetsByTag = remember(targets) { targets.associateBy(SelectorTargetUi::tag) }
+    val targetsByTag = remember(targetChoices) {
+        targetChoices.filterNot { it.kind == SelectorTargetKind.Group }.associateBy(SelectorTarget::tag)
+    }
     val searchResult = remember(targets, query, regexEnabled, nodesOnly) {
         filterSelectorTargets(
             targets = targets.filter { !nodesOnly || it.kind == SelectorTargetKind.Outbound }.map { target ->
                 SelectorTargetSearchCandidate(
-                    tag = target.tag,
+                    tag = target.reference,
                     label = target.label,
                     groupName = target.groupName,
                 )
@@ -792,7 +776,7 @@ internal fun SelectorEditorScaffold(
     val visibleTargetTags = searchResult.matchedTags
     val visibleTargets = remember(targets, visibleTargetTags) {
         val visibleTargetTagSet = visibleTargetTags.toSet()
-        targets.filter { target -> target.tag in visibleTargetTagSet }
+        targets.filter { target -> target.reference in visibleTargetTagSet }
     }
     val regexMemberTags = remember(state, selector, nodeNameRegex, nodeNameRegexInvalid, matchOutboundGroupIds) {
         if (nodeNameRegexInvalid) {
@@ -1427,18 +1411,19 @@ internal fun SelectorEditorScaffold(
                         )
                     }
                 }
-                items(visibleTargets, key = SelectorTargetUi::tag) { target ->
+                items(visibleTargets, key = SelectorTarget::reference) { target ->
+                    val locked = target.reference in lockedOutboundTags
                     SelectorTargetRow(
                         target = target,
-                        selected = target.tag in memberReferences || target.tag in effectiveMembers,
-                        enabled = target.tag !in lockedOutboundTags,
-                        lockedByGroup = target.tag in lockedOutboundTags,
+                        selected = target.reference in memberReferences || locked,
+                        enabled = !locked,
+                        lockedByGroup = locked,
                         modifier = Modifier.animateItem(
                             fadeInSpec = memberFadeIn,
                             fadeOutSpec = memberFadeOut,
                             placementSpec = memberPlacement,
                         ),
-                        onClick = { toggleMember(target.tag) },
+                        onClick = { toggleMember(target.reference) },
                     )
                 }
             }
@@ -1586,7 +1571,7 @@ private fun SelectorMatchGroupPicker(
 
 @Composable
 private fun SelectorMatchedMemberRow(
-    target: SelectorTargetUi,
+    target: SelectorTarget,
     modifier: Modifier = Modifier,
 ) {
     Card(
@@ -1615,7 +1600,7 @@ private fun SelectorMatchedMemberRow(
 
 @Composable
 private fun SelectorTargetRow(
-    target: SelectorTargetUi,
+    target: SelectorTarget,
     selected: Boolean,
     enabled: Boolean,
     lockedByGroup: Boolean,
@@ -1653,7 +1638,7 @@ private fun SelectorTargetRow(
             Icon(
                 when (target.kind) {
                     SelectorTargetKind.Group -> Icons.Rounded.Folder
-                    SelectorTargetKind.Selector -> Icons.Rounded.Tune
+                    SelectorTargetKind.GroupSelector, SelectorTargetKind.Selector -> Icons.Rounded.Tune
                     SelectorTargetKind.UrlTest -> Icons.Rounded.Speed
                     SelectorTargetKind.Outbound -> Icons.Rounded.Router
                     SelectorTargetKind.Endpoint -> Icons.Rounded.VpnLock
@@ -1678,6 +1663,7 @@ private fun SelectorTargetRow(
                     stringResource(
                         when (target.kind) {
                             SelectorTargetKind.Group -> R.string.selector_target_group
+                            SelectorTargetKind.GroupSelector -> R.string.selector_target_group_selector
                             SelectorTargetKind.Selector -> R.string.selector_type_selector
                             SelectorTargetKind.UrlTest -> R.string.selector_type_urltest
                             SelectorTargetKind.Outbound -> R.string.selector_target_outbound
@@ -1700,27 +1686,8 @@ private fun SelectorTargetRow(
     }
 }
 
-private fun buildSelectorTargets(
-    choices: List<ManagedOutboundChoice>,
-): List<SelectorTargetUi> = choices.map { choice ->
-    SelectorTargetUi(
-        tag = choice.tag,
-        label = choice.label,
-        groupName = choice.groupName,
-        kind = when (choice.kind) {
-            ManagedOutboundChoiceKind.Group -> SelectorTargetKind.Group
-            ManagedOutboundChoiceKind.Selector -> SelectorTargetKind.Selector
-            ManagedOutboundChoiceKind.UrlTest -> SelectorTargetKind.UrlTest
-            ManagedOutboundChoiceKind.Outbound -> SelectorTargetKind.Outbound
-            ManagedOutboundChoiceKind.Endpoint -> SelectorTargetKind.Endpoint
-            ManagedOutboundChoiceKind.Direct -> SelectorTargetKind.Direct
-            ManagedOutboundChoiceKind.GlobalSelector -> SelectorTargetKind.GlobalSelector
-        },
-    )
-}
-
 @Composable
-private fun SelectorTargetUi.displayLabel(): String = when (kind) {
+private fun SelectorTarget.displayLabel(): String = when (kind) {
     SelectorTargetKind.Direct -> stringResource(R.string.routing_direct)
     SelectorTargetKind.GlobalSelector -> stringResource(R.string.routing_global)
     SelectorTargetKind.Unavailable -> stringResource(R.string.selector_target_unavailable)

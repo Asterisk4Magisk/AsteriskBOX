@@ -8,7 +8,6 @@ import app.DefaultSingBoxUrlTestIdleTimeout
 import app.DefaultSingBoxUrlTestInterval
 import app.DefaultSingBoxUrlTestTolerance
 import app.DefaultSingBoxUrlTestUrl
-import app.ManagedOutboundChoice
 import app.OutboundGroupState
 import app.SingBoxSelectorTypeSelector
 import app.SingBoxSelectorTypeUrlTest
@@ -26,12 +25,14 @@ import java.net.URI
 internal fun selectorTargetChoices(
     state: AppState,
     selectorId: Int = 0,
-): List<ManagedOutboundChoice> = selectableManagedOutbounds(
-    state = state,
-    excludedTag = state.selectors.firstOrNull { selector -> selector.id == selectorId }?.tag.orEmpty(),
-    excludedSelectorId = selectorId,
-    includeGlobalSelector = false,
-).sortedBy(ManagedOutboundChoice::selectorTargetPriority)
+): List<SelectorTarget> = buildSelectorTargets(
+    selectableManagedOutbounds(
+        state = state,
+        excludedTag = state.selectors.firstOrNull { selector -> selector.id == selectorId }?.tag.orEmpty(),
+        excludedSelectorId = selectorId,
+        includeGlobalSelector = false,
+    ),
+)
 
 internal fun selectorCardMemberCount(memberTags: Iterable<String>): Int = memberTags.count()
 
@@ -115,7 +116,7 @@ internal fun validateSelectorDraft(
             .filter(String::isNotEmpty)
             .toSet()
         val memberReferences = availableTargets
-            .map(ManagedOutboundChoice::tag)
+            .map(SelectorTarget::reference)
             .filter(requestedMembers::contains)
         require(memberReferences.size == requestedMembers.size) {
             "Selector contains an unavailable outbound"

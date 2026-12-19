@@ -10,11 +10,13 @@ import app.SingBoxSelectorTypeUrlTest
 import app.managedOutboundGroupLandingMemberTag
 import app.managedOutboundGroupLandingTag
 import app.managedOutboundGroupSelectorTag
+import app.selectorMemberTag
 import engine.singbox.plugin.PluginOutbounds
 import engine.singbox.plugin.supportsPluginGroupLanding
 import engine.singbox.plugin.xrayOnlyVlessFeatures
 import features.outbound.model.SupportedSingBoxProxyOutboundTypes
 import features.selector.expandSelectorMemberReferences
+import features.selector.selectorGroupMembersByReference
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -50,7 +52,8 @@ internal fun AppState.groupLandingTargets(
     val selectorsByTag = selectors.filter { selector ->
         selector.type == SingBoxSelectorTypeSelector || selector.type == SingBoxSelectorTypeUrlTest
     }.associateBy { it.tag }
-    val availableTags = outboundsByTag.keys + selectorsByTag.keys + endpoints.map { it.tag } +
+    val groupMembers = selectorGroupMembersByReference()
+    val availableTags = outboundsByTag.keys + selectorsByTag.keys + groupMembers.keys + endpoints.map { it.tag } +
         APP_DIRECT_OUTBOUND + APP_GLOBAL_SELECTOR
     val groupsWithLanding = outboundGroups.filter { it.enabled && (it.id == editedGroupId || it.landing.isNotBlank()) }
         .mapTo(mutableSetOf()) { managedOutboundGroupSelectorTag(it.id, it.name) }
@@ -61,11 +64,22 @@ internal fun AppState.groupLandingTargets(
         if (tag in resolved) return resolved[tag]
         if (!resolving.add(tag)) return null
         val selector = selectorsByTag[tag]
-        val outbound = if (selector == null) {
+        val outbound = if (tag in groupMembers && tag !in groupsWithLanding) {
+            // A nested group selector must stay a selector when the landing chain is copied.
+            val members = groupMembers.getValue(tag).filter(outboundsByTag::containsKey)
+            if (members.isEmpty()) null else buildSelectorOutbound(
+                tag = tag,
+                members = members,
+                default = members.first(),
+                interruptExistConnections = true,
+            )
+        } else if (selector == null) {
             outboundsByTag[tag]
         } else {
-            val members = if (selector.outbounds.any { it.trim() in groupsWithLanding }) emptyList() else {
-                expandSelectorMemberReferences(selector.outbounds, availableTags)
+            val members = if (selector.outbounds.any { it.trim().selectorMemberTag() in groupsWithLanding }) {
+                emptyList()
+            } else {
+                expandSelectorMemberReferences(selector.outbounds, availableTags, groupMembers)
             }
             when {
                 members.isEmpty() -> null

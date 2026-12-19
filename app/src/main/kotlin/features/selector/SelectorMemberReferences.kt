@@ -6,25 +6,25 @@ package features.selector
 import app.AppState
 import app.OutboundGroupState
 import app.OutboundState
+import app.groupSelectorReference
 import app.managedOutboundGroupSelectorTag
 
 internal fun AppState.selectorGroupMembersByReference(): Map<String, List<String>> = buildMap {
+    val byGroup = outbounds.groupBy(OutboundState::groupId)
     outboundGroups
         .filter(OutboundGroupState::enabled)
         .forEach { group ->
             put(
                 managedOutboundGroupSelectorTag(group.id, group.name),
-                outbounds
-                    .filter { outbound -> outbound.groupId == group.id }
-                    .map(OutboundState::tag)
-                    .distinct(),
+                byGroup[group.id].orEmpty().map(OutboundState::tag).distinct(),
             )
         }
 }
 
-internal fun AppState.expandSelectorMemberReferences(
+internal fun expandSelectorMemberReferences(
     references: Iterable<String>,
     availableMemberTags: Iterable<String>,
+    groups: Map<String, List<String>>,
     landingTags: Map<String, String> = emptyMap(),
 ): List<String> {
     val requested = references
@@ -35,14 +35,11 @@ internal fun AppState.expandSelectorMemberReferences(
         .filter(String::isNotEmpty)
         .distinct()
     val available = availableMembers.toSet()
-    val groups = selectorGroupMembersByReference()
-    val groupMembers = groups
-        .asSequence()
-        .filter { [reference, _] -> reference in requested }
-        .flatMap { [_, members] -> members.asSequence() }
-        .toSet()
-    val independentMembers = availableMembers.asSequence()
-        .filter { member -> member in requested && member !in groups && member !in groupMembers }
+    val groupMembers = selectedGroupMembers(groups, requested)
+    val independentMembers = availableMembers.asSequence().filter { member ->
+        if (member in groups) groupSelectorReference(member) in requested
+        else member in requested && member !in groupMembers
+    }
     return (groupMembers.asSequence().map { member -> landingTags[member] ?: member } + independentMembers)
         .filter(available::contains)
         .distinct()
@@ -55,9 +52,14 @@ internal fun AppState.selectorGroupLockedOutboundTags(
     val requested = references
         .map(String::trim)
         .filterTo(mutableSetOf(), String::isNotEmpty)
-    return selectorGroupMembersByReference()
-        .asSequence()
-        .filter { [reference, _] -> reference in requested }
-        .flatMap { [_, members] -> members.asSequence() }
-        .toSet()
+    return selectedGroupMembers(selectorGroupMembersByReference(), requested)
+}
+
+private fun selectedGroupMembers(
+    groups: Map<String, List<String>>,
+    requested: Set<String>,
+): Set<String> = buildSet {
+    for ([reference, members] in groups) {
+        if (reference in requested) addAll(members)
+    }
 }

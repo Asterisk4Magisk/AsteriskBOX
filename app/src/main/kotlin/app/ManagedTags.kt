@@ -73,6 +73,14 @@ internal fun managedSelectorTag(id: Int, remarks: String): String =
 internal fun managedOutboundGroupSelectorTag(id: Int, name: String): String =
     "outbound_group_${id}_${sanitizeManagedTagPart(name)}"
 
+// In a custom selector's member list, a bare group tag expands to its nodes.
+// Only a direct reference to the group's selector needs a distinct storage key.
+private const val GroupSelectorReferencePrefix = "selector:"
+
+internal fun groupSelectorReference(groupTag: String): String = GroupSelectorReferencePrefix + groupTag
+
+internal fun String.selectorMemberTag(): String = removePrefix(GroupSelectorReferencePrefix)
+
 internal fun managedOutboundGroupLandingTag(id: Int): String =
     "outbound_group_landing_$id"
 

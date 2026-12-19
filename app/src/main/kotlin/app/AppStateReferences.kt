@@ -226,12 +226,7 @@ internal fun AppState.withCanonicalManagedTagReferences(): AppState {
         endpoints = endpoints.map { endpoint ->
             endpoint.withCanonicalManagedReferences(resolve)
         },
-        selectors = selectors.map { selector ->
-            selector.copy(
-                outbounds = selector.outbounds.map(resolve),
-                default = resolve(selector.default),
-            )
-        },
+        selectors = selectors.map { it.withCanonicalManagedReferences(resolve) },
         selectorSelections = buildMap {
             this@withCanonicalManagedTagReferences.selectorSelections.forEach { [selector, target] ->
                 put(resolve(selector), resolve(target))
@@ -269,12 +264,7 @@ internal fun AppState.withReplacedManagedTag(
         },
         outbounds = outbounds.map { outbound -> outbound.withCanonicalManagedReferences(resolve) },
         endpoints = endpoints.map { endpoint -> endpoint.withCanonicalManagedReferences(resolve) },
-        selectors = selectors.map { selector ->
-            selector.copy(
-                outbounds = selector.outbounds.map(resolve),
-                default = resolve(selector.default),
-            )
-        },
+        selectors = selectors.map { it.withCanonicalManagedReferences(resolve) },
         selectorSelections = selectorSelections.mapKeys { entry -> resolve(entry.key) }
             .mapValues { entry -> resolve(entry.value) },
         routeFinal = resolve(routeFinal),
@@ -294,6 +284,14 @@ internal fun AppState.withReplacedManagedTag(
     )
     return if (replaced == this) this else replaced
 }
+
+private fun SingBoxSelectorState.withCanonicalManagedReferences(resolve: (String) -> String) = copy(
+    outbounds = outbounds.map { reference ->
+        val tag = reference.selectorMemberTag()
+        if (tag == reference) resolve(tag) else groupSelectorReference(resolve(tag))
+    },
+    default = resolve(default),
+)
 
 internal fun AppState.currentManagedTagsByIdentity(): Map<ManagedTagIdentity, String> = buildMap {
     fun add(tag: String) {
@@ -1096,11 +1094,14 @@ private class ManagedOutboundReferenceIndex(state: AppState) {
         APP_DIRECT_OUTBOUND -> emptyList()
         APP_GLOBAL_SELECTOR -> globalDependencies
         in selectorsByTag -> selectorsByTag.getValue(tag).value.let { selector ->
-            if (selector.nodeNameRegex.isBlank()) selector.outbounds else emptyList()
+            if (selector.nodeNameRegex.isBlank()) selector.outbounds.map(String::selectorMemberTag) else emptyList()
         }
-        in groupsByTag -> outboundsByGroup[groupsByTag.getValue(tag).value.id]
-            .orEmpty()
-            .map(IndexedOutbound::tag)
+        in groupsByTag -> groupsByTag.getValue(tag).value.let { group ->
+            buildList {
+                outboundsByGroup[group.id].orEmpty().mapTo(this, IndexedOutbound::tag)
+                if (group.landing.isNotBlank()) add(group.landing)
+            }
+        }
         else -> {
             val managedOutbound = outboundsByTag[tag]
             val managedJson = managedOutbound?.json ?: endpointsByTag[tag]?.json
