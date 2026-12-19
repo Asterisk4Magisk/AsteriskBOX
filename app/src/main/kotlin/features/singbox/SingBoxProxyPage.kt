@@ -25,9 +25,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
@@ -206,7 +204,6 @@ internal fun SingBoxProxyContent(
     navigationIcon: @Composable () -> Unit = {},
     extraActions: @Composable () -> Unit = {},
     containerColor: Color = MaterialTheme.colorScheme.background,
-    pagerOverscrollEnabled: Boolean = true,
 ) {
     val initialRuntimeState = remember(runtime) { runtime.state.value.toProxyPageRuntimeState() }
     val runtimeState by remember(runtime) {
@@ -707,11 +704,9 @@ internal fun SingBoxProxyContent(
                                 }
                             }
                         }
-                    } else HorizontalPager(
+                    } else SingBoxProxyGroupPager(
                         state = groupPagerState,
-                        overscrollEffect = if (pagerOverscrollEnabled) rememberOverscrollEffect() else null,
                         modifier = Modifier.fillMaxSize(),
-                        verticalAlignment = Alignment.Top,
                     ) { page ->
                         val group = visibleProxies.groups.getOrNull(page)
                         val sortGroup = sortSnapshot.proxies.groups.firstOrNull { it.name == group?.name }
