@@ -205,6 +205,7 @@ internal fun SingBoxProxyContent(
     isWideScreen: Boolean,
     navigationIcon: @Composable () -> Unit = {},
     extraActions: @Composable () -> Unit = {},
+    containerColor: Color = MaterialTheme.colorScheme.background,
     pagerOverscrollEnabled: Boolean = true,
 ) {
     val initialRuntimeState = remember(runtime) { runtime.state.value.toProxyPageRuntimeState() }
@@ -469,6 +470,7 @@ internal fun SingBoxProxyContent(
     }
 
     AsteriskScaffold(
+        containerColor = containerColor,
         topBar = {
             Column {
                 AsteriskSearchTopAppBar(
