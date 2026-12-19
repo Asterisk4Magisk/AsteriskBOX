@@ -25,6 +25,7 @@ import engine.singbox.runtime.SingBoxProxiesState
 import engine.singbox.runtime.SingBoxTrafficSample
 import engine.vpn.AndroidLibboxRuntime
 import features.logs.AndroidAppLogger
+import features.singbox.ProxySelectionActivity
 import features.quicksettings.RootQuickSettingsOperationService
 import io.nekohasekai.libbox.StatusMessage
 import java.math.BigInteger
@@ -39,7 +40,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.channels.awaitClose
-import system.AndroidLauncherIcon
 import system.ScreenInteractiveObserver
 import utils.toReadableBytes
 import kotlin.time.Duration.Companion.milliseconds
@@ -72,7 +72,7 @@ class SingBoxTrafficStatsNotificationService : Service() {
         PendingIntent.getActivity(
             this,
             0,
-            AndroidLauncherIcon.launchIntent(this),
+            ProxySelectionActivity.launchIntent(this),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
     }

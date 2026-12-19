@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
@@ -82,7 +83,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.AppServices
+import app.AppState
 import app.LocalAppServices
 import app.LocalAppStateStore
 import app.LocalIsWideScreen
@@ -114,7 +115,9 @@ import engine.singbox.runtime.canStartProxyDelayTest
 import engine.singbox.runtime.allDelayTestingBaselines
 import engine.singbox.runtime.SingBoxProxyGroup
 import engine.singbox.runtime.SingBoxProxyNode
+import engine.singbox.runtime.SingBoxRuntimeRepository
 import engine.singbox.runtime.SingBoxRuntimeState
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -131,6 +134,7 @@ import ui.components.AsteriskSearchTopAppBar
 import ui.components.AsteriskSelectionCard
 import ui.components.AsteriskTopBarControls
 import ui.components.localizedLabel
+import ui.feedback.AndroidToastTipNotifier
 import ui.isInDarkTheme
 import ui.layout.pageContentPaddingWithCutout
 import ui.layout.pageListPadding
@@ -171,9 +175,6 @@ private data class SingBoxDelaySortSnapshot(
     val failedNodes: Set<String>,
 )
 
-private fun AppServices.singBoxProxyPageRuntimeSnapshot() =
-    singBoxRuntime.state.value.toProxyPageRuntimeState()
-
 @Composable
 fun SingBoxProxyPage(
     padding: PaddingValues,
@@ -182,24 +183,48 @@ fun SingBoxProxyPage(
     val appState by LocalAppStateStore.current.collectAppState()
     val updateAppState = LocalUpdateAppState.current
     val services = LocalAppServices.current
-    val runtimeState by remember(services.singBoxRuntime) {
-        services.singBoxRuntime.state
+    SingBoxProxyContent(
+        padding = padding,
+        appState = appState,
+        updateAppState = updateAppState,
+        runtime = services.singBoxRuntime,
+        appScope = services.appScope,
+        tipNotifier = services.tipNotifier,
+        isWideScreen = isWideScreen,
+    )
+}
+
+@Composable
+internal fun SingBoxProxyContent(
+    padding: PaddingValues,
+    appState: AppState,
+    updateAppState: ((AppState) -> AppState) -> Unit,
+    runtime: SingBoxRuntimeRepository,
+    appScope: CoroutineScope,
+    tipNotifier: AndroidToastTipNotifier,
+    isWideScreen: Boolean,
+    navigationIcon: @Composable () -> Unit = {},
+    extraActions: @Composable () -> Unit = {},
+    pagerOverscrollEnabled: Boolean = true,
+) {
+    val initialRuntimeState = remember(runtime) { runtime.state.value.toProxyPageRuntimeState() }
+    val runtimeState by remember(runtime) {
+        runtime.state
             .map(SingBoxRuntimeState::toProxyPageRuntimeState)
             .distinctUntilChanged()
-    }.collectAsState(initial = services.singBoxProxyPageRuntimeSnapshot())
+    }.collectAsState(initial = initialRuntimeState)
     val scope = rememberCoroutineScope()
-    val tipNotifier = services.tipNotifier
     val runtimeUnavailableMessage = stringResource(R.string.sing_box_proxies_runtime_unavailable)
     val selectFailedMessage = stringResource(R.string.sing_box_proxies_select_failed)
     val delayFailedMessage = stringResource(R.string.sing_box_proxies_delay_failed)
 
     LaunchedEffect(
-        services.singBoxRuntime,
+        runtime,
         appState.proxyRunning,
         appState.runMode,
     ) {
         if (appState.proxyRunning) {
-            services.singBoxRuntime.refreshProxies(appState)
+            runtime.refreshProxies(appState)
         }
     }
     val runtimeProxies = runtimeState.proxies
@@ -400,8 +425,8 @@ fun SingBoxProxyPage(
         val request = Any()
         selectionRequests[group.name] = request
         // Finish the DNS transaction even if this page leaves composition.
-        services.appScope.launch(Dispatchers.Main.immediate) {
-            services.singBoxRuntime.selectProxy(appState, group.name, node.name)
+        appScope.launch(Dispatchers.Main.immediate) {
+            runtime.selectProxy(appState, group.name, node.name)
                 .onSuccess {
                     if (selectionRequests[group.name] === request) {
                         pendingSelections = pendingSelections - group.name
@@ -427,18 +452,18 @@ fun SingBoxProxyPage(
         if (!requireRuntime() || !runtimeState.userDelayTestAllowed) return
         val stateSnapshot = appState
         val groupName = group.name
-        services.appScope.launch {
-            services.singBoxRuntime.testGroupDelay(stateSnapshot, groupName)
+        appScope.launch {
+            runtime.testGroupDelay(stateSnapshot, groupName)
                 .onFailure { error -> tipNotifier.showError(error, delayFailedMessage) }
         }
     }
 
     fun testProxy(node: SingBoxProxyNode) {
-        if (!requireRuntime() || !services.singBoxRuntime.state.value.canStartProxyDelayTest(node.name)) return
+        if (!requireRuntime() || !runtime.state.value.canStartProxyDelayTest(node.name)) return
         val stateSnapshot = appState
         val proxyName = node.name
-        services.appScope.launch {
-            services.singBoxRuntime.testProxyDelay(stateSnapshot, proxyName)
+        appScope.launch {
+            runtime.testProxyDelay(stateSnapshot, proxyName)
                 .onFailure { error -> tipNotifier.showError(error, delayFailedMessage) }
         }
     }
@@ -452,7 +477,9 @@ fun SingBoxProxyPage(
                     placeholder = stringResource(R.string.sing_box_proxies_search),
                     searchAvailable = contentState != SingBoxProxyContentState.ServiceStopped,
                     title = { Text(stringResource(R.string.sing_box_proxies_title)) },
+                    navigationIcon = navigationIcon,
                     actions = {
+                        extraActions()
                         AnimatedVisibility(
                             visible = contentState != SingBoxProxyContentState.ServiceStopped,
                             enter = AsteriskMotion.fadeEnter(contentEffectsMotion),
@@ -680,6 +707,7 @@ fun SingBoxProxyPage(
                         }
                     } else HorizontalPager(
                         state = groupPagerState,
+                        overscrollEffect = if (pagerOverscrollEnabled) rememberOverscrollEffect() else null,
                         modifier = Modifier.fillMaxSize(),
                         verticalAlignment = Alignment.Top,
                     ) { page ->

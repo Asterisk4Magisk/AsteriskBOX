@@ -370,6 +370,7 @@
     <string name="sing_box_proxies_service_stopped_summary">Start the service from Home to view proxy selectors.</string>
     <string name="sing_box_proxies_service_stopped_title">Proxy service is not running</string>
     <string name="sing_box_proxies_title">Proxies</string>
+    <string name="sing_box_proxies_open_main">Open main screen</string>
 
     <!-- Connection test -->
     <string name="connection_test_concurrent">Test concurrency</string>

@@ -1,0 +1,146 @@
+// Copyright 2026, AsteriskBOX contributors
+// SPDX-License-Identifier: GPL-3.0
+
+package features.singbox
+
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import app.AppState
+import app.AsteriskApplication
+import app.LocalAppChromeState
+import app.LocalIsWideScreen
+import app.R
+import app.collectAppChromeState
+import app.collectAppState
+import app.effects.SingBoxRuntimeSynchronizer
+import app.effects.ProxyStatusSynchronizer
+import app.observeScreenshotProtection
+import data.AppSettingsPreferences
+import features.settings.locale.ProvideAppLanguage
+import features.settings.locale.localizedAppContext
+import system.AndroidLauncherIcon
+import system.currentSystemUiSnapshot
+import system.setRecentTasksHidden
+import ui.AppTheme
+import ui.components.AsteriskModalBottomSheet
+import ui.feedback.AndroidToastTipNotifier
+import ui.icons.AsteriskIcons as Icons
+import ui.keyColorFor
+import ui.layout.LocalAdaptiveWindow
+import ui.layout.rememberAdaptiveWindow
+
+class ProxySelectionActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        val settings = AppSettingsPreferences(newBase).load()
+        super.attachBaseContext(newBase.localizedAppContext(settings.languageMode, settings.colorMode))
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setRecentTasksHidden(true)
+        enableEdgeToEdge()
+        observeScreenshotProtection()
+        setContent {
+            ProxySelectionSheet(
+                application = application as AsteriskApplication,
+                onDismiss = ::finishAndRemoveTask,
+                onOpenMain = {
+                    startActivity(AndroidLauncherIcon.launchIntent(this))
+                    finishAndRemoveTask()
+                },
+            )
+        }
+    }
+
+    companion object {
+        fun launchIntent(context: Context): Intent =
+            Intent(context, ProxySelectionActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+    }
+}
+
+@Composable
+private fun ProxySelectionSheet(
+    application: AsteriskApplication,
+    onDismiss: () -> Unit,
+    onOpenMain: () -> Unit,
+) {
+    val stateStore = application.stateStore
+    val appState by stateStore.collectAppState()
+    val chromeState by stateStore.collectAppChromeState()
+    val systemUi = application.currentSystemUiSnapshot()
+    val window = rememberAdaptiveWindow()
+    val updateAppState: ((AppState) -> AppState) -> Unit = remember(stateStore) {
+        { transform -> stateStore.update(transform) }
+    }
+    val notifier = remember(application) { AndroidToastTipNotifier(application) }
+
+    // The sheet can be the first UI opened after the app process was reclaimed.
+    SingBoxRuntimeSynchronizer(stateStore, application.singBoxRuntimeLifecycle)
+    ProxyStatusSynchronizer(stateStore, application.proxyEngine, updateAppState)
+
+    ProvideAppLanguage(chromeState.languageMode, systemUi.locale) {
+        AppTheme(
+            colorMode = chromeState.colorMode,
+            keyColor = keyColorFor(chromeState.seedIndex),
+            systemDark = systemUi.isDark,
+            transparentWindow = true,
+        ) {
+            CompositionLocalProvider(
+                LocalAppChromeState provides chromeState,
+                LocalAdaptiveWindow provides window,
+                LocalIsWideScreen provides false,
+            ) {
+                AsteriskModalBottomSheet(
+                    show = true,
+                    onDismissRequest = onDismiss,
+                    foldedDismissGestures = true,
+                ) {
+                    Box(Modifier.fillMaxWidth().height(window.height * 0.85f)) {
+                        SingBoxProxyContent(
+                            padding = PaddingValues(0.dp),
+                            appState = appState,
+                            updateAppState = updateAppState,
+                            runtime = application.singBoxRuntime,
+                            appScope = application.appScope,
+                            tipNotifier = notifier,
+                            isWideScreen = false,
+                            // Material3 BottomSheet counts horizontal fling velocity twice.
+                            pagerOverscrollEnabled = false,
+                            navigationIcon = {
+                                IconButton(onClick = onDismiss) {
+                                    Icon(Icons.Rounded.Close, stringResource(R.string.common_close))
+                                }
+                            },
+                            extraActions = {
+                                IconButton(onClick = onOpenMain) {
+                                    Icon(
+                                        Icons.AutoMirrored.Rounded.OpenInNew,
+                                        stringResource(R.string.sing_box_proxies_open_main),
+                                    )
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
