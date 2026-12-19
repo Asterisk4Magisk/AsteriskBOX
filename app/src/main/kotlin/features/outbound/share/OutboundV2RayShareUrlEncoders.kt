@@ -149,7 +149,7 @@ private fun JsonObject.encodeVmessAeadShareUrl(
             "sid",
             "ech",
         )
-    require(tls.parameters.count { (name, _) -> name == "ech" } <= 1) {
+    require(tls.parameters.count { [name, _] -> name == "ech" } <= 1) {
         "VMessAEAD URL supports at most one ECH config"
     }
     return buildShareUri(
@@ -381,7 +381,7 @@ private fun JsonObject.extraLinkHeaders(): String? {
 
 private fun JsonObject.singleWebSocketHost(): String {
     val headers = objectValue("headers") ?: return ""
-    val meaningful = headers.entries.filter { (name, value) ->
+    val meaningful = headers.entries.filter { [name, value] ->
         name.equals("Host", ignoreCase = true) && value.isMeaningfulShareValue()
     }
     if (meaningful.isEmpty()) return ""

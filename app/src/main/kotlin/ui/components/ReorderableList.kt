@@ -75,7 +75,7 @@ internal fun rememberAsteriskReorderableLazyGridState(
         lazyGridState = lazyGridState,
         scrollThresholdPadding = scrollThresholdPadding,
     ) { from, to ->
-        val (fromIndex, toIndex) = translateAsteriskReorderableLazyGridMove(
+        val [fromIndex, toIndex] = translateAsteriskReorderableLazyGridMove(
             fromIndex = from.index,
             toIndex = to.index,
             itemCount = itemCount,
@@ -100,7 +100,7 @@ internal fun rememberAsteriskReorderableLazyListState(
         lazyListState = lazyListState,
         scrollThresholdPadding = scrollThresholdPadding,
     ) { from, to ->
-        val (fromIndex, toIndex) = translateAsteriskReorderableLazyGridMove(
+        val [fromIndex, toIndex] = translateAsteriskReorderableLazyGridMove(
             fromIndex = from.index,
             toIndex = to.index,
             itemCount = itemCount,

@@ -147,7 +147,7 @@ internal fun DnsManagementPage(
         putAll(ruleSetChoices)
         putAll(inboundChoices)
         putAll(preferredByChoices)
-        matchResponseChoices.forEach { (choice, label) ->
+        matchResponseChoices.forEach { [choice, label] ->
             put(choice.value, label)
         }
     }

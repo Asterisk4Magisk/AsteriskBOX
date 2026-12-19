@@ -56,7 +56,7 @@ private fun JsonObject?.hasIndependentXrayDownload(): Boolean =
 private fun JsonObject?.hasXrayOption(
     name: String,
     matches: (JsonElement) -> Boolean = { !it.isEmptyValue() },
-): Boolean = this?.entries?.any { (key, value) -> key.equals(name, ignoreCase = true) && matches(value) } == true
+): Boolean = this?.entries?.any { [key, value] -> key.equals(name, ignoreCase = true) && matches(value) } == true
 
 internal fun JsonObject.usesXdriveTransport(tag: String): Boolean {
     val override = jsonObjectField("xray_stream_settings", tag)

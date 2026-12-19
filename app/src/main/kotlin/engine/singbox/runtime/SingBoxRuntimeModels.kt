@@ -128,7 +128,7 @@ internal val SingBoxRuntimeState.allDelayTestingBaselines: Map<String, Long>
     get() {
         val merged = delayTestingBaselines.toMutableMap()
         nodeDelayTesting.values.forEach { progress ->
-            progress.baselines.forEach { (name, baseline) ->
+            progress.baselines.forEach { [name, baseline] ->
                 merged[name] = maxOf(merged[name] ?: Long.MIN_VALUE, baseline)
             }
         }

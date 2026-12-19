@@ -765,7 +765,7 @@ internal class SingBoxRuntimeRepository(
             if (generation != runGeneration) return
             val delays = mutableMapOf<String, Int>()
             val failures = mutableSetOf<String>()
-            for ((name, measurement) in completed) {
+            for ([name, measurement] in completed) {
                 val published = publishedDelaySequences[name] ?: Long.MIN_VALUE
                 if (measurement.sequence < published) continue
                 publishedDelaySequences[name] = measurement.sequence
@@ -862,7 +862,7 @@ internal fun SingBoxRuntimeState.withProxySnapshot(
 ): SingBoxRuntimeState = copy(
     running = true,
     proxies = proxies,
-    delayFailureBaselines = delayFailureBaselines.filter { (name, baseline) ->
+    delayFailureBaselines = delayFailureBaselines.filter { [name, baseline] ->
         val node = proxies.nodeByName[name]
         node?.delay == null || node.delay < 0 || (node.delayUpdatedAtEpochSeconds ?: Long.MIN_VALUE) <= baseline
     },

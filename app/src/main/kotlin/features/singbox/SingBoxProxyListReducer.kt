@@ -89,7 +89,7 @@ internal fun activeSingBoxNodeTag(proxies: SingBoxProxiesState): String? {
 internal fun prioritizeGlobalSingBoxProxyGroup(
     proxies: SingBoxProxiesState,
 ): SingBoxProxiesState {
-    val (globalSelector, remainingGroups) = proxies.groups.partition { group ->
+    val [globalSelector, remainingGroups] = proxies.groups.partition { group ->
         group.name == APP_GLOBAL_SELECTOR
     }
     return proxies.copy(groups = globalSelector + remainingGroups)

@@ -359,7 +359,7 @@ internal class AppSettingsPreferences(
     fun save(state: AppState) {
         preferences.edit {
             remove(ObsoleteSettingsPayloadKey)
-            state.preferenceValues().forEach { (key, value) -> putPreferenceValue(key, value) }
+            state.preferenceValues().forEach { [key, value] -> putPreferenceValue(key, value) }
         }
     }
 
@@ -367,7 +367,7 @@ internal class AppSettingsPreferences(
         val changed = changedPreferenceValues(previous, next)
         if (changed.isEmpty()) return
         preferences.edit {
-            changed.forEach { (key, value) -> putPreferenceValue(key, value) }
+            changed.forEach { [key, value] -> putPreferenceValue(key, value) }
         }
     }
 
@@ -376,7 +376,7 @@ internal class AppSettingsPreferences(
         val changed = changedPreferenceValues(previous, next)
         if (changed.isEmpty()) return
         val editor = preferences.edit()
-        changed.forEach { (key, value) -> editor.putPreferenceValue(key, value) }
+        changed.forEach { [key, value] -> editor.putPreferenceValue(key, value) }
         check(editor.commit()) { "Failed to persist migrated app settings" }
     }
 

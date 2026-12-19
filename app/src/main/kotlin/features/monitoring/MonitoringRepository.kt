@@ -99,7 +99,7 @@ internal class MonitoringRepository(
     val dnsAvailable: Flow<Boolean> = stateStore.state
         .map { it.runMode to it.proxyRunning }
         .distinctUntilChanged()
-        .map { (runMode, _) -> singBoxRuntime.usesBundledCore(runMode) }
+        .map { [runMode, _] -> singBoxRuntime.usesBundledCore(runMode) }
         .distinctUntilChanged()
 
     init {
@@ -170,7 +170,7 @@ internal class MonitoringRepository(
                 )
             }
         val resources = state.map { it.resource.cpuPercent to it.resource.memoryBytes }.distinctUntilChanged()
-        return combine(traffic, resources) { stats, (cpuPercent, memoryBytes) ->
+        return combine(traffic, resources) { stats, [cpuPercent, memoryBytes] ->
             stats.copy(cpuPercent = cpuPercent, memoryBytes = memoryBytes)
         }.distinctUntilChanged()
     }

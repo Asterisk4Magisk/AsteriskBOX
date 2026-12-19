@@ -27,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -249,7 +248,7 @@ internal fun OutboundOptionsMenu(
                                     R.string.outbound_option_layout_multiple,
                                     Icons.Rounded.GridView,
                                 ),
-                            ).forEach { (value, label, _) ->
+                            ).forEach { [value, label, _] ->
                                 AsteriskDropdownMenuItem(
                                     text = stringResource(label),
                                     selected = layout == value,
@@ -291,7 +290,7 @@ internal fun OutboundOptionsMenu(
                                     R.string.outbound_sort_type,
                                     Icons.Rounded.Tune,
                                 ),
-                            ).forEach { (value, label, _) ->
+                            ).forEach { [value, label, _] ->
                                 AsteriskDropdownMenuItem(
                                     text = stringResource(label),
                                     selected = sort == value,

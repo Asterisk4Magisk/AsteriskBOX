@@ -11,10 +11,10 @@ internal fun dnsDomainResolverChoices(
     currentIndex: Int?,
 ): List<ManagedReferenceChoice> =
     servers.withIndex()
-        .filter { (index, server) ->
+        .filter { [index, server] ->
             index != currentIndex && server.type != "group"
         }
-        .map { (_, server) ->
+        .map { [_, server] ->
             ManagedReferenceChoice(
                 tag = server.tag,
                 remarks = server.remarks,

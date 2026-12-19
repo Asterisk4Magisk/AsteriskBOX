@@ -133,7 +133,7 @@ internal fun SingBoxRouteRuleState.hasValidAdditionalRouteMatchers(preferredByTa
         "network_interface_address" to networkInterfaceAddress,
         "source_mac_address" to sourceMacAddress,
         "source_hostname" to sourceHostname,
-    ).all { (field, values) ->
+    ).all { [field, values] ->
         values.all { singBoxRuleMatcherValueError(field, it, "invalid") == null }
     }
 }

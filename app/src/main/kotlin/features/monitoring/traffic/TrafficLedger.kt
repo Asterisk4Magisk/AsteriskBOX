@@ -53,8 +53,8 @@ internal data class TrafficLedger(
         val cutoff = subtractLocalDays(endingDay, dayCount - 1) ?: return TrafficBytes()
         return days.entries
             .asSequence()
-            .filter { (day) -> day >= cutoff && day <= endingDay }
-            .fold(TrafficBytes()) { total, (_, bytes) -> total + bytes }
+            .filter { [day] -> day >= cutoff && day <= endingDay }
+            .fold(TrafficBytes()) { total, [_, bytes] -> total + bytes }
     }
 }
 
@@ -135,7 +135,7 @@ internal fun reduceTrafficLedger(
             endMillis = normalizedSample.observedAtMillis,
             fallbackDay = normalizedSample.localDay,
             timeZone = timeZone,
-        ).forEach { (day, dayBytes) ->
+        ).forEach { [day, dayBytes] ->
             updatedDays[day] = updatedDays.getOrDefault(day, TrafficBytes()) + dayBytes
         }
     }

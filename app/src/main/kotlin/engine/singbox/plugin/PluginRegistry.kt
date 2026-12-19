@@ -31,7 +31,7 @@ internal object PluginRegistry {
         return providers
             .mapNotNull { provider -> provider.asInstalledPlugin(packageManager, ownCertificates) }
             .groupBy(InstalledPlugin::pluginId)
-            .mapValues { (_, candidates) -> preferred(candidates) }
+            .mapValues { [_, candidates] -> preferred(candidates) }
     }
 
     /** The plugin for every requirement, or the first missing one as a user-facing failure. */

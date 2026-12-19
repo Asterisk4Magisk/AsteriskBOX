@@ -38,8 +38,8 @@ internal fun AppState.expandSelectorMemberReferences(
     val groups = selectorGroupMembersByReference()
     val groupMembers = groups
         .asSequence()
-        .filter { (reference, _) -> reference in requested }
-        .flatMap { (_, members) -> members.asSequence() }
+        .filter { [reference, _] -> reference in requested }
+        .flatMap { [_, members] -> members.asSequence() }
         .toSet()
     val independentMembers = availableMembers.asSequence()
         .filter { member -> member in requested && member !in groups && member !in groupMembers }
@@ -57,7 +57,7 @@ internal fun AppState.selectorGroupLockedOutboundTags(
         .filterTo(mutableSetOf(), String::isNotEmpty)
     return selectorGroupMembersByReference()
         .asSequence()
-        .filter { (reference, _) -> reference in requested }
-        .flatMap { (_, members) -> members.asSequence() }
+        .filter { [reference, _] -> reference in requested }
+        .flatMap { [_, members] -> members.asSequence() }
         .toSet()
 }

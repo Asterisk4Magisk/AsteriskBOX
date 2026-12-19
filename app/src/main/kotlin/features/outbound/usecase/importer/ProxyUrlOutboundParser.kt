@@ -792,7 +792,7 @@ internal object ProxyUrlOutboundParser {
             }
         require(headers.isNotEmpty()) { "Naive extra headers are empty" }
         return buildJsonObject {
-            headers.forEach { (name, value) -> put(name, value) }
+            headers.forEach { [name, value] -> put(name, value) }
         }
     }
 
@@ -812,7 +812,7 @@ internal object ProxyUrlOutboundParser {
                     putIfNotBlank("method", query.param("method"))
                 }
                 "ws" -> {
-                    val (path, pathEarlyData) = extractWebSocketPathEarlyData(query.param("path"))
+                    val [path, pathEarlyData] = extractWebSocketPathEarlyData(query.param("path"))
                     putIfNotBlank("path", path)
                     query.param("host").takeIf(String::isNotBlank)?.let { host ->
                         put("headers", buildJsonObject { put("Host", host) })

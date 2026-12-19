@@ -259,7 +259,7 @@ private fun JsonObject.encodeTuicShareUrl(remarks: String): String {
             add("udp_relay_mode" to it)
         }
         if (booleanOrFalse("zero_rtt_handshake")) add("allow_insecure_0rtt" to "1")
-        addAll(tls.parameters.map { (name, value) ->
+        addAll(tls.parameters.map { [name, value] ->
             if (name == "insecure") "allow_insecure" to value else name to value
         })
     }
@@ -281,4 +281,4 @@ private fun JsonObject.requireQuicTuningEmpty() {
 }
 
 private fun OutboundShareTls.parameterValue(name: String): String =
-    parameters.firstOrNull { (parameterName, _) -> parameterName == name }?.second.orEmpty()
+    parameters.firstOrNull { [parameterName, _] -> parameterName == name }?.second.orEmpty()

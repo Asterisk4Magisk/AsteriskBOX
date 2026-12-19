@@ -133,7 +133,7 @@ private fun parseVlessHeadersParameter(value: String): Pair<String?, JsonObject?
     val headers = parseLinkJsonObject("headers", value).normalizedLinkHeaders()
     var host: String? = null
     val rest = buildJsonObject {
-        headers.forEach { (name, element) ->
+        headers.forEach { [name, element] ->
             if (name.equals("Host", ignoreCase = true)) {
                 if (host.isNullOrBlank()) host = element.headerString()
             } else {
@@ -152,14 +152,14 @@ internal fun JsonObject.withVlessLinkHeaders(query: Map<String, List<String>>): 
     val value = query.param("headers").takeIf(String::isNotBlank) ?: return this
     val type = stringOrNull("type")
     if (type != "ws" && type != "httpupgrade") return this
-    val (headerHost, headers) = parseVlessHeadersParameter(value)
+    val [headerHost, headers] = parseVlessHeadersParameter(value)
     val transport = toMutableMap()
     val explicitHost = query.param("host").takeIf(String::isNotBlank)
     val host = explicitHost ?: headerHost
     if (type == "ws") {
         transport["headers"] = buildJsonObject {
             host?.let { put("Host", it) }
-            headers?.forEach { (name, element) -> put(name, element) }
+            headers?.forEach { [name, element] -> put(name, element) }
         }.takeIf { it.isNotEmpty() } ?: return this
     } else {
         host?.let { transport["host"] = JsonPrimitive(it) }
@@ -172,7 +172,7 @@ private fun parseLinkJsonObject(name: String, value: String): JsonObject =
     runCatching { Json.parseToJsonElement(value) }.getOrNull() as? JsonObject
         ?: throw IllegalArgumentException("VLESS link parameter $name must be a JSON object")
 
-internal fun JsonObject.normalizedLinkHeaders(): JsonObject = JsonObject(mapValues { (name, value) ->
+internal fun JsonObject.normalizedLinkHeaders(): JsonObject = JsonObject(mapValues { [name, value] ->
     val items = if (value is JsonArray) value else listOf(value)
     require(name.isNotBlank() && items.isNotEmpty() && items.all { it is JsonPrimitive && it.isString }) {
         "Invalid transport header"

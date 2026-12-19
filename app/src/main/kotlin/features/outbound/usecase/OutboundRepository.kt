@@ -189,7 +189,7 @@ internal class OutboundRepository(
                     ?.takeIf { planned -> previous.tag != planned.tag }
                     ?.let { planned -> previous.tag to planned.tag }
             }
-            .fold(planState) { updated, (previousTag, replacementTag) ->
+            .fold(planState) { updated, [previousTag, replacementTag] ->
                 updated.withReplacedManagedTag(previousTag, replacementTag)
             }
         candidate = candidate.withRemovedManagedOutboundTags(

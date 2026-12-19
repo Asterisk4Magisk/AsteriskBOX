@@ -72,8 +72,8 @@ internal fun parsePluginShareLink(link: String): JsonObject? {
             if (tag.isNotBlank()) put("tag", tag)
             put("server", host)
             require(query["handshake-mode"].orEmpty() in setOf("", "HANDSHAKE_DEFAULT", "HANDSHAKE_STANDARD"))
-            val ports = queryPairs.filter { (key, _) -> key == "port" }.map { (_, value) -> value }
-            val protocols = queryPairs.filter { (key, _) -> key == "protocol" }.map { (_, value) -> value }
+            val ports = queryPairs.filter { [key, _] -> key == "port" }.map { [_, value] -> value }
+            val protocols = queryPairs.filter { [key, _] -> key == "protocol" }.map { [_, value] -> value }
             require(ports.size <= 1 && protocols.size <= 1)
             val protocol = protocols.singleOrNull()?.uppercase() ?: "TCP"
             require(protocol in setOf("TCP", "UDP"))
@@ -233,7 +233,7 @@ internal fun encodePluginShareUrl(type: String, outbound: JsonObject, remarks: S
 private fun StringBuilder.appendQuery(params: List<Pair<String, String>>) {
     if (params.isEmpty()) return
     append('?')
-    append(params.joinToString("&") { (key, value) -> "$key=${value.encodeUrlComponent()}" })
+    append(params.joinToString("&") { [key, value] -> "$key=${value.encodeUrlComponent()}" })
 }
 
 internal fun mieruBindingPort(value: String): Int {

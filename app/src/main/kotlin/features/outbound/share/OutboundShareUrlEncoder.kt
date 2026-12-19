@@ -47,7 +47,7 @@ internal fun OutboundShareTls.requireOnlyShareParameters(
     vararg allowed: String,
 ): OutboundShareTls {
     val supported = allowed.toSet()
-    val unsupported = parameters.firstOrNull { (name, _) -> name !in supported }
+    val unsupported = parameters.firstOrNull { [name, _] -> name !in supported }
     require(unsupported == null) {
         "$protocol TLS option cannot be represented by its official URI: ${unsupported?.first}"
     }

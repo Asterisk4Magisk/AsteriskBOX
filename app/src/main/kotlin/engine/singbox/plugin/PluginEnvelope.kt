@@ -111,9 +111,9 @@ internal fun buildPluginProcesses(
 private fun JsonArrayBuilder.addNaiveProcesses(id: String, executable: File, configs: List<JsonObject>) {
     val perProxyFields = setOf("listen", "proxy", "host-resolver-rules")
     val groups = configs.groupBy { config -> config.filterKeys { it !in perProxyFields } }
-    groups.entries.forEachIndexed { index, (settings, group) ->
+    groups.entries.forEachIndexed { index, [settings, group] ->
         val config = buildJsonObject {
-            settings.forEach { (key, value) -> put(key, value) }
+            settings.forEach { [key, value] -> put(key, value) }
             put("listen", JsonArray(group.map { it.getValue("listen") }))
             put("proxy", JsonArray(group.map { it.getValue("proxy") }))
             // Every rule maps its upstream host to the same BOX loopback address.
@@ -140,7 +140,7 @@ private fun JsonArrayBuilder.addPluginProcess(
             arguments.forEach(::add)
         }
         putJsonObject("environment") {
-            environment.forEach { (key, value) -> put(key, value) }
+            environment.forEach { [key, value] -> put(key, value) }
         }
         putJsonArray("files") {
             files.forEach { file ->

@@ -212,7 +212,7 @@ val AppState.effectiveLocalDnsEnabled: Boolean
 internal fun AppState.outboundConfigChangedFrom(previous: AppState): Boolean {
     if (outbounds != previous.outbounds) return true
     if (outboundGroups.size != previous.outboundGroups.size) return true
-    return outboundGroups.zip(previous.outboundGroups).any { (current, prior) ->
+    return outboundGroups.zip(previous.outboundGroups).any { [current, prior] ->
         current.id != prior.id ||
             current.name != prior.name ||
             current.enabled != prior.enabled ||

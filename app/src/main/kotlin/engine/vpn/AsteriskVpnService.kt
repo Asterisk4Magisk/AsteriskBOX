@@ -471,7 +471,7 @@ class AsteriskVpnService : VpnService() {
             add("sing-box" to { libboxRuntime.stop() })
         }
         val completion = CountDownLatch(tasks.size)
-        val threads = tasks.map { (name, action) ->
+        val threads = tasks.map { [name, action] ->
             Thread({
                 runCatching {
                     action()

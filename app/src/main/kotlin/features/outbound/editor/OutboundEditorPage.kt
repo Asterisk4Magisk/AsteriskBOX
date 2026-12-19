@@ -131,7 +131,7 @@ internal fun OutboundEditorPage(
                 )
             },
     )
-    val referenceValues = referenceOptions.mapValues { (_, options) ->
+    val referenceValues = referenceOptions.mapValues { [_, options] ->
         options.map(OutboundReferenceOption::value)
     }
     val errors = if (attemptedSave) {

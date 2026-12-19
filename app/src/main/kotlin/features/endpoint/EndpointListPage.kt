@@ -401,7 +401,7 @@ internal fun EndpointListPage(padding: PaddingValues) {
         }
     }
 
-    qr?.let { (title, url) ->
+    qr?.let { [title, url] ->
         OutboundQrCodeDialog(title, url) { qr = null }
     }
     WarningConfirmDialog(

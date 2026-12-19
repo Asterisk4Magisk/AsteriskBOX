@@ -192,7 +192,7 @@ internal fun AppState.withImportedEndpoints(
         endpoint to (nextEndpointId + index)
     }
     val importedTagMap = buildMap {
-        assigned.forEach { (endpoint, endpointId) ->
+        assigned.forEach { [endpoint, endpointId] ->
             endpoint.sourceTag
                 .takeIf(String::isNotBlank)
                 ?.let { sourceTag ->
@@ -209,14 +209,14 @@ internal fun AppState.withImportedEndpoints(
         addAll(outbounds.map { outbound -> outbound.tag })
         addAll(endpoints.map { endpoint -> endpoint.tag })
         addAll(selectors.map { selector -> selector.tag })
-        addAll(assigned.map { (endpoint, endpointId) ->
+        addAll(assigned.map { [endpoint, endpointId] ->
             managedEndpointTag(endpointId, endpoint.remarks)
         })
     }
     val dnsServerReferences = buildSet {
         addAll(dnsServers.map { server -> server.tag })
     }
-    val added = assigned.map { (endpoint, endpointId) ->
+    val added = assigned.map { [endpoint, endpointId] ->
         val source = SingBoxJson.parseToJsonElement(endpoint.json) as? JsonObject
             ?: throw IllegalArgumentException("Endpoint must be a JSON object")
         val normalized = source.toMutableMap().apply {
@@ -283,7 +283,7 @@ internal fun AppState.planEndpointImport(
     }
     val applied = withImportedEndpoints(outcome.accepted)
     val stored = applied.endpoints.takeLast(outcome.accepted.size)
-    val referenceMutations = outcome.accepted.zip(stored).flatMap { (source, target) ->
+    val referenceMutations = outcome.accepted.zip(stored).flatMap { [source, target] ->
         val sourceJson = SingBoxJson.parseToJsonElement(source.json) as? JsonObject
             ?: return@flatMap emptyList()
         val targetJson = SingBoxJson.parseToJsonElement(target.json) as? JsonObject

@@ -171,7 +171,7 @@ internal fun Map<*, *>.headers(excludeHost: Boolean = false): JsonObject? =
 private fun Map<*, *>.toHeaderObject(excludeHost: Boolean = false, naive: Boolean = false): JsonObject? {
     if (isEmpty()) return null
     return buildJsonObject {
-        this@toHeaderObject.forEach { (key, value) ->
+        this@toHeaderObject.forEach { [key, value] ->
             val name = if (naive) key?.toString()?.trim() else key
             require(name is String && name.isHttpHeaderName()) { "Invalid Mihomo header name" }
             val skip = excludeHost && name.equals("Host", ignoreCase = true)

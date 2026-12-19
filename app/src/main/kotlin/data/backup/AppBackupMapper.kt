@@ -564,7 +564,7 @@ private fun AppState.restoreWarnings(): List<AppBackupWarning> {
             addAll(selector.outbounds)
             add(selector.default)
         }
-        selectorSelections.forEach { (selector, outbound) ->
+        selectorSelections.forEach { [selector, outbound] ->
             if (managedTagIdentityOrNull(selector)?.kind != ManagedTagKind.OUTBOUND_GROUP_LANDING) add(selector)
             add(outbound)
         }

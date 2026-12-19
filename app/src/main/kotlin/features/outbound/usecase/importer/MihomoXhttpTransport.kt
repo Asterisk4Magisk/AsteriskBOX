@@ -37,7 +37,7 @@ private fun JsonObjectBuilder.putXhttpSettings(
     putIfNotBlank("host", options.stringOrEmpty("host").ifBlank { options.headerValues("Host").firstOrNull().orEmpty() })
     val extra = buildJsonObject {
         val headers = buildJsonObject {
-            options.map("headers").forEach { (name, value) ->
+            options.map("headers").forEach { [name, value] ->
                 require(name is String && name.isHttpHeaderName())
                 val text = value.checkedHeaderValue()
                 if (!name.equals("Host", true)) put(name, text)
@@ -113,7 +113,7 @@ private fun JsonObjectBuilder.putXhttpSecurity(proxy: Map<*, *>): Unit = with(pr
 }
 
 private fun JsonObjectBuilder.putXhttpFields(options: Map<*, *>, fields: Map<String, String>) {
-    for ((source, target) in fields) {
+    for ([source, target] in fields) {
         if (source !in options) continue
         val value = options.requiredScalar(source)
         when (target) {

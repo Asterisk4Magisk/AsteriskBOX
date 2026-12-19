@@ -27,7 +27,7 @@ internal fun matchImportedOutbounds(
         fun matchContent(ignoreRewrittenReferences: Boolean) {
             val previousByContent = previous.filterNot { it.id in reusedIds }.groupBy { outbound ->
                 outboundIdentityFingerprint(outbound.type, outbound.remarks, outbound.json, ignoreRewrittenReferences)
-            }.mapValues { (_, matches) -> ArrayDeque(matches) }
+            }.mapValues { [_, matches] -> ArrayDeque(matches) }
             imported.forEachIndexed { index, outbound ->
                 if (index in this) return@forEachIndexed
                 val fingerprint = outboundIdentityFingerprint(
@@ -44,7 +44,7 @@ internal fun matchImportedOutbounds(
         // as configuration updates, retaining names, credentials and protocol fields
         // for matching otherwise identical occurrences.
         matchContent(ignoreRewrittenReferences = true)
-        importedByName.forEach { (name, importedMatches) ->
+        importedByName.forEach { [name, importedMatches] ->
             if (name.second.isBlank()) return@forEach
             val old = previousByName[name]?.singleOrNull() ?: return@forEach
             val item = importedMatches.singleOrNull() ?: return@forEach

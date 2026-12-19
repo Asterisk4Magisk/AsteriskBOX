@@ -90,7 +90,7 @@ private fun JsonObject.encodeNaiveShareUrl(remarks: String): String {
         parameters += "insecure-concurrency" to it.toString()
     }
     objectValue("extra_headers")?.let { headers ->
-        val lines = headers.map { (name, value) ->
+        val lines = headers.map { [name, value] ->
             val text = (value as? JsonPrimitive)?.contentOrNull
             require(name.isNotBlank() && !text.isNullOrBlank()) { "Invalid Naive extra header" }
             "$name: $text"

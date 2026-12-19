@@ -9,7 +9,6 @@ import androidx.compose.ui.res.stringResource
 import app.R
 import ui.components.AsteriskCancelButton
 import ui.components.AsteriskSaveButton
-import ui.icons.AsteriskIcons as Icons
 import engine.network.isCidrAddress
 import engine.network.isIpAddress
 import engine.vpn.VpnDefaults

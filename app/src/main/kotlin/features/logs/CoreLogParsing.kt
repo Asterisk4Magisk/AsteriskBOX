@@ -33,7 +33,7 @@ internal fun parseCoreLogLine(line: String, defaultLevel: String): ParsedCoreLog
     parseAsteriskdJsonLogLine(trimmedLine)?.let { parsed -> return parsed }
 
     SingBoxLogLineRegex.matchEntire(trimmedLine)?.let { match ->
-        val (time, level, message) = match.destructured
+        val [time, level, message] = match.destructured
         return ParsedCoreLogLine(
             time = time.replace('/', '-'),
             level = level,
@@ -42,7 +42,7 @@ internal fun parseCoreLogLine(line: String, defaultLevel: String): ParsedCoreLog
     }
 
     SingBoxLogLineWithoutLevelRegex.matchEntire(trimmedLine)?.let { match ->
-        val (time, message) = match.destructured
+        val [time, message] = match.destructured
         return ParsedCoreLogLine(
             time = time.replace('/', '-'),
             level = defaultLevel,

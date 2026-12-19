@@ -1029,7 +1029,7 @@ internal fun DnsRuleEditorScaffold(
             ),
             contentAlignment = Alignment.TopStart,
             label = "dns-rule-type-fields",
-        ) { (visibleType, visibleGeneration) ->
+        ) { [visibleType, visibleGeneration] ->
             LazyColumn(
                 modifier = Modifier.fillMaxWidth(),
                 contentPadding = contentPadding,
@@ -1100,7 +1100,7 @@ internal fun DnsRuleEditorScaffold(
                             ),
                             contentAlignment = Alignment.TopStart,
                             label = "dns-rule-action-fields",
-                        ) { (currentAction, _) ->
+                        ) { [currentAction, _] ->
                             DnsRuleActionFields(
                                 action = currentAction,
                                 rule = rule,

@@ -37,7 +37,7 @@ internal fun buildShareUri(
     }
     if (parameters.isNotEmpty()) {
         append('?')
-        parameters.forEachIndexed { index, (name, value) ->
+        parameters.forEachIndexed { index, [name, value] ->
             if (index > 0) append('&')
             append(encodeShareComponent(name))
             append('=')
@@ -61,7 +61,7 @@ internal fun encodeShareComponent(value: String): String =
     value.encodeUrlComponent().replace("*", "%2A").replace("%7E", "~")
 
 internal fun JsonObject.requireOnlyShareFields(vararg allowed: String) {
-    val unsupported = entries.firstOrNull { (name, value) ->
+    val unsupported = entries.firstOrNull { [name, value] ->
         name !in allowed && value.isMeaningfulShareValue()
     }
     require(unsupported == null) { "Unsupported share field: ${unsupported?.key}" }

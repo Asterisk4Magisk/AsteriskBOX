@@ -25,7 +25,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -43,7 +42,6 @@ import features.settings.SettingsSectionTitle
 import features.settings.SettingsSwitchRow
 import ui.components.AsteriskFilterChip
 import ui.components.AsteriskNoWrapTextField
-import ui.components.localizedLabel
 import ui.components.singBoxOptionLabel
 import ui.theme.AsteriskMotion
 import ui.theme.AsteriskShapeTokens
@@ -192,7 +190,7 @@ private fun OutboundKeyValueField(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            entries.forEachIndexed { index, (key, value) ->
+            entries.forEachIndexed { index, [key, value] ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,

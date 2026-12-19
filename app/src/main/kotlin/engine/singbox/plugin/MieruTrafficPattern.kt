@@ -206,7 +206,7 @@ private class ProtoReader(private val bytes: ByteArray, private var position: In
             }
         }
         check(position == end) { "truncated protobuf message" }
-        repeated.forEach { (name, items) -> values[name] = JsonArray(items) }
+        repeated.forEach { [name, items] -> values[name] = JsonArray(items) }
         return JsonObject(values)
     }
 
@@ -291,7 +291,7 @@ private fun ProtoKind.Enum.numberOf(value: JsonElement, name: String): Int {
     val primitive = value as? JsonPrimitive ?: error("$name must be an enum")
     primitive.intOrNull?.let { number -> return number }
     val text = primitive.content
-    return names.entries.firstOrNull { (_, label) -> label == text }?.key ?: error("$name has unknown value $text")
+    return names.entries.firstOrNull { [_, label] -> label == text }?.key ?: error("$name has unknown value $text")
 }
 
 private fun ByteArrayOutputStream.writeVarintField(number: Int, value: Long) {

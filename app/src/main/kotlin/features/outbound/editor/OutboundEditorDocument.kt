@@ -63,7 +63,7 @@ internal data class OutboundEditorDocument(
 
     fun entries(path: String): List<Pair<String, String>> =
         (element(path) as? JsonObject)
-            ?.map { (key, value) ->
+            ?.map { [key, value] ->
                 key to ((value as? JsonPrimitive)?.contentOrNull ?: value.toString())
             }
             .orEmpty()
@@ -103,7 +103,7 @@ internal data class OutboundEditorDocument(
     private val hasHttpPath: Boolean get() = text("path").isNotEmpty()
 
     private val hasHttpHostHeader: Boolean
-        get() = (value["headers"] as? JsonObject)?.any { (name, entry) ->
+        get() = (value["headers"] as? JsonObject)?.any { [name, entry] ->
             val first = if (entry is JsonArray) entry.firstOrNull() else entry
             name.equals("Host", ignoreCase = true) && !(first as? JsonPrimitive)?.contentOrNull.isNullOrEmpty()
         } == true
@@ -203,9 +203,9 @@ internal data class OutboundEditorDocument(
 
     fun setEntries(path: String, entries: List<Pair<String, String>>): OutboundEditorDocument {
         val values = entries
-            .map { (key, value) -> key.trim() to value.trim() }
-            .filter { (key, _) -> key.isNotBlank() }
-            .associate { (key, value) -> key to JsonPrimitive(value) }
+            .map { [key, value] -> key.trim() to value.trim() }
+            .filter { [key, _] -> key.isNotBlank() }
+            .associate { [key, value] -> key to JsonPrimitive(value) }
         return copy(value = value.setPath(path, JsonObject(values).takeIf { it.isNotEmpty() }))
     }
 

@@ -104,7 +104,7 @@ internal class AndroidSubscriptionPreparer(
                         headers = resolveSubscriptionRequestHeaders(
                             fetchOptions.requestHeaders,
                             { installationHwid },
-                        ).mapValues { (_, value) -> listOf(value) },
+                        ).mapValues { [_, value] -> listOf(value) },
                         proxy = proxy,
                         etag = etag,
                         lastModified = lastModified,
@@ -303,7 +303,7 @@ private fun applySubscriptionRequestHeaders(
     connection: HttpURLConnection,
     headers: Map<String, List<String>>,
 ) {
-    headers.forEach { (name, values) ->
+    headers.forEach { [name, values] ->
         values.forEachIndexed { index, value ->
             if (index == 0) connection.setRequestProperty(name, value)
             else connection.addRequestProperty(name, value)

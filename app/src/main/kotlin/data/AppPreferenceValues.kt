@@ -16,7 +16,7 @@ internal fun changedPreferenceValues(
     next: AppState,
 ): Map<String, AppPreferenceValue> {
     val previousValues = previous.preferenceValues()
-    return next.preferenceValues().filter { (key, value) -> previousValues[key] != value }
+    return next.preferenceValues().filter { [key, value] -> previousValues[key] != value }
 }
 
 internal fun AppState.preferenceValues(): Map<String, AppPreferenceValue> = buildMap {

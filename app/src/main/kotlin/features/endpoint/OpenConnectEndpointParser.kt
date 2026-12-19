@@ -85,7 +85,7 @@ private fun parseOpenConnect(content: String): ImportOutcome<ImportedSingBoxEndp
         ?: error("OpenConnect server is required")
     val flavor = last("protocol")?.lowercase().orEmpty().ifBlank { "anyconnect" }
     require(flavor in OpenConnectFlavors) { "Unsupported OpenConnect protocol flavor" }
-    val formEntries = options.filter { it.first == "form-entry" }.map { (_, value) ->
+    val formEntries = options.filter { it.first == "form-entry" }.map { [_, value] ->
         parseOpenConnectFormEntry(value)
     }
     val fingerprints = options.asSequence().filter { it.first == "servercert" }

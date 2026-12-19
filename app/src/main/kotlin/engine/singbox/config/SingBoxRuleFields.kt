@@ -56,7 +56,7 @@ internal fun JsonObjectBuilder.putDnsConfigurationMatch(field: String, entries: 
             .addAll(entry.substringAfter('=').split(',').map(String::trim))
     }
     putJsonObject(field) {
-        valuesByTag.forEach { (tag, values) ->
+        valuesByTag.forEach { [tag, values] ->
             putJsonArray(tag) { values.distinct().forEach(::add) }
         }
     }
@@ -80,7 +80,7 @@ internal fun parseRuleAddressMap(values: List<String>): Map<String, List<String>
             if (name.isEmpty() || addresses.isEmpty()) null else name to addresses
         }
         .groupBy(Pair<String, List<String>>::first, Pair<String, List<String>>::second)
-        .mapValues { (_, addressLists) -> addressLists.flatten().distinct() }
+        .mapValues { [_, addressLists] -> addressLists.flatten().distinct() }
 
 // Use at editor transitions and save boundaries so hidden values cannot return or block validation.
 internal fun SingBoxDnsRuleState.withoutInactiveFields(): SingBoxDnsRuleState {

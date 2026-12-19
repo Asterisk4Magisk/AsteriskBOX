@@ -37,7 +37,7 @@ internal fun OutboundGroupState.subscriptionStatusPresentation() =
 
 private fun OutboundGroupState.subscriptionStatusLinePresentation():
     OutboundGroupStatusLinePresentation? {
-    val (kind, timestampMillis) = when (lastUpdateStatus) {
+    val [kind, timestampMillis] = when (lastUpdateStatus) {
         OutboundGroupUpdateStatus.NEVER -> return null
         OutboundGroupUpdateStatus.SUCCESS ->
             OutboundGroupStatusLineKind.UPDATED to lastUpdatedAtMillis

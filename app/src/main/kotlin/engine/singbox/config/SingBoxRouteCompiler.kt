@@ -222,7 +222,7 @@ private fun compileManagedRouteMatch(rule: SingBoxRouteRuleState): JsonObject =
                 engine.singbox.singBoxRuleMatcherValueError("network_interface_address", it, "invalid") == null
             }) { "Invalid network_interface_address" }
             putJsonObject("network_interface_address") {
-                parseRuleAddressMap(rule.networkInterfaceAddress).forEach { (name, addresses) ->
+                parseRuleAddressMap(rule.networkInterfaceAddress).forEach { [name, addresses] ->
                     putJsonArray(name) { addresses.forEach(::add) }
                 }
             }

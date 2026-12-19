@@ -84,7 +84,7 @@ internal class OutboundPingRuntimeRepository(
             val batchId = ++nextBatchId
             val targetIds = identities.keys
             mutableState.value = current.copy(
-                entries = current.entries + identities.mapValues { (outboundId, identity) ->
+                entries = current.entries + identities.mapValues { [outboundId, identity] ->
                     OutboundPingEntry(
                         identity = identity,
                         status = OutboundPingStatus.Testing,
@@ -166,7 +166,7 @@ internal class OutboundPingRuntimeRepository(
         val currentJsonById = current.associate { outbound -> outbound.id to outbound.json }
         synchronized(lock) {
             val previous = mutableState.value
-            val retainedEntries = previous.entries.filter { (outboundId, entry) ->
+            val retainedEntries = previous.entries.filter { [outboundId, entry] ->
                 currentJsonById[outboundId] == entry.identity.json
             }
             val retainedIds = retainedEntries.keys
@@ -262,7 +262,7 @@ internal class OutboundPingRuntimeRepository(
     private fun clearTestingEntriesLocked(plan: RunPlan) {
         val current = mutableState.value
         val testingIds = plan.identities
-            .filter { (outboundId, identity) ->
+            .filter { [outboundId, identity] ->
                 current.entries[outboundId]?.let { entry ->
                     entry.batchId == plan.batchId &&
                         entry.identity == identity &&

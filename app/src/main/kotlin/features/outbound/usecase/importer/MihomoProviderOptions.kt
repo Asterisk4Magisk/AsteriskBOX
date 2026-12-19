@@ -31,11 +31,11 @@ internal class MihomoProviderOptions private constructor(
             nodes,
             name = { it.value["name"].rawScalarString().orEmpty() },
             type = { it.value["type"].rawScalarString().orEmpty() },
-        ).map { (index, node) ->
+        ).map { [index, node] ->
             val tlsEnabled = node.usesMihomoTls(canonicalType(node.stringOrEmpty("type")))
             val updated = node.toMutableMap().apply {
                 this["name"] = renamed(node["name"].rawScalarString().orEmpty())
-                for ((key, value) in fieldOverrides) {
+                for ([key, value] in fieldOverrides) {
                     if (!tlsEnabled && (key == "skip-cert-verify" || key == "name-cert-verify")) continue
                     this[key] = value
                 }
@@ -84,7 +84,7 @@ internal class MihomoProviderOptions private constructor(
     }
 
     private fun renamed(original: String): String = overrides["additional-prefix"].rawScalarString().orEmpty() +
-            replacements.fold(original) { text, (pattern, target) ->
+            replacements.fold(original) { text, [pattern, target] ->
                 pattern.replace(text) { match -> expandMihomoReplacement(target, text, match) }
             } + overrides["additional-suffix"].rawScalarString().orEmpty()
 
@@ -92,10 +92,10 @@ internal class MihomoProviderOptions private constructor(
         val name = renamed(node.remarks)
         val json = SingBoxJson.parseToJsonElement(node.json).jsonObject.toMutableMap()
         json["tag"] = JsonPrimitive(name)
-        mapOf("tfo" to "tcp_fast_open", "mptcp" to "tcp_multi_path").forEach { (from, to) ->
+        mapOf("tfo" to "tcp_fast_open", "mptcp" to "tcp_multi_path").forEach { [from, to] ->
             overrides.boolean(from)?.let { json[to] = JsonPrimitive(it) }
         }
-        mapOf("dialer-proxy" to "detour", "interface-name" to "bind_interface").forEach { (from, to) ->
+        mapOf("dialer-proxy" to "detour", "interface-name" to "bind_interface").forEach { [from, to] ->
             overrides[from].rawScalarString()?.let { value ->
                 if (value.isBlank()) json.remove(to) else json[to] = JsonPrimitive(value)
             }

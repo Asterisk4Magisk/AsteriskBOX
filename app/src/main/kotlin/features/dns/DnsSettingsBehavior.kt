@@ -14,7 +14,7 @@ internal fun Map<String, String>.withDnsServerTagReplacement(
     if (previous.isEmpty()) return this
     val replacement = replacementTag.trim()
     return buildMap {
-        this@withDnsServerTagReplacement.forEach { (source, target) ->
+        this@withDnsServerTagReplacement.forEach { [source, target] ->
             val resolvedTarget = if (target == previous) replacement else target
             if (source != resolvedTarget) put(source, resolvedTarget)
         }

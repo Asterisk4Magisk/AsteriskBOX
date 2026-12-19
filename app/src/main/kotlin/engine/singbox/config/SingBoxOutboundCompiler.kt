@@ -67,14 +67,14 @@ private fun compileOutbounds(appState: AppState, endpointTags: List<String>): Li
                     )
                 }
         }
-        .distinctBy { (_, outbound) ->
+        .distinctBy { [_, outbound] ->
             (outbound["tag"] as? JsonPrimitive)?.contentOrNull
         }
         .toList()
-    val managedOutboundsByTag = managedOutbounds.associate { (_, outbound) ->
+    val managedOutboundsByTag = managedOutbounds.associate { [_, outbound] ->
         outbound.stringOrEmpty("tag") to outbound
     }
-    val outbounds = managedOutbounds.mapTo(mutableListOf()) { (_, outbound) -> outbound }
+    val outbounds = managedOutbounds.mapTo(mutableListOf()) { [_, outbound] -> outbound }
     val outboundCandidates = outbounds.mapNotNull { outbound ->
         val tag = (outbound["tag"] as? JsonPrimitive)
             ?.contentOrNull
@@ -83,14 +83,14 @@ private fun compileOutbounds(appState: AppState, endpointTags: List<String>): Li
         val type = (outbound["type"] as? JsonPrimitive)?.contentOrNull.orEmpty()
         tag to type
     }
-    val outboundCandidateTags = outboundCandidates.map { (tag, _) -> tag }
+    val outboundCandidateTags = outboundCandidates.map { [tag, _] -> tag }
     val candidateTags = (outboundCandidateTags + endpointTags).distinct()
     val candidateSelectorTags = outboundCandidates
-        .filter { (_, type) -> type == SingBoxSelectorTypeSelector }
-        .map { (tag, _) -> tag }
+        .filter { [_, type] -> type == SingBoxSelectorTypeSelector }
+        .map { [tag, _] -> tag }
     val candidateUrlTestTags = outboundCandidates
-        .filter { (_, type) -> type == SingBoxSelectorTypeUrlTest }
-        .map { (tag, _) -> tag }
+        .filter { [_, type] -> type == SingBoxSelectorTypeUrlTest }
+        .map { [tag, _] -> tag }
     val groupedCandidateTags = (candidateSelectorTags + candidateUrlTestTags).toSet()
     val ordinaryCandidateTags = candidateTags.filterNot(groupedCandidateTags::contains)
     outbounds += buildJsonObject {
@@ -103,8 +103,8 @@ private fun compileOutbounds(appState: AppState, endpointTags: List<String>): Li
     val landingTargets by lazy { appState.groupLandingTargets(managedOutboundsByTag) }
     enabledGroups.forEach { group ->
         val members = managedOutbounds
-            .filter { (groupId, _) -> groupId == group.id }
-            .mapNotNull { (_, outbound) ->
+            .filter { [groupId, _] -> groupId == group.id }
+            .mapNotNull { [_, outbound] ->
                 (outbound["tag"] as? JsonPrimitive)?.contentOrNull
                     ?.takeIf(String::isNotBlank)
             }

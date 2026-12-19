@@ -677,7 +677,7 @@ internal fun RouteRuleEditorScaffold(
                 ),
                 contentAlignment = Alignment.TopStart,
                 label = "routing-rule-type-fields",
-            ) { (visibleType, visibleGeneration) ->
+            ) { [visibleType, visibleGeneration] ->
                 val pendingDnsMatchers =
                     if (visibleType == current.type && visibleGeneration == typeGeneration) {
                         activePendingDnsMatchers

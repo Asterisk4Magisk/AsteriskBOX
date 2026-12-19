@@ -15,7 +15,7 @@ internal data class DnsPredefinedResponseState(
 
 internal fun dnsServerEditorChoices(
     choices: List<Pair<String, String>>,
-): List<RuleEditorChoice> = choices.map { (value, label) ->
+): List<RuleEditorChoice> = choices.map { [value, label] ->
     RuleEditorChoice(value, label)
 }
 

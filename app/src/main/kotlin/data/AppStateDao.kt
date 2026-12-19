@@ -67,7 +67,7 @@ internal abstract class AppStateDao {
             } else {
                 val current = findOutbounds()
                 val positionById = buildMap {
-                    nextState.outbounds.groupBy { it.groupId }.forEach { (groupId, outbounds) ->
+                    nextState.outbounds.groupBy { it.groupId }.forEach { [groupId, outbounds] ->
                         putAll(
                             stablePositions(
                                 current.filter { it.groupId == groupId }

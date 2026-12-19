@@ -81,7 +81,7 @@ private fun JsonElement.canonicalized(): JsonElement = when (this) {
     is JsonObject -> JsonObject(
         entries
             .sortedBy(Map.Entry<String, JsonElement>::key)
-            .associate { (key, value) -> key to value.canonicalized() },
+            .associate { [key, value] -> key to value.canonicalized() },
     )
     is JsonArray -> JsonArray(map(JsonElement::canonicalized))
     else -> this

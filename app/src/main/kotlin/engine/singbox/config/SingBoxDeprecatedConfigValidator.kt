@@ -25,13 +25,13 @@ internal object SingBoxDeprecatedConfigValidator {
 
     private fun validateExperimental(experimental: JsonObject?) {
         if (experimental == null) return
-        experimental.forEach { (name, _) ->
+        experimental.forEach { [name, _] ->
             if (name != "cache_file") {
                 deprecated("/experimental/${jsonPointerToken(name)}")
             }
         }
         val cacheFile = experimental["cache_file"] as? JsonObject ?: return
-        cacheFile.forEach { (name, _) ->
+        cacheFile.forEach { [name, _] ->
             if (name !in AllowedCacheFileFields) {
                 deprecated("/experimental/cache_file/${jsonPointerToken(name)}")
             }
@@ -139,7 +139,7 @@ internal object SingBoxDeprecatedConfigValidator {
                 validateEveryObject(child, "$pointer/$index")
             }
             is JsonObject -> {
-                element.forEach { (name, child) ->
+                element.forEach { [name, child] ->
                     val childPointer = "$pointer/${jsonPointerToken(name)}"
                     when (name) {
                         "acme",

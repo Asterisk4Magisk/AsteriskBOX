@@ -62,7 +62,7 @@ internal fun <T> ReferenceSelectionCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    selectableChoices.forEach { (value, label) ->
+                    selectableChoices.forEach { [value, label] ->
                         AsteriskFilterChip(
                             selected = value in selected,
                             onClick = { onToggle(value) },

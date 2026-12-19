@@ -109,7 +109,7 @@ internal object SingBoxConfigCompiler {
         val hostsResourcePaths = context.singBoxHostsFiles(
             canonicalState.customResourceFiles,
             customResourceFileOverrides,
-        ).mapValues { (_, file) -> file.absolutePath }
+        ).mapValues { [_, file] -> file.absolutePath }
         val choicesByFileName = canonicalState
             .managedRuleSetChoices(filesByName.keys)
             .associateBy { choice -> choice.fileName }

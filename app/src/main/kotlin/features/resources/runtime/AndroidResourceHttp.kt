@@ -48,6 +48,6 @@ internal fun URI.toHttpConnection(
         instanceFollowRedirects = true
         requestMethod = "GET"
         setRequestProperty("User-Agent", NetworkDefaults.PROJECT_HTTP_USER_AGENT)
-        headers.forEach { (name, value) -> setRequestProperty(name, value) }
+        headers.forEach { [name, value] -> setRequestProperty(name, value) }
     }
 }

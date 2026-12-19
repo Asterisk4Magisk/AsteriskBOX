@@ -583,7 +583,7 @@ internal fun SingBoxProxyContent(
                             if (handledLocateRequest == locateRequestTrigger) return@LaunchedEffect
                             handledLocateRequest = locateRequestTrigger
                             var itemIndex = 0
-                            for ((group, nodes) in sections) {
+                            for ([group, nodes] in sections) {
                                 if (group.name == selectedGroupName) {
                                     val currentName = pendingSelections[group.name] ?: group.now
                                     val nodeIndex = nodes.indexOf(currentName)
@@ -608,7 +608,7 @@ internal fun SingBoxProxyContent(
                                     SingBoxProxyEmptyCard()
                                 }
                             }
-                            sections.forEach { (sampledGroup, nodes) ->
+                            sections.forEach { [sampledGroup, nodes] ->
                                 val group = visibleProxies.groups.firstOrNull { it.name == sampledGroup.name } ?: sampledGroup
                                 val expanded = isExpanded(group)
                                 val currentName = pendingSelections[group.name] ?: group.now
@@ -1252,7 +1252,7 @@ private fun SingBoxProxyOptionsMenu(
                     listOf(
                         SingBoxProxyGroupLayoutTabs to R.string.sing_box_proxies_option_group_layout_tabs,
                         SingBoxProxyGroupLayoutExpandable to R.string.sing_box_proxies_option_group_layout_expandable,
-                    ).forEach { (value, label) ->
+                    ).forEach { [value, label] ->
                         AsteriskDropdownMenuItem(
                             text = stringResource(label),
                             selected = groupLayout == value,
@@ -1292,7 +1292,7 @@ private fun SingBoxProxyOptionsMenu(
                             R.string.sing_box_proxies_option_layout_multiple,
                             Icons.Rounded.GridView,
                         ),
-                    ).forEach { (value, label, _) ->
+                    ).forEach { [value, label, _] ->
                         AsteriskDropdownMenuItem(
                             text = stringResource(label),
                             selected = layout == value,
@@ -1327,7 +1327,7 @@ private fun SingBoxProxyOptionsMenu(
                             R.string.sing_box_proxies_option_sort_delay,
                             Icons.Rounded.Speed,
                         ),
-                    ).forEach { (value, label, _) ->
+                    ).forEach { [value, label, _] ->
                         AsteriskDropdownMenuItem(
                             text = stringResource(label),
                             selected = sort == value,

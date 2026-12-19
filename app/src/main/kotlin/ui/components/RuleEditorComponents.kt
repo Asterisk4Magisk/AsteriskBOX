@@ -250,7 +250,7 @@ internal fun <T> RuleEditorChipGroupCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                visibleChoices.forEach { (value, label) ->
+                visibleChoices.forEach { [value, label] ->
                     AsteriskFilterChip(
                         selected = value in selected,
                         onClick = { onToggle(value) },

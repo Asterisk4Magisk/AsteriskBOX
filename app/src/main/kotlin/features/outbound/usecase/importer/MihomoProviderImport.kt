@@ -179,7 +179,7 @@ private fun mergeProviderOutcomes(
 private fun providerHeaders(value: Any?): Map<String, List<String>> {
     if (value == null) return emptyMap()
     val header = value as? Map<*, *> ?: error("Provider header must be a mapping")
-    return header.entries.associate { (rawName, rawValues) ->
+    return header.entries.associate { [rawName, rawValues] ->
         val name = rawName?.toString().orEmpty()
         require(name.isHttpHeaderName()) { "Invalid provider header name" }
         val values = if (rawValues is Iterable<*>) rawValues.toList() else listOf(rawValues)
