@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
@@ -1283,7 +1284,7 @@ internal fun SelectorEditorScaffold(
         val manualMemberSearch: @Composable (Boolean) -> Unit = { split ->
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = if (split) 0.dp else 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.Top,
             ) {
                 OutlinedTextField(
@@ -1347,7 +1348,7 @@ internal fun SelectorEditorScaffold(
                     modifier = Modifier.weight(1f),
                 )
                 Box(
-                    modifier = Modifier.width(48.dp).height(56.dp),
+                    modifier = Modifier.offset(x = 4.dp).width(48.dp).height(56.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     TriStateCheckbox(
