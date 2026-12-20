@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -55,14 +56,16 @@ internal fun ProxyNodeDelayLine(
     val viewConfiguration = LocalViewConfiguration.current
     val lineConfiguration = remember(viewConfiguration) {
         object : ViewConfiguration by viewConfiguration {
-            override val minimumTouchTargetSize = DpSize(24.dp, 24.dp)
+            override val minimumTouchTargetSize = DpSize.Zero
         }
     }
     CompositionLocalProvider(LocalViewConfiguration provides lineConfiguration) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(24.dp)
+                // Center the chip in the footer and limit the tap area and ripple to its height.
+                .height(layout.delaySlotHeight)
+                .wrapContentHeight()
                 .clip(AsteriskShapeTokens.Pill)
                 .clickable(enabled = enabled, onClickLabel = onClickLabel) { if (!testing) onClick() },
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -76,7 +79,7 @@ internal fun ProxyNodeDelayLine(
                 textStyle = labelStyle,
             )
             Box(
-                modifier = Modifier.padding(end = layout.delayEndPadding).height(24.dp),
+                modifier = Modifier.padding(end = layout.delayEndPadding),
                 contentAlignment = Alignment.CenterEnd,
             ) {
                 if (testing) {

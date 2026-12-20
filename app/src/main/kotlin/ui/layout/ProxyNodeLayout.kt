@@ -23,7 +23,8 @@ internal class ProxyNodeLayout(columns: Int, singleColumnSpacing: Dp = 12.dp) {
         end = endPadding,
         bottom = if (columns >= 3) 8.dp else 10.dp,
     )
-    val chipPadding = if (columns >= 3) 6.dp else 8.dp
+    val chipPadding = if (columns >= 3) 4.dp else 6.dp
+    val delaySlotHeight = 24.dp
     val delayEndPadding = when (columns) {
         1 -> 8.dp
         2 -> 2.dp
@@ -41,7 +42,7 @@ internal class ProxyNodeLayout(columns: Int, singleColumnSpacing: Dp = 12.dp) {
 
     // Split 14dp around the 24dp footer: 4/10dp in two columns, 6/8dp in three.
     fun cardHeight(titleLineHeight: Dp): Dp = if (compact) {
-        maxOf(82.dp, topPadding + titleLineHeight * 2 + 24.dp + 14.dp)
+        maxOf(82.dp, topPadding + titleLineHeight * 2 + delaySlotHeight + 14.dp)
     } else {
         112.dp
     }
