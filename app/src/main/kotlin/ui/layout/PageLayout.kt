@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -26,6 +27,12 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+
+internal val LocalSheetHandlesHorizontalInsets = staticCompositionLocalOf { false }
+
+@Composable
+private fun pageCutoutPadding(): PaddingValues =
+    if (LocalSheetHandlesHorizontalInsets.current) PaddingValues() else WindowInsets.displayCutout.asPaddingValues()
 
 fun Modifier.pageReadableWidth(maxWidth: Dp = 1120.dp): Modifier = this
     .fillMaxWidth()
@@ -53,7 +60,7 @@ fun Modifier.pageHorizontalPadding(): Modifier = pageReadableWidth()
 @Composable
 fun Modifier.cutoutHorizontalPadding(): Modifier {
     val layoutDirection = LocalLayoutDirection.current
-    val cutoutPadding = WindowInsets.displayCutout.asPaddingValues()
+    val cutoutPadding = pageCutoutPadding()
     return padding(
         start = cutoutPadding.calculateStartPadding(layoutDirection),
         end = cutoutPadding.calculateEndPadding(layoutDirection),
@@ -111,7 +118,7 @@ fun pageContentPaddingWithCutout(
     isWideScreen: Boolean,
     extraTop: Dp = 0.dp,
 ): PaddingValues {
-    val cutoutPadding = WindowInsets.displayCutout.asPaddingValues()
+    val cutoutPadding = pageCutoutPadding()
     return pageContentPadding(
         innerPadding = innerPadding,
         outerPadding = outerPadding,
