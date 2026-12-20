@@ -10,7 +10,10 @@ import app.ManagedOutboundChoiceKind
 import app.R
 
 @Composable
-internal fun ManagedOutboundChoice.localizedLabel(includeGroupName: Boolean = true): String {
+internal fun ManagedOutboundChoice.localizedLabel(
+    includeGroupName: Boolean = true,
+    displayedType: String? = null,
+): String {
     if (kind == ManagedOutboundChoiceKind.Direct) {
         return stringResource(R.string.routing_direct)
     }
@@ -31,7 +34,7 @@ internal fun ManagedOutboundChoice.localizedLabel(includeGroupName: Boolean = tr
             stringResource(R.string.outbound_choice_type_endpoint)
         else -> null
     }
-    return typeLabel?.let { type ->
+    return typeLabel?.takeUnless { it == displayedType }?.let { type ->
         stringResource(R.string.outbound_choice_with_type, baseLabel, type)
     } ?: baseLabel
 }

@@ -86,6 +86,7 @@ import app.LocalAppServices
 import app.LocalAppStateStore
 import app.LocalIsWideScreen
 import app.LocalUpdateAppState
+import app.ManagedOutboundChoice
 import app.R
 import app.collectAppState
 import app.isManagedSingBoxTag
@@ -244,13 +245,14 @@ internal fun SingBoxProxyContent(
         appState.outbounds.associate { it.tag to managedOutboundGroupLandingTag(it.id) }
     }
     val runtimeTags = proxies.groups.flatMap { group -> listOf(group.name) + group.all }.distinct()
-    val choicesByTag = outboundChoices.associateBy { it.tag }
-    val choicesWithLanding = outboundChoices + outboundChoices.mapNotNull { choice ->
-        landingTagsByMember[choice.tag]?.let { choice.copy(tag = it) }
-    } + runtimeTags.mapNotNull { tag ->
-        val source = appState.outboundSelectionTag(tag)
-        if (source == tag || landingTagsByMember[source] == tag) null
-        else choicesByTag[source]?.copy(tag = tag)
+    val choicesByTag = buildMap {
+        outboundChoices.forEach { choice ->
+            put(choice.tag, choice)
+            landingTagsByMember[choice.tag]?.let { put(it, choice) }
+        }
+        runtimeTags.forEach { tag ->
+            if (tag !in this) get(appState.outboundSelectionTag(tag))?.let { put(tag, it) }
+        }
     }
     // Plugin outbounds run as core `socks` outbounds; show the protocol they carry.
     val outboundProtocolTypes = remember(
@@ -275,11 +277,11 @@ internal fun SingBoxProxyContent(
             }
         }
     }
-    val outboundDisplayNames = choicesWithLanding.associate { choice ->
-        choice.tag to choice.localizedLabel()
+    val outboundDisplayNames = choicesByTag.mapValues { [_, choice] ->
+        choice.localizedLabel()
     }
-    val outboundDisplayNamesWithoutGroup = choicesWithLanding.associate { choice ->
-        choice.tag to choice.localizedLabel(includeGroupName = false)
+    val outboundDisplayNamesWithoutGroup = choicesByTag.mapValues { [_, choice] ->
+        choice.localizedLabel(includeGroupName = false)
     }
     val managedGroupNames = appState.outboundGroups.associate { group ->
         managedOutboundGroupSelectorTag(group.id, group.name) to group.name
@@ -348,6 +350,7 @@ internal fun SingBoxProxyContent(
     }
     val proxyLayout = resolveSingBoxProxyLayout(appState.singBoxProxyLayout, isWideScreen)
     val columns = resolveSingBoxProxyColumns(proxyLayout)
+    val nodeLayout = remember(columns) { ProxyNodeLayout(columns) }
     var pendingSelections by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     val selectionRequests = remember { mutableMapOf<String, Any>() }
     var locateRequestTrigger by remember { mutableIntStateOf(0) }
@@ -599,8 +602,8 @@ internal fun SingBoxProxyContent(
                             state = gridState,
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = listPadding,
-                            verticalArrangement = Arrangement.spacedBy(SingBoxProxyNodeGridSpacing),
-                            horizontalArrangement = Arrangement.spacedBy(SingBoxProxyNodeGridSpacing),
+                            verticalArrangement = Arrangement.spacedBy(nodeLayout.rowSpacing),
+                            horizontalArrangement = Arrangement.spacedBy(nodeLayout.columnSpacing),
                         ) {
                             if (sections.isEmpty()) {
                                 item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
@@ -677,13 +680,13 @@ internal fun SingBoxProxyContent(
                                         }
                                         SingBoxProxyNodeCard(
                                             node = node,
-                                            displayName = displayNames[node.name]
-                                                ?: node.name.visibleRuntimeName(unavailableLabel),
+                                            choice = choicesByTag[node.name],
+                                            includeGroupName = group.name !in managedGroupNames,
                                             protocolType = outboundProtocolTypes[node.name] ?: node.type,
                                             selected = isSingBoxProxyNodeCurrent(group, node.name, pendingSelections),
                                             selectionEnabled = selectionBehavior.cardEnabled,
                                             delayTestEnabled = runtimeAvailable,
-                                            compact = columns > 1,
+                                            layout = nodeLayout,
                                             delayStatus = resolveSingBoxProxyDelayStatus(
                                                 nodeName = node.name,
                                                 delay = node.delay,
@@ -761,8 +764,8 @@ internal fun SingBoxProxyContent(
                                 state = pageGridState,
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = listPadding,
-                                verticalArrangement = Arrangement.spacedBy(SingBoxProxyNodeGridSpacing),
-                                horizontalArrangement = Arrangement.spacedBy(SingBoxProxyNodeGridSpacing),
+                                verticalArrangement = Arrangement.spacedBy(nodeLayout.rowSpacing),
+                                horizontalArrangement = Arrangement.spacedBy(nodeLayout.columnSpacing),
                             ) {
                                 if (group == null) {
                                     item(
@@ -804,8 +807,8 @@ internal fun SingBoxProxyContent(
                                                 .animateItem()
                                                 .fillMaxWidth(),
                                             node = node,
-                                            displayName = pageDisplayNames[node.name]
-                                                ?: node.name.visibleRuntimeName(unavailableLabel),
+                                            choice = choicesByTag[node.name],
+                                            includeGroupName = group.name !in managedGroupNames,
                                             protocolType = outboundProtocolTypes[node.name] ?: node.type,
                                             selected = isSingBoxProxyNodeCurrent(
                                                 group = group,
@@ -814,7 +817,7 @@ internal fun SingBoxProxyContent(
                                             ),
                                             selectionEnabled = selectionBehavior.cardEnabled,
                                             delayTestEnabled = runtimeAvailable,
-                                            compact = columns > 1,
+                                            layout = nodeLayout,
                                             delayStatus = resolveSingBoxProxyDelayStatus(
                                                 nodeName = node.name,
                                                 delay = node.delay,
@@ -1354,31 +1357,37 @@ private val SingBoxProxyOptionsMenuWidth = 224.dp
 @Composable
 private fun SingBoxProxyNodeCard(
     node: SingBoxProxyNode,
-    displayName: String,
+    choice: ManagedOutboundChoice?,
+    includeGroupName: Boolean,
     protocolType: String,
     selected: Boolean,
     selectionEnabled: Boolean,
     delayTestEnabled: Boolean,
-    compact: Boolean,
+    layout: ProxyNodeLayout,
     delayStatus: SingBoxProxyDelayStatus,
     testing: Boolean,
     onSelect: (() -> Unit)?,
     onDelayTest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val compact = layout.compact
+    val protocol = protocolType.displaySingBoxProtocolName(compact)
+    val displayName = choice?.localizedLabel(includeGroupName, displayedType = protocol)
+        ?: node.name.visibleRuntimeName(stringResource(R.string.common_unavailable))
+    val titleStyle = if (compact) {
+        MaterialTheme.typography.titleSmall.copy(
+            fontSize = 13.sp,
+            lineHeight = 17.sp,
+        )
+    } else {
+        MaterialTheme.typography.titleMedium
+    }
+    val titleLineHeight = with(LocalDensity.current) { titleStyle.lineHeight.toDp() }
     val content: @Composable () -> Unit = {
         Column(
-            modifier = Modifier.fillMaxSize().padding(SingBoxProxyNodeCardPadding),
+            modifier = Modifier.fillMaxSize().padding(layout.cardPadding),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            val titleStyle = if (compact) {
-                MaterialTheme.typography.titleSmall.copy(
-                    fontSize = 13.sp,
-                    lineHeight = 17.sp,
-                )
-            } else {
-                MaterialTheme.typography.titleMedium
-            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.Top,
@@ -1394,11 +1403,10 @@ private fun SingBoxProxyNodeCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (selected) {
-                    val titleLineHeight = with(LocalDensity.current) { titleStyle.lineHeight.toDp() }
                     // Center the icon on the title's first line.
                     Box(
                         modifier = Modifier
-                            .padding(end = singBoxProxyNodeSelectedIconEndInset(titleLineHeight))
+                            .padding(end = layout.selectedIconEndInset(titleLineHeight))
                             .height(titleLineHeight),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -1412,19 +1420,19 @@ private fun SingBoxProxyNodeCard(
                 }
             }
             ProtocolDelayLine(
-                protocol = protocolType,
+                protocol = protocol,
                 delay = node.delay,
                 delayStatus = delayStatus,
                 selected = selected,
                 testing = testing,
                 enabled = delayTestEnabled,
-                compact = compact,
+                layout = layout,
                 onClick = onDelayTest,
             )
         }
     }
     val cardModifier = modifier
-        .height(if (compact) SingBoxProxyNodeCompactCardHeight else SingBoxProxyNodeCardHeight)
+        .height(layout.cardHeight(titleLineHeight))
         .semantics { this.selected = selected }
     AsteriskSelectionCard(
         selected = selected,
@@ -1444,9 +1452,10 @@ private fun ProtocolDelayLine(
     selected: Boolean,
     testing: Boolean,
     enabled: Boolean,
-    compact: Boolean,
+    layout: ProxyNodeLayout,
     onClick: () -> Unit,
 ) {
+    val compact = layout.compact
     val delayText = when (delayStatus) {
         SingBoxProxyDelayStatus.NotTested ->
             stringResource(R.string.sing_box_proxies_delay_not_tested)
@@ -1475,9 +1484,10 @@ private fun ProtocolDelayLine(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AsteriskInfoChip(
-                text = protocol.displaySingBoxProtocolName(compact = compact),
+                text = protocol,
                 modifier = Modifier.weight(1f, fill = false),
                 emphasized = selected,
+                horizontalPadding = layout.chipPadding,
                 textStyle = if (compact) {
                     MaterialTheme.typography.labelSmall.copy(
                         fontSize = 10.sp,
@@ -1488,7 +1498,7 @@ private fun ProtocolDelayLine(
                 },
             )
             Box(
-                modifier = Modifier.padding(end = 8.dp).height(24.dp),
+                modifier = Modifier.padding(end = layout.delayEndPadding).height(24.dp),
                 contentAlignment = Alignment.CenterEnd,
             ) {
                 if (testing) {
@@ -1688,24 +1698,36 @@ private fun delayColor(
     }
 }
 
-private val SingBoxProxyNodeCardHeight = 112.dp
-
-// Compact (multi-column) cards fit a two-line title, a 2dp gap and the 28dp protocol/delay line.
-private val SingBoxProxyNodeCompactCardHeight = 90.dp
-private val SingBoxProxyNodeCardTopPadding = 14.dp
-private val SingBoxProxyNodeCardHorizontalPadding = 10.dp
-private val SingBoxProxyNodeCardPadding = PaddingValues(
-    start = SingBoxProxyNodeCardHorizontalPadding,
-    top = SingBoxProxyNodeCardTopPadding,
-    end = SingBoxProxyNodeCardHorizontalPadding,
-    bottom = 10.dp,
-)
 private val SingBoxProxyNodeSelectedIconSize = 20.dp
 
-// The selected icon is centered on the title's first line; this end inset keeps it
-// as far from the card's end edge as from its top edge.
-private fun singBoxProxyNodeSelectedIconEndInset(titleLineHeight: Dp): Dp =
-    (SingBoxProxyNodeCardTopPadding - SingBoxProxyNodeCardHorizontalPadding +
-        (titleLineHeight - SingBoxProxyNodeSelectedIconSize) / 2).coerceAtLeast(0.dp)
-private val SingBoxProxyNodeGridSpacing = 12.dp
+private class ProxyNodeLayout(columns: Int) {
+    val compact = columns > 1
+    val rowSpacing = if (compact) 10.dp else 12.dp
+    val columnSpacing = if (compact) 8.dp else 12.dp
+    private val topPadding = if (compact) 10.dp else 14.dp
+    private val endPadding = 10.dp
+    val cardPadding = PaddingValues(
+        start = if (columns == 2) 12.dp else 10.dp,
+        top = topPadding,
+        end = endPadding,
+        bottom = 10.dp,
+    )
+    val chipPadding = if (columns >= 3) 6.dp else 8.dp
+    val delayEndPadding = when (columns) {
+        1 -> 8.dp
+        2 -> 2.dp
+        else -> 0.dp
+    }
+
+    // Reserve two title lines, a 4dp gap and the 24dp footer at larger font scales.
+    fun cardHeight(titleLineHeight: Dp): Dp = if (compact) {
+        maxOf(82.dp, topPadding + titleLineHeight * 2 + 4.dp + 24.dp + 10.dp)
+    } else {
+        112.dp
+    }
+
+    fun selectedIconEndInset(titleLineHeight: Dp): Dp =
+        (topPadding - endPadding + (titleLineHeight - SingBoxProxyNodeSelectedIconSize) / 2)
+            .coerceAtLeast(0.dp)
+}
 private val SingBoxFloatingToolbarBottomSpacing = 16.dp
