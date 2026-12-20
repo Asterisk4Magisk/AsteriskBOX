@@ -5,7 +5,6 @@ package features.singbox
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,7 +41,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -57,14 +55,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalViewConfiguration
-import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -76,11 +71,9 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.AppState
 import app.LocalAppServices
 import app.LocalAppStateStore
@@ -126,13 +119,13 @@ import ui.components.AsteriskDropdownMenuItem
 import ui.components.AsteriskExpansionIndicator
 import ui.components.AsteriskExpressiveCard
 import ui.components.AsteriskFilterChip
-import ui.components.AsteriskInfoChip
 import ui.components.AsteriskModalBottomSheet
 import ui.components.AsteriskOverflowMenuButton
 import ui.components.AsteriskScaffold
 import ui.components.AsteriskSearchTopAppBar
 import ui.components.AsteriskSelectionCard
 import ui.components.AsteriskTopBarControls
+import ui.components.ProxyNodeDelayLine
 import ui.components.localizedLabel
 import ui.feedback.AndroidToastTipNotifier
 import ui.isInDarkTheme
@@ -1415,10 +1408,11 @@ private fun SingBoxProxyNodeCard(
                     }
                 }
             }
-            ProtocolDelayLine(
+            val displayedStatus = if (testing) SingBoxProxyDelayStatus.Testing else delayStatus
+            ProxyNodeDelayLine(
                 protocol = protocol,
-                delay = node.delay,
-                delayStatus = delayStatus,
+                delayText = delayText(displayedStatus, node.delay),
+                delayColor = delayColor(displayedStatus, node.delay),
                 selected = selected,
                 testing = testing,
                 enabled = delayTestEnabled,
@@ -1441,18 +1435,8 @@ private fun SingBoxProxyNodeCard(
 }
 
 @Composable
-private fun ProtocolDelayLine(
-    protocol: String,
-    delay: Int?,
-    delayStatus: SingBoxProxyDelayStatus,
-    selected: Boolean,
-    testing: Boolean,
-    enabled: Boolean,
-    layout: ProxyNodeLayout,
-    onClick: () -> Unit,
-) {
-    val compact = layout.compact
-    val delayText = when (delayStatus) {
+private fun delayText(delayStatus: SingBoxProxyDelayStatus, delay: Int?): String {
+    return when (delayStatus) {
         SingBoxProxyDelayStatus.NotTested ->
             stringResource(R.string.sing_box_proxies_delay_not_tested)
         SingBoxProxyDelayStatus.Testing ->
@@ -1463,66 +1447,6 @@ private fun ProtocolDelayLine(
         SingBoxProxyDelayStatus.Failed ->
             stringResource(R.string.sing_box_proxies_delay_status_failed)
     }.trim()
-    val viewConfiguration = LocalViewConfiguration.current
-    val chipTouchTargetViewConfiguration = remember(viewConfiguration) {
-        object : ViewConfiguration by viewConfiguration {
-            override val minimumTouchTargetSize = DpSize(24.dp, 24.dp)
-        }
-    }
-    CompositionLocalProvider(LocalViewConfiguration provides chipTouchTargetViewConfiguration) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(24.dp)
-                .clip(ui.theme.AsteriskShapeTokens.Pill)
-                .clickable(enabled = enabled, onClick = { if (!testing) onClick() }),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AsteriskInfoChip(
-                text = protocol,
-                modifier = Modifier.weight(1f, fill = false),
-                emphasized = selected,
-                horizontalPadding = layout.chipPadding,
-                textStyle = if (compact) {
-                    MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 10.sp,
-                        lineHeight = 14.sp,
-                    )
-                } else {
-                    MaterialTheme.typography.labelSmall
-                },
-            )
-            Box(
-                modifier = Modifier.padding(end = layout.delayEndPadding).height(24.dp),
-                contentAlignment = Alignment.CenterEnd,
-            ) {
-                if (testing) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.5.dp,
-                    )
-                } else {
-                    Text(
-                        text = delayText,
-                        style = if (compact) {
-                            MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 10.sp,
-                                lineHeight = 14.sp,
-                            )
-                        } else {
-                            MaterialTheme.typography.labelMedium
-                        },
-                        fontWeight = FontWeight.Medium,
-                        color = delayColor(delayStatus, delay),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.End,
-                    )
-                }
-            }
-        }
-    }
 }
 
 private fun String.visibleRuntimeName(unavailableLabel: String): String {

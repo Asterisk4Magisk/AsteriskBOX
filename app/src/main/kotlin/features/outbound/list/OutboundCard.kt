@@ -8,15 +8,12 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -33,15 +30,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.OutboundState
 import app.R
 import features.outbound.runtime.OutboundPingRuntimeState
@@ -53,9 +46,9 @@ import features.outbound.share.mieruClientShareUrl
 import features.outbound.share.outboundShareActions
 import features.singbox.displaySingBoxProtocolName
 import ui.components.AsteriskExpressiveCard
-import ui.components.AsteriskInfoChip
 import ui.components.AsteriskOverflowMenuButton
 import ui.components.OverflowMenuButtonSlotSize
+import ui.components.ProxyNodeDelayLine
 import ui.components.animateDraggedCardLift
 import ui.components.draggedCardLift
 import ui.isInDarkTheme
@@ -87,11 +80,7 @@ internal fun OutboundCard(
     val compact = layout.compact
     val titleStyle = layout.titleStyle
     val titleLineHeight = with(LocalDensity.current) { titleStyle.lineHeight.toDp() }
-    val labelStyle = if (compact) {
-        MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 14.sp)
-    } else {
-        MaterialTheme.typography.labelSmall
-    }
+    val latencyMillis = item.pingLatencyMillis(pingState)
     val pinging = outbound.id in pingState.runningIds
     val shareUrlResult = remember(outbound.json, outbound.remarks) {
         encodeOutboundShareUrl(outbound.json, outbound.remarks)
@@ -144,26 +133,21 @@ internal fun OutboundCard(
                         )
                     }
                 }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(if (compact) 24.dp else 28.dp)
-                        .padding(end = layout.delayEndPadding),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    AsteriskInfoChip(
-                        text = outbound.type.displaySingBoxProtocolName(compact = compact),
-                        modifier = Modifier.weight(1f, fill = false),
-                        horizontalPadding = layout.chipPadding,
-                        textStyle = labelStyle,
-                    )
-                    OutboundPingStatus(
-                        latencyMillis = item.pingLatencyMillis(pingState),
-                        pinging = pinging,
-                        textStyle = if (compact) labelStyle else MaterialTheme.typography.labelMedium,
-                    )
-                }
+                ProxyNodeDelayLine(
+                    protocol = outbound.type.displaySingBoxProtocolName(compact = compact),
+                    delayText = when {
+                        pinging -> stringResource(R.string.outbound_ping_running)
+                        latencyMillis == null -> stringResource(R.string.sing_box_proxies_delay_not_tested)
+                        latencyMillis < 0L -> stringResource(R.string.outbound_ping_failed)
+                        else -> stringResource(R.string.outbound_ping_latency, latencyMillis)
+                    },
+                    delayColor = outboundPingColor(latencyMillis),
+                    testing = pinging,
+                    enabled = item.pingHost != null,
+                    layout = layout,
+                    onClick = onPing,
+                    onClickLabel = stringResource(R.string.outbound_ping),
+                )
             }
             OutboundCardMenu(
                 modifier = Modifier.align(Alignment.TopEnd),
@@ -177,12 +161,10 @@ internal fun OutboundCard(
                     Modifier.offset(x = 2.dp, y = 2.dp)
                 },
                 onInteractionCountChange = onInteractionCountChange,
-                pingEnabled = item.pingHost != null && !pinging,
                 shareUrlResult = shareUrlResult,
                 outbound = outbound,
                 onEdit = onEdit,
                 onShare = onShare,
-                onPing = onPing,
                 onDelete = onDelete,
             )
         }
@@ -192,12 +174,10 @@ internal fun OutboundCard(
 @Composable
 private fun OutboundCardMenu(
     compact: Boolean,
-    pingEnabled: Boolean,
     shareUrlResult: OutboundShareUrlResult,
     outbound: OutboundState,
     onEdit: () -> Unit,
     onShare: (OutboundShareAction, OutboundShareUrlResult) -> Unit,
-    onPing: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
     buttonModifier: Modifier = Modifier,
@@ -241,16 +221,6 @@ private fun OutboundCardMenu(
                 Column(modifier = Modifier.fillMaxWidth()) {
                     when (currentLevel) {
                         OutboundCardMenuLevel.MAIN -> {
-                            OutboundMenuItem(
-                                text = stringResource(R.string.outbound_ping),
-                                icon = Icons.Rounded.Speed,
-                                enabled = pingEnabled,
-                                onClick = {
-                                    dismissMenu()
-                                    onPing()
-                                },
-                            )
-                            HorizontalDivider()
                             OutboundMenuItem(
                                 text = stringResource(R.string.common_edit),
                                 icon = Icons.Rounded.Edit,
@@ -331,37 +301,8 @@ private fun OutboundCardMenu(
 }
 
 @Composable
-private fun OutboundPingStatus(
-    latencyMillis: Long?,
-    pinging: Boolean,
-    textStyle: TextStyle,
-) {
-    if (pinging) {
-        val description = stringResource(R.string.outbound_ping_running)
-        CircularProgressIndicator(
-            modifier = Modifier
-                .size(18.dp)
-                .semantics { contentDescription = description },
-            strokeWidth = 2.dp,
-        )
-        return
-    }
-    latencyMillis ?: return
-    Text(
-        text = if (latencyMillis >= 0L) {
-            stringResource(R.string.outbound_ping_latency, latencyMillis)
-        } else {
-            stringResource(R.string.outbound_ping_failed)
-        },
-        style = textStyle,
-        fontWeight = FontWeight.Medium,
-        color = outboundPingColor(latencyMillis),
-        maxLines = 1,
-    )
-}
-
-@Composable
-private fun outboundPingColor(latencyMillis: Long): Color {
+private fun outboundPingColor(latencyMillis: Long?): Color {
+    if (latencyMillis == null) return MaterialTheme.colorScheme.onSurfaceVariant
     val darkTheme = isInDarkTheme()
     return when {
         latencyMillis < 0L -> if (darkTheme) Color(0xFFF12522) else Color(0xFFE94634)
