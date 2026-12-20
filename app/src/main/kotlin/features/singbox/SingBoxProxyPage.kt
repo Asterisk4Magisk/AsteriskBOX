@@ -129,6 +129,7 @@ import ui.components.ProxyNodeDelayLine
 import ui.components.localizedLabel
 import ui.feedback.AndroidToastTipNotifier
 import ui.isInDarkTheme
+import ui.layout.LocalAdaptiveWindow
 import ui.layout.ProxyNodeLayout
 import ui.layout.pageContentPaddingWithCutout
 import ui.layout.pageListPadding
@@ -343,6 +344,10 @@ internal fun SingBoxProxyContent(
     } else {
         SingBoxProxyGroupLayoutTabs
     }
+    val window = LocalAdaptiveWindow.current
+    val topBarGroup = selectedGroup?.takeIf {
+        groupLayout == SingBoxProxyGroupLayoutTabs && window.hasSeparatingFold && window.height < 480.dp
+    }
     val proxyLayout = resolveSingBoxProxyLayout(appState.singBoxProxyLayout, isWideScreen)
     val columns = resolveSingBoxProxyColumns(proxyLayout)
     val nodeLayout = remember(columns) { ProxyNodeLayout(columns) }
@@ -475,6 +480,17 @@ internal fun SingBoxProxyContent(
                     searchAvailable = contentState != SingBoxProxyContentState.ServiceStopped,
                     title = { Text(stringResource(R.string.sing_box_proxies_title)) },
                     navigationIcon = navigationIcon,
+                    beforeSearch = {
+                        if (topBarGroup != null) {
+                            ProxyGroupActions(
+                                canLocate = (pendingSelections[topBarGroup.name] ?: topBarGroup.now).isNotBlank(),
+                                testing = !runtimeState.userDelayTestAllowed && testingTarget == topBarGroup.name,
+                                delayTestEnabled = runtimeAvailable && runtimeState.userDelayTestAllowed,
+                                onLocate = { locateRequestTrigger++ },
+                                onDelayTest = { testGroup(topBarGroup) },
+                            )
+                        }
+                    },
                     actions = {
                         extraActions()
                         AnimatedVisibility(
@@ -529,7 +545,8 @@ internal fun SingBoxProxyContent(
             isWideScreen = isWideScreen,
         )
         val expandable = groupLayout == SingBoxProxyGroupLayoutExpandable && visibleProxies.groups.isNotEmpty()
-        val listPadding = pageListPadding(contentPadding, bottomExtra = if (expandable) 12.dp else 104.dp)
+        val floatingGroup = selectedGroup?.takeUnless { expandable || topBarGroup != null }
+        val listPadding = pageListPadding(contentPadding, bottomExtra = if (floatingGroup == null) 12.dp else 104.dp)
 
         AnimatedContent(
             targetState = contentState == SingBoxProxyContentState.ServiceStopped,
@@ -831,7 +848,7 @@ internal fun SingBoxProxyContent(
                             }
                         }
                     }
-                    selectedGroup?.takeIf { !expandable }?.let { group ->
+                    floatingGroup?.let { group ->
                         ProxyFloatingActions(
                             runtimeAvailable = runtimeAvailable && runtimeState.userDelayTestAllowed,
                             testing = !runtimeState.userDelayTestAllowed && testingTarget == group.name,
@@ -845,6 +862,28 @@ internal fun SingBoxProxyContent(
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProxyGroupActions(
+    canLocate: Boolean,
+    testing: Boolean,
+    delayTestEnabled: Boolean,
+    onLocate: () -> Unit,
+    onDelayTest: () -> Unit,
+) {
+    IconButton(onClick = onLocate, enabled = canLocate, modifier = Modifier.size(48.dp)) {
+        Icon(Icons.Rounded.MyLocation, stringResource(R.string.sing_box_proxies_locate_selected))
+    }
+    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+        if (testing) {
+            CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+        } else {
+            IconButton(onClick = onDelayTest, enabled = delayTestEnabled) {
+                Icon(Icons.Rounded.Speed, stringResource(R.string.sing_box_proxies_group_test))
             }
         }
     }
@@ -917,22 +956,13 @@ private fun SingBoxProxyGroupCard(
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(
-                    onClick = onLocate,
-                    enabled = canLocate,
-                    modifier = Modifier.size(48.dp),
-                ) {
-                    Icon(Icons.Rounded.MyLocation, stringResource(R.string.sing_box_proxies_locate_selected))
-                }
-                Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                    if (testing) {
-                        CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
-                    } else {
-                        IconButton(onClick = onDelayTest, enabled = delayTestEnabled) {
-                            Icon(Icons.Rounded.Speed, stringResource(R.string.sing_box_proxies_group_test))
-                        }
-                    }
-                }
+                ProxyGroupActions(
+                    canLocate = canLocate,
+                    testing = testing,
+                    delayTestEnabled = delayTestEnabled,
+                    onLocate = onLocate,
+                    onDelayTest = onDelayTest,
+                )
                 Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                     AsteriskExpansionIndicator(expanded = expanded)
                 }
