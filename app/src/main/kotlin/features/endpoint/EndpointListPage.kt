@@ -13,13 +13,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +28,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import ui.components.AsteriskOverflowMenuButton
 import ui.components.AsteriskSearchTopAppBar
 import ui.components.AsteriskScaffold
 import androidx.compose.runtime.Composable
@@ -79,7 +77,10 @@ import kotlinx.coroutines.withContext
 import app.R
 import ui.clipboard.getPlainText
 import ui.clipboard.setPlainText
+import ui.components.AsteriskInfoChip
 import ui.components.EditDeleteDropdownMenu
+import ui.components.ManagementCardContent
+import ui.components.ManagementCardGrid
 import ui.components.WarningConfirmDialog
 import ui.components.singBoxOptionLabel
 import ui.layout.pageContentPaddingWithCutout
@@ -368,13 +369,7 @@ internal fun EndpointListPage(padding: PaddingValues) {
             outerPadding = padding,
             isWideScreen = isWideScreen,
         )
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(300.dp),
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = pageListPadding(contentPadding),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        ManagementCardGrid(contentPadding = pageListPadding(contentPadding)) { multiColumn ->
             if (visibleEndpoints.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     EndpointEmptyState(hasQuery = query.isNotBlank())
@@ -383,6 +378,7 @@ internal fun EndpointListPage(padding: PaddingValues) {
                 items(visibleEndpoints, key = SingBoxEndpointState::id) { endpoint ->
                     EndpointCard(
                         endpoint = endpoint,
+                        multiColumn = multiColumn,
                         onEdit = {
                             navigator.push(Route.EndpointEdit(endpointId = endpoint.id))
                         },
@@ -441,6 +437,7 @@ internal fun EndpointListPage(padding: PaddingValues) {
 @Composable
 private fun EndpointCard(
     endpoint: SingBoxEndpointState,
+    multiColumn: Boolean,
     onEdit: () -> Unit,
     onCopy: (String?) -> Unit,
     onShowQr: (String) -> Unit,
@@ -453,30 +450,14 @@ private fun EndpointCard(
         modifier = modifier,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 14.dp, bottom = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    endpoint.remarks.ifBlank { endpointTypeTitle(endpoint.type) },
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    endpointTypeTitle(endpoint.type),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+        val type = endpointTypeTitle(endpoint.type)
+        val title = endpoint.remarks.ifBlank { type }
+        val menu: @Composable () -> Unit = {
             Box {
-                IconButton(onClick = { menuExpanded = true }) {
-                    Icon(Icons.Rounded.MoreVert, stringResource(R.string.common_more))
-                }
+                AsteriskOverflowMenuButton(
+                    onClick = { menuExpanded = true },
+                    contentDescription = stringResource(R.string.common_more),
+                )
                 EditDeleteDropdownMenu(
                     expanded = menuExpanded,
                     onDismissRequest = { menuExpanded = false },
@@ -515,6 +496,34 @@ private fun EndpointCard(
                         },
                     )
                 }
+            }
+        }
+        if (multiColumn) {
+            ManagementCardContent(title = title, multiColumn = true, menu = menu) {
+                AsteriskInfoChip(text = type)
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 14.dp, bottom = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        type,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                menu()
             }
         }
     }

@@ -19,6 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -32,6 +33,7 @@ import sh.calvin.reorderable.ReorderableItem
 import ui.components.longPressReorderDragHandle
 import ui.components.rememberAsteriskReorderableLazyGridState
 import ui.components.verticalReorderScrollThresholdPadding
+import ui.layout.ProxyNodeLayout
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import ui.icons.AsteriskIcons as Icons
 
@@ -54,6 +56,7 @@ internal fun OutboundPage(
     onInteractionCountChange: (Int) -> Unit = {},
 ) {
     val gridState = rememberLazyGridState()
+    val layout = remember(columns) { ProxyNodeLayout(columns, singleColumnSpacing = OutboundGridSpacingDp.dp) }
     val reorderableState = rememberAsteriskReorderableLazyGridState(
         lazyGridState = gridState,
         itemCount = outbounds.size,
@@ -68,8 +71,8 @@ internal fun OutboundPage(
         state = gridState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(OutboundGridSpacing),
-        horizontalArrangement = Arrangement.spacedBy(OutboundGridSpacing),
+        verticalArrangement = Arrangement.spacedBy(layout.rowSpacing),
+        horizontalArrangement = Arrangement.spacedBy(layout.columnSpacing),
     ) {
         if (outbounds.isEmpty()) {
             item(
@@ -126,7 +129,7 @@ internal fun OutboundPage(
                     OutboundCard(
                         onInteractionCountChange = onInteractionCountChange,
                         item = item,
-                        compact = columns > 1,
+                        layout = layout,
                         pingState = pingState,
                         isDragging = isDragging && reorderEnabled,
                         onEdit = { onEdit(outbound) },
@@ -148,7 +151,5 @@ internal fun OutboundPage(
         }
     }
 }
-
-private val OutboundGridSpacing = OutboundGridSpacingDp.dp
 
 private val OutboundEmptyStateMinHeight = 320.dp

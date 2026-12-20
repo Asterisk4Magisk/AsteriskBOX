@@ -30,6 +30,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import ui.components.AsteriskOverflowMenuButton
 import ui.components.AsteriskScaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -588,9 +589,10 @@ private fun DnsRuleCard(
                 onCheckedChange = if (enablePending) null else onEnabledChange,
             )
             Box {
-                IconButton(onClick = { menuExpanded = true }) {
-                    Icon(Icons.Rounded.MoreVert, stringResource(R.string.common_more))
-                }
+                AsteriskOverflowMenuButton(
+                    onClick = { menuExpanded = true },
+                    contentDescription = stringResource(R.string.common_more),
+                )
                 EditDeleteDropdownMenu(
                     expanded = menuExpanded,
                     onDismissRequest = { menuExpanded = false },

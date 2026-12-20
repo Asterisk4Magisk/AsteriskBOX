@@ -128,6 +128,7 @@ import ui.components.AsteriskExpressiveCard
 import ui.components.AsteriskFilterChip
 import ui.components.AsteriskInfoChip
 import ui.components.AsteriskModalBottomSheet
+import ui.components.AsteriskOverflowMenuButton
 import ui.components.AsteriskScaffold
 import ui.components.AsteriskSearchTopAppBar
 import ui.components.AsteriskSelectionCard
@@ -135,6 +136,7 @@ import ui.components.AsteriskTopBarControls
 import ui.components.localizedLabel
 import ui.feedback.AndroidToastTipNotifier
 import ui.isInDarkTheme
+import ui.layout.ProxyNodeLayout
 import ui.layout.pageContentPaddingWithCutout
 import ui.layout.pageListPadding
 import ui.theme.AsteriskMotion
@@ -1171,9 +1173,10 @@ private fun SingBoxProxyOptionsMenu(
     val menuSizeMotion = AsteriskMotion.fastSpatial<IntSize>()
     val menuEffectsMotion = AsteriskMotion.fastEffects<Float>()
     Box {
-        IconButton(onClick = { expanded = true }) {
-            Icon(Icons.Rounded.MoreVert, stringResource(R.string.sing_box_proxies_options))
-        }
+        AsteriskOverflowMenuButton(
+            onClick = { expanded = true },
+            contentDescription = stringResource(R.string.sing_box_proxies_options),
+        )
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = dismissMenu,
@@ -1374,14 +1377,7 @@ private fun SingBoxProxyNodeCard(
     val protocol = protocolType.displaySingBoxProtocolName(compact)
     val displayName = choice?.localizedLabel(includeGroupName, displayedType = protocol)
         ?: node.name.visibleRuntimeName(stringResource(R.string.common_unavailable))
-    val titleStyle = if (compact) {
-        MaterialTheme.typography.titleSmall.copy(
-            fontSize = 13.sp,
-            lineHeight = 17.sp,
-        )
-    } else {
-        MaterialTheme.typography.titleMedium
-    }
+    val titleStyle = layout.titleStyle
     val titleLineHeight = with(LocalDensity.current) { titleStyle.lineHeight.toDp() }
     val content: @Composable () -> Unit = {
         Column(
@@ -1413,7 +1409,7 @@ private fun SingBoxProxyNodeCard(
                         Icon(
                             imageVector = Icons.Rounded.CheckCircle,
                             contentDescription = null,
-                            modifier = Modifier.requiredSize(SingBoxProxyNodeSelectedIconSize),
+                            modifier = Modifier.requiredSize(layout.selectedIconSize),
                             tint = MaterialTheme.colorScheme.primary,
                         )
                     }
@@ -1698,36 +1694,4 @@ private fun delayColor(
     }
 }
 
-private val SingBoxProxyNodeSelectedIconSize = 20.dp
-
-private class ProxyNodeLayout(columns: Int) {
-    val compact = columns > 1
-    val rowSpacing = if (compact) 10.dp else 12.dp
-    val columnSpacing = if (compact) 8.dp else 12.dp
-    private val topPadding = if (compact) 10.dp else 14.dp
-    private val endPadding = 10.dp
-    val cardPadding = PaddingValues(
-        start = if (columns == 2) 12.dp else 10.dp,
-        top = topPadding,
-        end = endPadding,
-        bottom = 10.dp,
-    )
-    val chipPadding = if (columns >= 3) 6.dp else 8.dp
-    val delayEndPadding = when (columns) {
-        1 -> 8.dp
-        2 -> 2.dp
-        else -> 0.dp
-    }
-
-    // Reserve two title lines, a 4dp gap and the 24dp footer at larger font scales.
-    fun cardHeight(titleLineHeight: Dp): Dp = if (compact) {
-        maxOf(82.dp, topPadding + titleLineHeight * 2 + 4.dp + 24.dp + 10.dp)
-    } else {
-        112.dp
-    }
-
-    fun selectedIconEndInset(titleLineHeight: Dp): Dp =
-        (topPadding - endPadding + (titleLineHeight - SingBoxProxyNodeSelectedIconSize) / 2)
-            .coerceAtLeast(0.dp)
-}
 private val SingBoxFloatingToolbarBottomSpacing = 16.dp

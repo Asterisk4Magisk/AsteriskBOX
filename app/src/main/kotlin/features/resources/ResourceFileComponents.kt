@@ -63,6 +63,7 @@ import app.ResourceFileStatus
 import ui.components.AsteriskChipTone
 import ui.components.AsteriskInfoChip
 import ui.components.AsteriskModalBottomSheet
+import ui.components.AsteriskOverflowMenuButton
 import ui.components.AsteriskSaveButton
 import ui.components.AsteriskStatusCard
 import ui.components.AsteriskStatusCardHeader
@@ -482,15 +483,11 @@ private fun ResourceFileCardSurface(
             )
             Box {
                 when (updateState) {
-                    ResourceFileUpdateDisplayState.Idle -> IconButton(
+                    ResourceFileUpdateDisplayState.Idle -> AsteriskOverflowMenuButton(
                         onClick = { menuExpanded = true },
+                        contentDescription = stringResource(R.string.common_more_actions),
                         enabled = actionsEnabled,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.MoreVert,
-                            contentDescription = stringResource(R.string.common_more_actions),
-                        )
-                    }
+                    )
 
                     ResourceFileUpdateDisplayState.Queued -> IconButton(
                         onClick = {},

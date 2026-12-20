@@ -45,6 +45,7 @@ import features.proxy.app.model.name
 import kotlinx.coroutines.CancellationException
 import system.ANDROID_APP_ICON_SIZE_DP
 import ui.components.AsteriskCheckbox
+import ui.components.AsteriskOverflowMenuButton
 import ui.components.EditorPageScaffold
 import ui.components.StringListHeaderActionSize
 import ui.icons.AsteriskIcons as Icons
@@ -219,9 +220,10 @@ private fun AppPackagePickerMoreMenu(
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { expanded = true }) {
-            Icon(Icons.Rounded.MoreVert, stringResource(R.string.common_more_actions))
-        }
+        AsteriskOverflowMenuButton(
+            onClick = { expanded = true },
+            contentDescription = stringResource(R.string.common_more_actions),
+        )
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.proxy_app_list_show_system_apps)) },

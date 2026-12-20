@@ -6,16 +6,20 @@ package features.settings.sheets
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -38,10 +42,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.LocalAppServices
 import app.LocalAppStateStore
 import app.R
@@ -50,6 +57,7 @@ import app.visibleManagedReference
 import ui.components.AsteriskDropdownAnchor
 import ui.components.AsteriskDropdownMenuItem
 import ui.components.localizedLabel
+import ui.theme.AsteriskShapeTokens
 import java.util.Locale
 import ui.icons.AsteriskIcons as Icons
 
@@ -342,26 +350,16 @@ private fun ReportGrid(report: NetworkQualityReport) {
         )
     }
 
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val columns = if (maxWidth >= 480.dp) 2 else 2
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            items.chunked(columns).forEach { rowItems ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    rowItems.forEach { item ->
-                        Box(modifier = Modifier.weight(1f)) {
-                            ReportMetricCard(item = item)
-                        }
-                    }
-                    if (rowItems.size < columns) {
-                        Spacer(modifier = Modifier.weight(1f))
-                    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        items.chunked(2).forEach { rowItems ->
+            Row(
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                rowItems.forEach { item ->
+                    ReportMetricCard(item, Modifier.weight(1f).fillMaxHeight())
                 }
+                if (rowItems.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }
@@ -375,11 +373,11 @@ private data class ReportItem(
 )
 
 @Composable
-private fun ReportMetricCard(item: ReportItem) {
+private fun ReportMetricCard(item: ReportItem, modifier: Modifier = Modifier) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.elevatedCardColors(),
-        shape = MaterialTheme.shapes.large,
+        modifier = modifier,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        shape = AsteriskShapeTokens.InnerContainer,
     ) {
         Column(
             modifier = Modifier
@@ -389,18 +387,24 @@ private fun ReportMetricCard(item: ReportItem) {
         ) {
             Text(
                 text = stringResource(item.labelRes),
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            // Keep the rating at the same height when a longer value needs a smaller font.
+            val numberStyle = MaterialTheme.typography.headlineMedium
+            val numberHeight = with(LocalDensity.current) { numberStyle.lineHeight.toDp() }
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Bottom,
+                modifier = Modifier.fillMaxWidth().height(numberHeight).wrapContentHeight(),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
                     text = item.number,
-                    modifier = Modifier.weight(1f, fill = false),
-                    style = MaterialTheme.typography.headlineMedium.copy(
+                    modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
+                    maxLines = 1,
+                    softWrap = false,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = numberStyle.fontSize),
+                    style = numberStyle.copy(
+                        lineHeight = TextUnit.Unspecified,
                         fontWeight = FontWeight.SemiBold,
                         fontFeatureSettings = "tnum",
                     ),
@@ -411,7 +415,7 @@ private fun ReportMetricCard(item: ReportItem) {
                         text = item.unit,
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 4.dp),
+                        modifier = Modifier.alignByBaseline(),
                     )
                 }
             }

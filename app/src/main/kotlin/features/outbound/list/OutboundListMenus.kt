@@ -15,7 +15,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,6 +39,7 @@ import app.modes.OutboundListSortLatency
 import app.modes.OutboundListSortName
 import app.modes.OutboundListSortType
 import ui.components.AsteriskDropdownMenuItem
+import ui.components.AsteriskOverflowMenuButton
 import ui.theme.AsteriskMotion
 import ui.icons.AsteriskIcons as Icons
 
@@ -90,9 +90,10 @@ internal fun OutboundOptionsMenu(
     val menuSizeMotion = AsteriskMotion.fastSpatial<IntSize>()
     val menuEffectsMotion = AsteriskMotion.fastEffects<Float>()
     Box {
-        IconButton(onClick = { expanded = true }) {
-            Icon(Icons.Rounded.MoreVert, stringResource(R.string.outbound_options))
-        }
+        AsteriskOverflowMenuButton(
+            onClick = { expanded = true },
+            contentDescription = stringResource(R.string.outbound_options),
+        )
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = dismissMenu,

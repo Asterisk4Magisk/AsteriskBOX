@@ -53,6 +53,7 @@ import app.OutboundGroupUpdateStatus
 import app.R
 import app.SubscriptionInfo
 import ui.components.AsteriskActionButton
+import ui.components.AsteriskOverflowMenuButton
 import ui.components.animateDraggedCardLift
 import ui.components.draggedCardLift
 import ui.theme.AsteriskMotion
@@ -276,12 +277,11 @@ internal fun OutboundGroupCard(
                     enabled = !enabledChangeBusy,
                 )
                 Box {
-                    IconButton(
+                    AsteriskOverflowMenuButton(
                         onClick = { showUpdateInfo = false; menuExpanded = true },
+                        contentDescription = stringResource(R.string.common_more),
                         enabled = !enabledChangeBusy,
-                    ) {
-                        Icon(Icons.Rounded.MoreVert, stringResource(R.string.common_more))
-                    }
+                    )
                     DropdownMenu(
                         expanded = menuExpanded,
                         onDismissRequest = dismissMenu,

@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import ui.components.AsteriskOverflowMenuButton
 import ui.components.EditDeleteDropdownMenu
 import ui.components.SectionedLazyColumn
 import androidx.compose.foundation.lazy.items
@@ -589,9 +590,10 @@ private fun RouteRuleCard(
                 onCheckedChange = if (enablePending) null else onEnabledChange,
             )
             Box {
-                IconButton(onClick = { menuExpanded = true }) {
-                    Icon(Icons.Rounded.MoreVert, stringResource(R.string.common_more))
-                }
+                AsteriskOverflowMenuButton(
+                    onClick = { menuExpanded = true },
+                    contentDescription = stringResource(R.string.common_more),
+                )
                 EditDeleteDropdownMenu(
                     expanded = menuExpanded,
                     onDismissRequest = { menuExpanded = false },

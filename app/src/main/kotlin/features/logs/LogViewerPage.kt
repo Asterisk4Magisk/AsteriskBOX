@@ -50,6 +50,7 @@ import kotlinx.coroutines.withContext
 import app.R
 import ui.clipboard.setPlainText
 import ui.components.AsteriskCancelButton
+import ui.components.AsteriskOverflowMenuButton
 import ui.components.AsteriskSearchTopAppBar
 import ui.components.AsteriskTopBarControls
 import ui.components.AsteriskActionButton
@@ -198,12 +199,10 @@ private fun LogViewerPage(
                             )
                         }
                         Box {
-                            IconButton(onClick = { menuExpanded = true }) {
-                                Icon(
-                                    imageVector = Icons.Rounded.MoreVert,
-                                    contentDescription = stringResource(R.string.common_more_actions),
-                                )
-                            }
+                            AsteriskOverflowMenuButton(
+                                onClick = { menuExpanded = true },
+                                contentDescription = stringResource(R.string.common_more_actions),
+                            )
                             DropdownMenu(
                                 expanded = menuExpanded,
                                 onDismissRequest = { menuExpanded = false },

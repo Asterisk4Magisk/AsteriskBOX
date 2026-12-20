@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.R
 import ui.components.AsteriskExpressiveCard
+import ui.components.AsteriskOverflowMenuButton
 import ui.components.EditDeleteDropdownMenu
 import ui.components.ruleEditorAnimatedListContentKey
 import ui.theme.AsteriskMotion
@@ -186,9 +187,10 @@ private fun LogicalRuleConditionCard(
                 onCheckedChange = onEnabledChange,
             )
             Box {
-                IconButton(onClick = { menuExpanded = true }) {
-                    Icon(Icons.Rounded.MoreVert, stringResource(R.string.common_more))
-                }
+                AsteriskOverflowMenuButton(
+                    onClick = { menuExpanded = true },
+                    contentDescription = stringResource(R.string.common_more),
+                )
                 EditDeleteDropdownMenu(
                     expanded = menuExpanded,
                     onDismissRequest = { menuExpanded = false },

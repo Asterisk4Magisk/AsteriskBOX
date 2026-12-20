@@ -6,7 +6,6 @@ package features.selector
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,9 +27,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
@@ -112,9 +109,12 @@ import ui.components.AsteriskActionButton
 import ui.components.AsteriskCancelButton
 import ui.components.AsteriskCheckbox
 import ui.components.AsteriskInfoChip
+import ui.components.AsteriskOverflowMenuButton
 import ui.components.AsteriskScaffold
 import ui.components.AsteriskSearchTopAppBar
 import ui.components.EditDeleteDropdownMenu
+import ui.components.ManagementCardContent
+import ui.components.ManagementCardGrid
 import ui.components.EditorPageScaffold
 import ui.components.WarningConfirmDialog
 import ui.components.animateDraggedCardLift
@@ -322,14 +322,10 @@ internal fun SelectorManagementPage(padding: PaddingValues) {
             scrollThresholdPadding = verticalReorderScrollThresholdPadding(listContentPadding),
             onMove = preview.onMove,
         )
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(300.dp),
+        ManagementCardGrid(
             state = gridState,
-            modifier = Modifier.fillMaxSize(),
             contentPadding = listContentPadding,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        ) { multiColumn ->
             if (managedGroups.isNotEmpty()) {
                 item(
                     key = "managed-title",
@@ -341,6 +337,7 @@ internal fun SelectorManagementPage(padding: PaddingValues) {
                     item(key = "managed:${group.id}") {
                         ManagedSelectorCard(
                             group = group,
+                            multiColumn = multiColumn,
                             memberCount = selectorCardMemberCount(
                                 appState.outbounds
                                     .filter { outbound -> outbound.groupId == group.id }
@@ -374,6 +371,7 @@ internal fun SelectorManagementPage(padding: PaddingValues) {
                         CustomSelectorCard(
                             state = appState,
                             selector = selector,
+                            multiColumn = multiColumn,
                             isDragging = isDragging && reorderEnabled,
                             onEdit = { openEditor(selector) },
                             onDelete = { pendingDelete = selector },
@@ -438,12 +436,14 @@ private fun SelectorSectionTitle(title: String) {
 @Composable
 private fun ManagedSelectorCard(
     group: OutboundGroupState,
+    multiColumn: Boolean,
     memberCount: Int,
     modifier: Modifier = Modifier,
 ) {
     SelectorCard(
         modifier = modifier,
         title = group.name,
+        multiColumn = multiColumn,
         badges = listOf(
             stringResource(R.string.selector_type_selector),
         ),
@@ -462,6 +462,7 @@ private fun ManagedSelectorCard(
 private fun CustomSelectorCard(
     state: AppState,
     selector: SingBoxSelectorState,
+    multiColumn: Boolean,
     isDragging: Boolean,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
@@ -473,6 +474,7 @@ private fun CustomSelectorCard(
     SelectorCard(
         modifier = modifier,
         title = selector.remarks,
+        multiColumn = multiColumn,
         badges = listOf(
             stringResource(
                 if (isUrlTest) R.string.selector_type_urltest
@@ -490,9 +492,10 @@ private fun CustomSelectorCard(
         onClick = onEdit,
         menu = {
             Box {
-                IconButton(onClick = { menuExpanded = true }) {
-                    Icon(Icons.Rounded.MoreVert, stringResource(R.string.common_more))
-                }
+                AsteriskOverflowMenuButton(
+                    onClick = { menuExpanded = true },
+                    contentDescription = stringResource(R.string.common_more),
+                )
                 EditDeleteDropdownMenu(
                     expanded = menuExpanded,
                     onDismissRequest = { menuExpanded = false },
@@ -508,6 +511,7 @@ private fun CustomSelectorCard(
 @Composable
 private fun SelectorCard(
     title: String,
+    multiColumn: Boolean,
     badges: List<String>,
     memberCount: Int,
     status: String?,
@@ -531,58 +535,26 @@ private fun SelectorCard(
         .draggedCardLift(lift, cornerRadius = AsteriskShapeTokens.InnerContainerRadius)
     val cardColors = CardDefaults.cardColors(containerColor = containerColor)
     val content: @Composable () -> Unit = {
-        Box(Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        start = 16.dp,
-                        top = 16.dp,
-                        end = if (menu != null) 56.dp else 16.dp,
-                        bottom = 16.dp,
-                    )
-                    .animateContentSize(AsteriskMotion.contentSize()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+        ManagementCardContent(
+            title = title,
+            multiColumn = multiColumn,
+            menu = menu,
+            status = status,
+        ) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Column {
-                    Text(
-                        title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    status?.let { description ->
-                        Text(
-                            description,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                badges.forEach { badge ->
+                    AsteriskInfoChip(text = badge, emphasized = enabled)
                 }
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    badges.forEach { badge ->
-                        AsteriskInfoChip(text = badge, emphasized = enabled)
-                    }
-                    AsteriskInfoChip(
-                        text = pluralStringResource(
-                            R.plurals.selector_member_count,
-                            memberCount,
-                            memberCount,
-                        ),
-                    )
-                }
-            }
-            // Preserve the touch target without letting the menu push the title down.
-            if (menu != null) {
-                Box(Modifier.align(Alignment.CenterEnd).padding(4.dp)) {
-                    menu()
-                }
+                AsteriskInfoChip(
+                    text = pluralStringResource(
+                        R.plurals.selector_member_count,
+                        memberCount,
+                        memberCount,
+                    ),
+                )
             }
         }
     }

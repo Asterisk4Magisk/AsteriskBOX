@@ -10,24 +10,6 @@ import app.modes.OutboundListLayoutSingle
 
 internal const val OutboundListBaseBottomExtraDp = 12
 internal const val OutboundGridSpacingDp = 10
-internal const val OutboundCardHeightDp = 112
-
-internal data class OutboundCardMenuIconOffsetDp(
-    val x: Int,
-    val y: Int,
-)
-
-internal fun outboundCardMenuIconOffsetDp(
-    touchTargetDp: Int,
-    iconSizeDp: Int,
-): OutboundCardMenuIconOffsetDp {
-    require(touchTargetDp >= iconSizeDp)
-    val centeredInsetDp = (touchTargetDp - iconSizeDp) / 2
-    return OutboundCardMenuIconOffsetDp(
-        x = centeredInsetDp,
-        y = -centeredInsetDp,
-    )
-}
 
 internal fun resolveOutboundListColumns(
     layout: Int,
