@@ -578,9 +578,8 @@ private fun SingBoxRuntimeState.toHomeNodeRuntime() = HomeNodeRuntime(
 
 /**
  * Current node: caption + alias, no surface of its own, opening the proxy tab. Kept apart from the
- * hero so a proxy snapshot or a delay test recomposes only this row. In Global mode the global
- * selector carries all traffic; in Rule mode it carries only what the rules send to it, so the
- * caption names the selector instead of claiming the node is current.
+ * hero so a proxy snapshot or a delay test recomposes only this row. Rule mode names the default
+ * route's group, since individual connections can match other rules.
  */
 @Composable
 private fun HomeCurrentNodeRow(
@@ -599,13 +598,17 @@ private fun HomeCurrentNodeRow(
     val appState by LocalAppStateStore.current.collectAppState()
     val latestAppState = rememberUpdatedState(appState)
     val directMode = singBoxMode == SingBoxModeDirect
-    val currentOutbound = remember(runtime.proxies, directMode) {
-        if (directMode) null else activeSingBoxNodeTag(runtime.proxies)
+    val outbound = remember(runtime.proxies, singBoxMode, appState.routeFinal) {
+        runtime.proxies.homeOutbound(singBoxMode, appState.routeFinal)
     }
+    val currentOutbound = outbound.node
     // The runtime reports managed tags (outbound_7_...), so map the active one
     // back to the alias the user gave the node.
     val currentOutboundAlias = remember(currentOutbound, appState) {
         managedOutboundAlias(appState, currentOutbound)
+    }
+    val groupLabel = remember(outbound.group, appState) {
+        managedOutboundAlias(appState, outbound.group)
     }
     val outboundLabel = when {
         directMode -> stringResource(R.string.sing_box_mode_direct)
@@ -614,12 +617,12 @@ private fun HomeCurrentNodeRow(
         !currentOutboundAlias.isNullOrBlank() -> currentOutboundAlias
         else -> stringResource(R.string.home_current_outbound_none)
     }
-    val title = stringResource(
-        if (singBoxMode == SingBoxModeRule) R.string.routing_global else R.string.home_current_node_title,
-    )
-    val testableNode = currentOutbound?.takeIf { tag ->
-        serviceEnabled && runtime.running && tag != APP_DIRECT_OUTBOUND && tag != APP_GLOBAL_SELECTOR
+    val title = when {
+        singBoxMode != SingBoxModeRule -> stringResource(R.string.home_current_node_title)
+        outbound.group == APP_GLOBAL_SELECTOR -> stringResource(R.string.routing_global)
+        else -> groupLabel ?: stringResource(R.string.common_unknown)
     }
+    val testableNode = outbound.testableNode?.takeIf { serviceEnabled && runtime.running }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -643,6 +646,7 @@ private fun HomeCurrentNodeRow(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = outboundLabel,

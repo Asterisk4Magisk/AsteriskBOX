@@ -3,9 +3,14 @@
 
 package features.singbox
 
+import app.modes.SingBoxModeDirect
+import app.modes.SingBoxModeRule
 import app.modes.SingBoxProxyLayoutAuto
 import app.modes.SingBoxProxyLayoutDouble
 import app.AppState
+import app.ManagedTagKind
+import app.managedOutboundGroupLandingTag
+import app.managedTagIdentityOrNull
 import app.modes.SingBoxProxyLayoutMultiple
 import app.modes.SingBoxProxyLayoutSingle
 import app.modes.SingBoxProxySortDefault
@@ -17,6 +22,7 @@ import engine.singbox.config.APP_DIRECT_OUTBOUND
 import engine.singbox.config.APP_GLOBAL_SELECTOR
 import engine.singbox.runtime.SingBoxProxiesState
 import engine.singbox.runtime.SingBoxProxyGroup
+import engine.singbox.runtime.delayTestLeaf
 
 internal enum class SingBoxProxyDelayStatus {
     NotTested,
@@ -66,6 +72,29 @@ internal fun managedOutboundAlias(state: AppState, tag: String?): String? {
         .firstOrNull { choice -> choice.tag == outboundTag }
         ?.label
         ?.takeIf { label -> label.isNotBlank() }
+}
+
+internal data class HomeOutbound(val group: String?, val node: String?, val testableNode: String? = null)
+
+internal fun SingBoxProxiesState.homeOutbound(mode: Int, routeFinal: String): HomeOutbound {
+    if (mode == SingBoxModeDirect) return HomeOutbound(null, APP_DIRECT_OUTBOUND)
+    // Match the route compiler's fallback when the configured outbound is no longer available.
+    val target = routeFinal.trim().takeIf { tag ->
+        mode == SingBoxModeRule && tag.isNotEmpty() && hasRouteTarget(tag)
+    } ?: APP_GLOBAL_SELECTOR
+    val group = groups.firstOrNull { it.name == target }
+    val node = if (group == null && target == APP_GLOBAL_SELECTOR) null else delayTestLeaf(target)
+    val testable = node?.takeIf { it != APP_DIRECT_OUTBOUND && it != APP_GLOBAL_SELECTOR && it in nodeByName }
+    return HomeOutbound(group?.name, node, testable)
+}
+
+private fun SingBoxProxiesState.hasRouteTarget(tag: String): Boolean {
+    if (tag == APP_DIRECT_OUTBOUND || tag in nodeByName || groups.any { it.name == tag }) return true
+    // A landing replaces the member in the group, but route.final can still address the original
+    // outbound. Only tags actually listed by the command API support a URL test.
+    val identity = managedTagIdentityOrNull(tag) ?: return false
+    return identity.kind == ManagedTagKind.OUTBOUND && identity.id != null &&
+        managedOutboundGroupLandingTag(identity.id) in nodeByName
 }
 
 /**

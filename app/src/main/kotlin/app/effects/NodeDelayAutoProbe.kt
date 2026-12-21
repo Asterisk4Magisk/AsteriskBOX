@@ -11,13 +11,11 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import app.modes.SingBoxModeDirect
+import app.AppState
 import data.AndroidAppStateStore
-import engine.singbox.config.APP_DIRECT_OUTBOUND
-import engine.singbox.config.APP_GLOBAL_SELECTOR
 import engine.singbox.runtime.SingBoxRuntimeRepository
 import engine.singbox.runtime.SingBoxRuntimeState
-import features.singbox.activeSingBoxNodeTag
+import features.singbox.homeOutbound
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 
@@ -40,7 +38,7 @@ internal fun NodeDelayAutoProbe(
                 if (!visible) return@collect
                 val revision = singBoxRuntime.state.value.proxySelectionRevision
                 val tag = singBoxRuntime.state.awaitResumeProbeNode(revision) {
-                    stateStore.state.value.singBoxMode
+                    stateStore.state.value
                 } ?: return@collect
                 if (!latestHomeVisible.value) return@collect
                 singBoxRuntime.probeProxyDelay(stateStore.state.value, tag, SystemClock.elapsedRealtime())
@@ -51,15 +49,15 @@ internal fun NodeDelayAutoProbe(
 
 internal suspend fun StateFlow<SingBoxRuntimeState>.awaitResumeProbeNode(
     selectionRevision: Long,
-    fallbackMode: () -> Int,
+    appState: () -> AppState,
 ): String? {
     val runtime = first {
-        it.proxySelectionRevision != selectionRevision || it.activeProbeNode(fallbackMode()) != null
+        it.proxySelectionRevision != selectionRevision || it.activeProbeNode(appState()) != null
     }
-    return if (runtime.proxySelectionRevision != selectionRevision) null else runtime.activeProbeNode(fallbackMode())
+    return if (runtime.proxySelectionRevision != selectionRevision) null else runtime.activeProbeNode(appState())
 }
 
-internal fun SingBoxRuntimeState.activeProbeNode(fallbackMode: Int): String? {
-    if (!running || fallbackMode == SingBoxModeDirect) return null
-    return activeSingBoxNodeTag(proxies)?.takeUnless { it == APP_DIRECT_OUTBOUND || it == APP_GLOBAL_SELECTOR }
+internal fun SingBoxRuntimeState.activeProbeNode(appState: AppState): String? {
+    if (!running || !appState.proxyRunning) return null
+    return proxies.homeOutbound(appState.singBoxMode, appState.routeFinal).testableNode
 }
