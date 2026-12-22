@@ -315,9 +315,8 @@ private fun SettingsContent(
     val ebpfLocalDataPlane = appState.ebpfLocalDataPlane
     val ebpfLocalDnsMode = appState.ebpfLocalDnsMode
     val sheetState = rememberSettingsSheetState(updateAppState)
-    val nestedSearchEntries = settingsNestedSearchEntries(
-        showEbpfOptions = appState.runMode == RunModeEbpf,
-        useTunSharedNetwork = (appState.runMode == RunModeEbpf || appState.runMode == RunModeTun),
+    val nestedSearchEntries = if (searchQuery.isBlank()) emptyList() else settingsNestedSearchEntries(
+        runMode = appState.runMode,
         onOpenDns = {
             navigator.push(Route.DnsManagement(openSettings = true))
         },
@@ -331,24 +330,12 @@ private fun SettingsContent(
                 sheetState.openExternalInterfaces(appState)
             }
         },
-        onOpenServiceControl = { sheetState.openServiceControl(appState) },
-        onOpenIgnoredInterfaces = { sheetState.openIgnoredInterfaces(appState) },
-        onOpenPrivateAddresses = { sheetState.openPrivateAddresses(appState) },
     )
-    val topLevelSearchItems = settingsTopLevelSearchItems(
-        showEbpfOptions = appState.runMode == RunModeEbpf,
-        ebpfLocalDataPlane = ebpfLocalDataPlane,
-        ebpfLocalDnsMode = ebpfLocalDnsMode,
+    val topLevelSearchItems = if (searchQuery.isBlank()) emptyList() else settingsTopLevelSearchItems(
+        runMode = appState.runMode,
+        enableIpv6 = appState.enableIpv6,
+        enableRootEbpfRules = appState.enableRootEbpfRules,
         enableLocalDns = appState.enableLocalDns,
-        useTunSharedNetwork = (appState.runMode == RunModeEbpf || appState.runMode == RunModeTun),
-        colorModeOptions = colorModeOptions,
-        keyColorOptions = keyColorOptions,
-        chartStyleOptions = chartStyleOptions,
-        languageOptions = languageOptions,
-        languageMode = appState.languageMode,
-        coreLogLevel = appState.coreLogLevel,
-        runModeOptions = runModeOptions,
-        selectedRunModeIndex = selectedRunModeIndex,
         snifferSummary = snifferSummary,
         localProxySummary = localProxySettingsSummary,
         tunSummary = tunSettingsSummary,
@@ -360,7 +347,7 @@ private fun SettingsContent(
     val searchMatchCount = if (searchQuery.isBlank()) {
         0
     } else {
-        filterSettingsItems(topLevelSearchItems, searchQuery).size +
+        topLevelSearchItems.count { matchesSettingsQuery(it.title, it.summary, searchQuery) } +
             filterSettingsSearchEntries(nestedSearchEntries, searchQuery).size
     }
     val searchFocusState = reduceSettingsSearchFocusState(searchQuery, searchMatchCount)
@@ -492,6 +479,7 @@ private fun SettingsContent(
                     enableRootEbpfPrivateAddressBypass = appState.enableRootEbpfPrivateAddressBypass,
                     tunBypassRuleSetsSummary = tunBypassRuleSetsSummary,
                     enableIpv6 = appState.enableIpv6,
+                    enableRootDeepSleep = appState.enableRootDeepSleep,
                     enableRootFakeIcmp = appState.enableRootFakeIcmp,
                     enableRootIpv6Disabler = appState.enableRootIpv6Disabler,
                     externalInterfacesSummary = externalInterfacesSummary,
@@ -610,6 +598,9 @@ private fun SettingsContent(
                     onOpenTunBypassRuleSets = {
                         sheetState.openTunBypassRuleSets(appState)
                     },
+                    onEnableRootDeepSleepChange = { enabled ->
+                        updateAppState { state -> state.copy(enableRootDeepSleep = enabled) }
+                    },
                     onEnableRootFakeIcmpChange = { enabled ->
                         updateAppState { state -> state.copy(enableRootFakeIcmp = enabled) }
                     },
@@ -642,9 +633,6 @@ private fun SettingsContent(
                 SettingsAppSection(
                     languageOptions = languageOptions,
                     languageMode = appState.languageMode,
-                    colorModeOptions = colorModeOptions,
-                    keyColorOptions = keyColorOptions,
-                    chartStyleOptions = chartStyleOptions,
                     onLanguageModeChange = { index -> updateAppState { state -> state.copy(languageMode = index) } },
                     onOpenPersonalization = { sheetState.showPersonalizationSettings = true },
                 )

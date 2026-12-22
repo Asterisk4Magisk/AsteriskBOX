@@ -26,7 +26,6 @@
     <string name="common_add">Add</string>
     <string name="common_all">All</string>
     <string name="common_back">Back</string>
-    <string name="common_boolean">Boolean</string>
     <string name="common_cancel">Cancel</string>
     <string name="common_clear">Clear</string>
     <string name="common_clipboard_empty">Clipboard is empty</string>
@@ -1338,7 +1337,9 @@
     <string name="settings_root_ebpf_bypass_direct_cidrs_summary">China lists by default; edit in Resource Management</string>
     <string name="settings_root_ebpf_bypass_private_addresses">Bypass private addresses</string>
     <string name="settings_root_ebpf_bypass_private_addresses_summary">Exclude private addresses from the proxy core</string>
-    <string name="settings_root_ebpf_matcher">Use eBPF matcher</string>
+    <string name="settings_root_deep_sleep">Enable deep sleep</string>
+    <string name="settings_root_deep_sleep_summary">Pause the core when the system enters deep sleep (experimental)</string>
+    <string name="settings_root_ebpf_matcher">Enable eBPF matcher</string>
     <string name="settings_root_ebpf_matcher_summary">Faster large app lists and address filtering</string>
     <string name="settings_root_fake_icmp">Enable ICMP interception</string>
     <string name="settings_root_fake_icmp_summary">Intercept ICMP echo requests and simulate replies</string>

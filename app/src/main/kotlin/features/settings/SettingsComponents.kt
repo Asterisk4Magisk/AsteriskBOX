@@ -65,7 +65,6 @@ internal fun ArrowPreference(
     icon: ImageVector = Icons.Rounded.Tune,
     enabled: Boolean = true,
     accent: IconAccent = IconAccent.Surface,
-    optionText: List<String> = emptyList(),
 ) = SettingsActionRow(
     title = title,
     summary = summary,
@@ -73,7 +72,6 @@ internal fun ArrowPreference(
     onClick = onClick,
     enabled = enabled,
     accent = accent,
-    optionText = optionText,
 )
 
 @Composable
@@ -157,9 +155,8 @@ internal fun SettingsActionRow(
     accent: IconAccent = IconAccent.Surface,
     horizontalPadding: Dp = 16.dp,
     showNavigationIcon: Boolean = true,
-    optionText: List<String> = emptyList(),
 ) {
-    if (!settingsRowMatchesQuery(title, summary, value, optionText)) return
+    if (!matchesSettingsQuery(title, summary, LocalSettingsSearchQuery.current)) return
     val rowAlpha by animateFloatAsState(
         targetValue = if (enabled) 1f else 0.38f,
         animationSpec = AsteriskMotion.fastEffects(),
@@ -201,7 +198,7 @@ internal fun SettingsSwitchRow(
     accent: IconAccent = IconAccent.Surface,
     horizontalPadding: Dp = 16.dp,
 ) {
-    if (!settingsRowMatchesQuery(title, summary, checked.toString())) return
+    if (!matchesSettingsQuery(title, summary, LocalSettingsSearchQuery.current)) return
     SettingsRow(
         title = title,
         icon = icon,
@@ -237,7 +234,7 @@ internal fun SettingsDropdownRow(
     if (items.isEmpty()) return
     val safeIndex = selectedIndex.coerceIn(items.indices)
     val value = items[safeIndex]
-    if (!settingsRowMatchesQuery(title, summary, value, items)) return
+    if (!matchesSettingsQuery(title, summary, LocalSettingsSearchQuery.current)) return
     var expanded by remember { mutableStateOf(false) }
     Box(modifier = modifier.fillMaxWidth()) {
         SettingsRow(
@@ -328,16 +325,6 @@ private fun SettingsRow(
         }
     }
 }
-
-@Composable
-internal fun settingsRowMatchesQuery(
-    title: String,
-    summary: String,
-    value: String,
-    optionText: List<String> = emptyList(),
-): Boolean =
-    SettingsSearchItem(SettingsSectionId.Theme, title, summary, value, optionText)
-        .matchesSettingsQuery(LocalSettingsSearchQuery.current)
 
 @Composable
 internal fun localProxySettingsSummary(

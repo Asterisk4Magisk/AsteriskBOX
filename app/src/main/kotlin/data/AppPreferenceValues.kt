@@ -120,6 +120,7 @@ internal fun AppState.preferenceValues(): Map<String, AppPreferenceValue> = buil
     string(KeyEbpfLocalDnsMode, ebpfLocalDnsMode)
     string(KeyEbpfSharedDnsMode, ebpfSharedDnsMode)
     stringList(KeyTunBypassRuleSetTags, tunBypassRuleSetTags)
+    boolean(KeyEnableRootDeepSleep, enableRootDeepSleep)
     boolean(KeyEnableRootFakeIcmp, enableRootFakeIcmp)
     boolean(KeyEnableRootIpv6Disabler, enableRootIpv6Disabler)
     string(KeySocks5ProxyPort, socks5ProxyPort)

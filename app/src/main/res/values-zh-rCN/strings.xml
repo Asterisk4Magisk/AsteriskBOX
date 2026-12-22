@@ -26,7 +26,6 @@
     <string name="common_add">添加</string>
     <string name="common_all">全部</string>
     <string name="common_back">返回</string>
-    <string name="common_boolean">布尔值</string>
     <string name="common_cancel">取消</string>
     <string name="common_clear">清除</string>
     <string name="common_clipboard_empty">剪贴板为空</string>
@@ -1316,7 +1315,9 @@
     <string name="settings_root_ebpf_bypass_direct_cidrs_summary">默认为中国地址列表，可在「资源管理」中调整</string>
     <string name="settings_root_ebpf_bypass_private_addresses">绕过私有地址</string>
     <string name="settings_root_ebpf_bypass_private_addresses_summary">私有地址不经过代理核心</string>
-    <string name="settings_root_ebpf_matcher">使用 eBPF 匹配器</string>
+    <string name="settings_root_deep_sleep">启用深度休眠</string>
+    <string name="settings_root_deep_sleep_summary">系统进入深度休眠时暂停核心（实验性）</string>
+    <string name="settings_root_ebpf_matcher">启用 eBPF 匹配器</string>
     <string name="settings_root_ebpf_matcher_summary">提升大应用清单性能，支持地址过滤</string>
     <string name="settings_root_fake_icmp">启用 ICMP 劫持</string>
     <string name="settings_root_fake_icmp_summary">拦截 ICMP 回显请求并模拟应答</string>

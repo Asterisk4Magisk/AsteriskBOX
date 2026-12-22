@@ -59,15 +59,15 @@ internal fun RootStartConfig.buildAsteriskdConfig(
             AsteriskdNetworkConfig(
                 enableIpv6 = enableIpv6,
                 disableSystemIpv6 = disableSystemIpv6,
-                enableFakeIcmp = false,
+                enableFakeIcmp = iptablesConfig.enableFakeIcmp,
                 enableLocalDns = false,
                 enableFakeDns = false,
                 fakeDnsIpv4Pool = null,
                 ignoredInterfaces = emptyList(),
                 virtualInterfaces = emptyList(),
-                // Shared interfaces are used only for Android offload preparation.
-                hotspotInterfaces = if (mode == AsteriskdMode.Tun) {
-                    iptablesConfig.externalInterfacePrefixes.distinct()
+                // The core owns forwarding. Only pass selectors needed for offload or Echo.
+                hotspotInterfaces = if (mode == AsteriskdMode.Tun || iptablesConfig.enableFakeIcmp) {
+                    iptablesConfig.externalInterfacePrefixes
                 } else {
                     emptyList()
                 },
@@ -120,6 +120,7 @@ internal fun RootStartConfig.buildAsteriskdConfig(
         matcher = matcher,
         helper = helper,
         serviceControl = serviceControl.toAsteriskdServiceControlConfig(),
+        deepSleep = deepSleep,
         dnsEnhancement = rootDnsEnhancementConfig(enableAppListEnhancement, mode, enableLocalDns, singBoxConfigBytes),
         runtimeEventReceiver = runtimeEventReceiver,
     )

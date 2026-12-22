@@ -5,9 +5,9 @@ package engine.root.mode
 
 import engine.proxy.toLocalProxyOptions
 import engine.root.config.RootConfigBuildContext
-import engine.root.config.RootIptablesConfig
 import engine.root.config.RootModeStartConfig
 import engine.root.config.buildAsteriskdConfig
+import engine.root.config.coreManagedNetworkPolicy
 import engine.root.daemon.config.AsteriskdMode
 import engine.root.daemon.config.AsteriskdModeOptions
 import engine.singbox.config.SingBoxTunDevice
@@ -20,10 +20,7 @@ internal fun RootConfigBuildContext.buildTunStartConfig(): RootModeStartConfig {
         localProxyOptions = appState.toLocalProxyOptions(),
         asteriskdConfig = rootStartConfig.buildAsteriskdConfig(
             mode = AsteriskdMode.Tun,
-            iptablesConfig = RootIptablesConfig(
-                externalInterfacePrefixes = appState.tunSharedNetworkInterfaces
-                    .map(String::trim).filter { it.isNotEmpty() && it != "lo" }.distinct(),
-            ),
+            iptablesConfig = appState.coreManagedNetworkPolicy(),
             virtualInterfaces = emptyList(),
             modeOptions = AsteriskdModeOptions(
                 transparentPort = null,

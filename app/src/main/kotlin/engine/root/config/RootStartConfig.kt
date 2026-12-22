@@ -36,6 +36,7 @@ internal data class RootStartConfig(
     val fakeIpIpv4Pool: String,
     val enableBoot: Boolean,
     val serviceControl: ServiceControlSettings,
+    val deepSleep: Boolean,
     val runtimeEventReceiver: String,
 ) {
     val configPath: String
@@ -56,6 +57,7 @@ internal data class RootStartConfig(
             enableFakeIp == other.enableFakeIp &&
             fakeIpIpv4Pool == other.fakeIpIpv4Pool &&
             enableBoot == other.enableBoot &&
+            deepSleep == other.deepSleep &&
             serviceControl == other.serviceControl &&
             runtimeEventReceiver == other.runtimeEventReceiver
     }
@@ -74,6 +76,7 @@ internal data class RootStartConfig(
         result = 31 * result + fakeIpIpv4Pool.hashCode()
         result = 31 * result + enableBoot.hashCode()
         result = 31 * result + serviceControl.hashCode()
+        result = 31 * result + deepSleep.hashCode()
         result = 31 * result + runtimeEventReceiver.hashCode()
         return result
     }
