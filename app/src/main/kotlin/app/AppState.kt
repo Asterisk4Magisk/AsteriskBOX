@@ -18,6 +18,7 @@ import app.modes.SingBoxModeRule
 import app.modes.SingBoxProxyGroupLayoutTabs
 import app.modes.SingBoxProxyLayoutAuto
 import app.modes.SingBoxProxySortDefault
+import app.modes.QuickSettingsTileLongPressOpenApp
 import engine.singbox.DefaultSingBoxControlPort
 import engine.singbox.DefaultEbpfLocalDataPlane
 import engine.singbox.DefaultEbpfSharedDataPlane
@@ -54,6 +55,7 @@ data class AppState(
     val autoHideNavigationBar: Boolean = false,
     val navigationBarStyle: Int = NavigationBarStyleClassic,
     val mainSwitchLocation: Int = MainSwitchLocationNavigationBar,
+    val quickSettingsTileLongPress: Int = QuickSettingsTileLongPressOpenApp,
 
     val outboundGroups: List<OutboundGroupState> = emptyList(),
     val nextOutboundGroupId: Int = 1,

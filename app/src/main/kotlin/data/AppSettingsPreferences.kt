@@ -11,6 +11,7 @@ import app.AppState
 import app.modes.normalizeNetworkActivityStyle
 import app.modes.normalizeMainSwitchLocation
 import app.modes.normalizeNavigationBarStyle
+import app.modes.normalizeQuickSettingsTileLongPress
 import features.settings.withNormalizedConnectionTestSettings
 import features.settings.servicecontrol.ServiceControlSchedule
 import features.settings.servicecontrol.ServiceControlKeyguard
@@ -71,6 +72,9 @@ internal class AppSettingsPreferences(
             ),
             mainSwitchLocation = normalizeMainSwitchLocation(
                 preferences.getInt(KeyMainSwitchLocation, defaults.mainSwitchLocation),
+            ),
+            quickSettingsTileLongPress = normalizeQuickSettingsTileLongPress(
+                preferences.getInt(KeyQuickSettingsTileLongPress, defaults.quickSettingsTileLongPress),
             ),
             outboundListLayout = preferences.getInt(
                 KeyOutboundListLayout,
@@ -483,6 +487,7 @@ internal const val KeyHideLauncherIcon = "hide_launcher_icon"
 internal const val KeyAutoHideNavigationBar = "auto_hide_navigation_bar"
 internal const val KeyNavigationBarStyle = "navigation_bar_style"
 internal const val KeyMainSwitchLocation = "main_switch_location"
+internal const val KeyQuickSettingsTileLongPress = "quick_settings_tile_long_press"
 private const val KeySubscriptionHwid = "subscription_hwid"
 internal const val KeyOutboundListLayout = "outbound_list_layout"
 internal const val KeyOutboundListSort = "outbound_list_sort"

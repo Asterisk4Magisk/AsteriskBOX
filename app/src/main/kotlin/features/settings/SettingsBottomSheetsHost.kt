@@ -434,6 +434,7 @@ internal fun SettingsBottomSheetsHost(
         networkActivityStyle = appState.networkActivityStyle,
         navigationBarStyle = appState.navigationBarStyle,
         mainSwitchLocation = appState.mainSwitchLocation,
+        quickSettingsTileLongPress = appState.quickSettingsTileLongPress,
         autoHideNavigationBar = appState.autoHideNavigationBar,
         onColorModeChange = { index ->
             updateAppState { state -> state.copy(colorMode = index) }
@@ -449,6 +450,9 @@ internal fun SettingsBottomSheetsHost(
         },
         onMainSwitchLocationChange = { location ->
             updateAppState { state -> state.copy(mainSwitchLocation = location) }
+        },
+        onQuickSettingsTileLongPressChange = { action ->
+            updateAppState { state -> state.copy(quickSettingsTileLongPress = action) }
         },
         onAutoHideNavigationBarChange = { enabled ->
             updateAppState { state -> state.copy(autoHideNavigationBar = enabled) }

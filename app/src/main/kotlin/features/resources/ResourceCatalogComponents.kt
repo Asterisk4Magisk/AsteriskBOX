@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -47,6 +48,7 @@ import ui.components.AsteriskModalBottomSheet
 import ui.components.AsteriskPageCard
 import ui.components.AsteriskSearchField
 import ui.components.AsteriskTonalButton
+import ui.components.sheetBottomInsetPadding
 import ui.icons.AsteriskIcons as Icons
 import ui.theme.AsteriskMotion
 import ui.theme.AsteriskShapeTokens
@@ -70,6 +72,7 @@ internal fun ResourceAddSourceSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
+                .sheetBottomInsetPadding()
                 .padding(horizontal = 16.dp, vertical = 8.dp)
                 .padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -294,6 +297,7 @@ private fun ResourceCatalogCenteredState(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 340.dp)
+            .sheetBottomInsetPadding()
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
@@ -375,6 +379,7 @@ private fun ResourceCatalogLoaded(
                             modifier = Modifier.animateItem(),
                         )
                     }
+                    item { Spacer(Modifier.sheetBottomInsetPadding()) }
                 }
             }
         }

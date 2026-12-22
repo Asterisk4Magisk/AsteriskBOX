@@ -16,6 +16,7 @@ import app.R
 import ui.components.AsteriskCancelButton
 import ui.components.AsteriskSaveButton
 import ui.components.ReferenceSelectionCard
+import ui.components.sheetBottomInsetPadding
 import ui.text.formatTemplate
 
 internal fun sanitizeTunBypassRuleSetTags(tags: List<String>): List<String> =
@@ -93,7 +94,7 @@ internal fun TunBypassRuleSetBottomSheet(
                     text = stringResource(R.string.settings_tun_bypass_rule_sets_description),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.sheetBottomInsetPadding().padding(16.dp),
                 )
             }
         }

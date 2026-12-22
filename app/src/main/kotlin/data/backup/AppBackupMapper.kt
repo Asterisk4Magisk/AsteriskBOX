@@ -41,6 +41,7 @@ import app.selectableManagedOutbounds
 import app.selectorMemberTag
 import app.withCanonicalManagedTagReferences
 import app.modes.RunModeVpnService
+import app.modes.normalizeQuickSettingsTileLongPress
 
 internal fun AppState.toAppBackupFile(
     createdAtMillis: Long,
@@ -92,6 +93,7 @@ private fun AppState.toBackupSettings(): AppBackupSettings =
         autoHideNavigationBar = autoHideNavigationBar,
         navigationBarStyle = navigationBarStyle,
         mainSwitchLocation = mainSwitchLocation,
+        quickSettingsTileLongPress = quickSettingsTileLongPress,
         outboundListLayout = outboundListLayout,
         outboundListSort = outboundListSort,
         selectorSelections = selectorSelections,
@@ -327,6 +329,7 @@ private fun AppBackupData.toAppState(): AppState {
         autoHideNavigationBar = settings.autoHideNavigationBar,
         navigationBarStyle = normalizeNavigationBarStyle(settings.navigationBarStyle),
         mainSwitchLocation = normalizeMainSwitchLocation(settings.mainSwitchLocation),
+        quickSettingsTileLongPress = normalizeQuickSettingsTileLongPress(settings.quickSettingsTileLongPress),
         outboundGroups = restoredOutboundGroups,
         nextOutboundGroupId = nextId(
             defaults.nextOutboundGroupId,

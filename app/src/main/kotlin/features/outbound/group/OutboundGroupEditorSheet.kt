@@ -87,6 +87,7 @@ import ui.components.AsteriskNoWrapTextField
 import ui.components.AsteriskSaveButton
 import ui.components.AsteriskSheetHeader
 import ui.components.localizedLabel
+import ui.components.sheetBottomInsetPadding
 import ui.layout.LocalAdaptiveWindow
 import ui.theme.AsteriskMotion
 import ui.theme.AsteriskShapeTokens
@@ -480,6 +481,9 @@ internal fun OutboundGroupEditorSheet(
                         }
                     }
                 }
+            }
+            if (!inline) {
+                item { Spacer(Modifier.sheetBottomInsetPadding()) }
             }
         }
     }

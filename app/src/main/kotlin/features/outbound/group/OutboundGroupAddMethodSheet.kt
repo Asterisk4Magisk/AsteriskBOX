@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.R
 import ui.components.AsteriskModalBottomSheet
+import ui.components.sheetBottomInsetPadding
 import ui.theme.AsteriskShapeTokens
 import ui.icons.AsteriskIcons as Icons
 
@@ -44,6 +45,7 @@ internal fun OutboundGroupAddMethodSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .sheetBottomInsetPadding()
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),

@@ -31,6 +31,7 @@ import app.R
 import ui.components.AsteriskCancelButton
 import ui.components.AsteriskModalBottomSheet
 import ui.components.AsteriskSaveButton
+import ui.components.sheetBottomInsetPadding
 import ui.theme.AsteriskShapeTokens
 
 @Composable
@@ -65,6 +66,7 @@ internal fun ResourceAutoUpdateSheet(
         Column(
             modifier = Modifier.fillMaxWidth()
                 .verticalScroll(rememberScrollState())
+                .sheetBottomInsetPadding()
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),

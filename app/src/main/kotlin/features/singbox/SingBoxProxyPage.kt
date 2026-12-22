@@ -127,6 +127,7 @@ import ui.components.AsteriskSelectionCard
 import ui.components.AsteriskTopBarControls
 import ui.components.ProxyNodeDelayLine
 import ui.components.localizedLabel
+import ui.components.sheetBottomInsetPadding
 import ui.feedback.AndroidToastTipNotifier
 import ui.isInDarkTheme
 import ui.layout.LocalAdaptiveWindow
@@ -198,6 +199,7 @@ internal fun SingBoxProxyContent(
     appScope: CoroutineScope,
     tipNotifier: AndroidToastTipNotifier,
     isWideScreen: Boolean,
+    topBarHeader: @Composable () -> Unit = {},
     navigationIcon: @Composable () -> Unit = {},
     extraActions: @Composable () -> Unit = {},
     containerColor: Color = MaterialTheme.colorScheme.background,
@@ -473,6 +475,7 @@ internal fun SingBoxProxyContent(
         containerColor = containerColor,
         topBar = {
             Column {
+                topBarHeader()
                 AsteriskSearchTopAppBar(
                     query = searchQuery,
                     onQueryChange = { searchQuery = it },
@@ -1118,6 +1121,7 @@ private fun ProxyGroupTabs(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
+                .sheetBottomInsetPadding()
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),

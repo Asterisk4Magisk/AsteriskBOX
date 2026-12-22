@@ -68,6 +68,7 @@ import ui.components.AsteriskSaveButton
 import ui.components.AsteriskStatusCard
 import ui.components.AsteriskStatusCardHeader
 import ui.components.AsteriskTonalButton
+import ui.components.sheetBottomInsetPadding
 import ui.text.formatTemplate
 import utils.ReadableByteUnit
 import utils.toReadableBytes
@@ -246,6 +247,7 @@ internal fun CustomResourceSourceEditorSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .sheetBottomInsetPadding()
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 24.dp),
         ) {
@@ -613,7 +615,11 @@ internal fun CustomResourceFileEditorSheet(
         },
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .sheetBottomInsetPadding()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 24.dp),
         ) {
             OutlinedTextField(
                 state = nameState,
