@@ -248,12 +248,15 @@ internal class SingBoxRuntimeRepository(
         groupName: String,
         proxyName: String,
     ): Result<Unit> = runCatching {
-        val active = requireActiveSession(appState)
+        ensureSessionStarted(appState)
         val runGeneration = synchronized(sessionLock) {
             mutableState.update { it.copy(proxySelectionRevision = it.proxySelectionRevision + 1L) }
             generation
         }
+        // Queue taps before waiting for a reconnect so a later tap cannot overtake the first.
         proxySelectionMutex.withLock {
+            check(isGenerationCurrent(runGeneration)) { "sing-box API session changed before selection" }
+            val active = awaitActiveSession()
             withContext(Dispatchers.IO) {
                 synchronized(sessionLock) {
                     check(generation == runGeneration && session === active) { "sing-box API session changed before selection" }
@@ -545,9 +548,17 @@ internal class SingBoxRuntimeRepository(
         }
     }
 
-    private suspend fun requireActiveSession(appState: AppState): SingBoxCommandClient {
+    private fun ensureSessionStarted(appState: AppState) {
         require(appState.proxyRunning) { "Proxy service is not running" }
         start(appState)
+    }
+
+    private suspend fun requireActiveSession(appState: AppState): SingBoxCommandClient {
+        ensureSessionStarted(appState)
+        return awaitActiveSession()
+    }
+
+    private suspend fun awaitActiveSession(): SingBoxCommandClient {
         session?.let { return it }
         withTimeout(SessionWaitMillis.milliseconds) {
             state.first { runtime -> session != null || runtime.lastError.isNotBlank() }
