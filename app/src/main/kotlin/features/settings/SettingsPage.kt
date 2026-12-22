@@ -55,7 +55,6 @@ import app.navigation.Route
 import app.withPrunedManagedInboundReferences
 import data.backup.AppBackupRestorePreview
 import engine.proxy.ProxyServiceResult
-import engine.proxy.withResolvedDynamicLocalProxyPort
 import features.resources.runtime.singBoxRuleSetFiles
 import features.settings.sheets.externalInterfacesSummary
 import features.settings.sheets.ignoredInterfacesSummary
@@ -548,19 +547,11 @@ private fun SettingsContent(
                         if (!rootBootScriptSwitchInProgress) {
                             rootBootScriptSwitchInProgress = true
                             val stateSnapshot = appState
-                            val bootScriptState = if (enabled) {
-                                stateSnapshot.withResolvedDynamicLocalProxyPort()
-                            } else {
-                                stateSnapshot
-                            }
                             val bootScriptJob = services.appScope.launch {
-                                when (val result = rootBootScriptUseCase.setEnabled(bootScriptState, enabled)) {
+                                when (val result = rootBootScriptUseCase.setEnabled(stateSnapshot, enabled)) {
                                     RootBootScriptResult.Success -> {
                                         updateAppState { state ->
-                                            state.copy(
-                                                enableRootBootScript = enabled,
-                                                localProxyPort = bootScriptState.localProxyPort,
-                                            )
+                                            state.copy(enableRootBootScript = enabled)
                                         }
                                     }
 
