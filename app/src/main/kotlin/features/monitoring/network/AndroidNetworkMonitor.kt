@@ -14,18 +14,13 @@ import android.net.ConnectivityManager
 import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkCapabilities
-import android.net.NetworkRequest
 import android.os.SystemClock
 import system.AndroidNetworks
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -73,47 +68,6 @@ internal class AndroidNetworkMonitor(context: Context) {
             addresses.map { address -> async { entryProbeClient.lookupOwnership(address) } }.awaitAll()
         }
     }
-
-    fun snapshots(): Flow<LocalNetworkSnapshot> = callbackFlow {
-        val knownNetworks = mutableSetOf<Network>()
-        connectivityManager.activeNetwork?.let(knownNetworks::add)
-
-        fun publish() {
-            val networks = synchronized(knownNetworks) { knownNetworks.toList() }
-            trySend(connectivityManager.readLocalNetworkSnapshot(networks))
-        }
-
-        val callback = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) {
-                synchronized(knownNetworks) { knownNetworks += network }
-                publish()
-            }
-
-            override fun onLost(network: Network) {
-                synchronized(knownNetworks) { knownNetworks -= network }
-                publish()
-            }
-
-            override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
-                synchronized(knownNetworks) { knownNetworks += network }
-                publish()
-            }
-
-            override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {
-                synchronized(knownNetworks) { knownNetworks += network }
-                publish()
-            }
-        }
-        val request = NetworkRequest.Builder()
-            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-            .build()
-        runCatching { connectivityManager.registerNetworkCallback(request, callback) }
-            .onFailure { close(it) }
-        publish()
-        awaitClose {
-            val _ = runCatching { connectivityManager.unregisterNetworkCallback(callback) }
-        }
-    }.conflate()
 }
 
 private fun resolveEntryProbeProxy(): PublicProbeProxy {

@@ -9,11 +9,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.jsonPrimitive
 
-internal data class CoreLogFile(
-    val path: String,
-    val defaultLevel: String,
-)
-
 internal data class ParsedCoreLogLine(
     val time: String?,
     val level: String,

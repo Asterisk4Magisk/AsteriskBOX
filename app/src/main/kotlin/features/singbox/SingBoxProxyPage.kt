@@ -911,7 +911,6 @@ private fun SingBoxProxyGroupCard(
         if (expanded) R.string.sing_box_proxies_group_expanded else R.string.sing_box_proxies_group_collapsed,
     )
     AsteriskExpressiveCard(
-        expanded = expanded,
         selected = expanded,
         onClick = onToggle,
         modifier = modifier.fillMaxWidth().semantics {

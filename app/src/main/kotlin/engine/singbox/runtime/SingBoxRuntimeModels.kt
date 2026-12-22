@@ -28,19 +28,9 @@ internal data class SingBoxMemoryState(
     val osLimitBytes: Long = 0L,
 )
 
-internal data class SingBoxDeviceState(
-    val intranetIp: String = "",
-    val updatedAtMillis: Long = 0L,
-)
-
-internal data class SingBoxVersionState(
-    val version: String = "",
-)
-
 internal data class SingBoxProxyNode(
     val name: String,
     val type: String,
-    val udp: Boolean = false,
     val delay: Int? = null,
     val delayUpdatedAtEpochSeconds: Long? = null,
 )
@@ -52,13 +42,10 @@ internal data class SingBoxProxyGroup(
     val now: String = "",
     val all: List<String> = emptyList(),
     val hidden: Boolean = false,
-    val icon: String = "",
-    val testUrl: String = "",
 )
 
 internal data class SingBoxProxiesState(
     val groups: List<SingBoxProxyGroup> = emptyList(),
-    val nodes: List<SingBoxProxyNode> = emptyList(),
     val nodeByName: Map<String, SingBoxProxyNode> = emptyMap(),
     val updatedAtMillis: Long = 0L,
 ) {
@@ -73,8 +60,6 @@ internal data class SingBoxRuntimeState(
     val control: SingBoxControlConfig = SingBoxControlConfig(),
     val traffic: SingBoxTrafficState = SingBoxTrafficState(),
     val memory: SingBoxMemoryState = SingBoxMemoryState(),
-    val device: SingBoxDeviceState = SingBoxDeviceState(),
-    val version: SingBoxVersionState = SingBoxVersionState(),
     val proxies: SingBoxProxiesState = SingBoxProxiesState(),
     val proxiesRefreshing: Boolean = false,
     val proxySelectionRevision: Long = 0L,

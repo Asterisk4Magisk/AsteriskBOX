@@ -8,7 +8,6 @@ import android.net.Uri
 import app.AppState
 import app.CustomResourceFileState
 import app.ResourceFileKind
-import app.ResourceFileUpdateSource
 import app.ResourceFilesStatus
 import features.resources.runtime.AndroidResourceFileRepository
 import features.resources.runtime.AndroidResourceCatalogRepository
@@ -49,39 +48,6 @@ class ResourceFileUseCase(
 
     suspend fun restoreBundledDefaults(resourceFileSource: Int): ResourceFilesStatus {
         return repository.restoreBundledDefaults(resourceFileSource)
-    }
-
-    suspend fun update(
-        source: ResourceFileUpdateSource,
-        options: ResourceFileUpdateOptions = ResourceFileUpdateOptions(),
-        customResourceFiles: List<CustomResourceFileState> = emptyList(),
-    ): ResourceFilesStatus {
-        return repository.update(source, options, customResourceFiles)
-    }
-
-    suspend fun update(
-        kind: ResourceFileKind,
-        source: ResourceFileUpdateSource,
-        options: ResourceFileUpdateOptions = ResourceFileUpdateOptions(),
-        customResourceFiles: List<CustomResourceFileState> = emptyList(),
-    ): ResourceFilesStatus {
-        return repository.update(kind, source, options, customResourceFiles)
-    }
-
-    suspend fun updateCustom(
-        customFile: CustomResourceFileState,
-        options: ResourceFileUpdateOptions = ResourceFileUpdateOptions(),
-        customResourceFiles: List<CustomResourceFileState> = emptyList(),
-    ): ResourceFilesStatus {
-        return repository.updateCustom(customFile, options, customResourceFiles)
-    }
-
-    internal suspend fun updateCustomBatch(
-        customFiles: List<CustomResourceFileState>,
-        options: ResourceFileUpdateOptions = ResourceFileUpdateOptions(),
-        allCustomResourceFiles: List<CustomResourceFileState> = emptyList(),
-    ): ResourceFilesStatus {
-        return repository.updateCustomBatch(customFiles, options, allCustomResourceFiles)
     }
 
     suspend fun renameCustom(

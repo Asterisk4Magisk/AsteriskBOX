@@ -5,7 +5,7 @@ package app
 
 import features.resources.runtime.ResourceAutoUpdateScheduler
 import features.resources.resourceAutoUpdateIntervalMillis
-import features.resources.ResourceFileUseCase
+import features.resources.runtime.AndroidResourceFileRepository
 import features.resources.ResourceFileUpdateCoordinator
 import features.resources.ResourceFileUpdateRequest
 import features.resources.runtime.AndroidResourceFileDownloadCancellation
@@ -31,7 +31,6 @@ import features.logs.AndroidAppLogger
 import features.monitoring.MonitoringRepository
 import features.monitoring.overlay.ConnectionMonitorOverlay
 import features.logs.AndroidCoreLogRepository
-import features.logs.AndroidAsteriskdLogRepository
 import features.logs.AndroidLogcatRepository
 import features.subscription.runtime.AndroidSubscriptionPreparer
 import features.subscription.runtime.AndroidSubscriptionScheduleGateway
@@ -207,10 +206,9 @@ class AsteriskApplication : Application(), SingletonImageLoader.Factory {
         )
     }
 
-    private val resourceFileUseCase by lazy {
-        ResourceFileUseCase(
+    private val resourceFileRepository by lazy {
+        AndroidResourceFileRepository(
             context = this,
-            resourceFilePicker = { null },
             currentAppState = { stateStore.state.value },
         )
     }
@@ -219,23 +217,23 @@ class AsteriskApplication : Application(), SingletonImageLoader.Factory {
             scope = appScope,
             execute = { request ->
                 when (request) {
-                    is ResourceFileUpdateRequest.BuiltIn -> resourceFileUseCase.update(
+                    is ResourceFileUpdateRequest.BuiltIn -> resourceFileRepository.update(
                         kind = request.kind,
                         source = request.source,
                         options = request.options,
                         customResourceFiles = request.customResourceFiles,
                     )
-                    is ResourceFileUpdateRequest.Custom -> resourceFileUseCase.updateCustom(
+                    is ResourceFileUpdateRequest.Custom -> resourceFileRepository.updateCustom(
                         customFile = request.file,
                         options = request.options,
                         customResourceFiles = request.customResourceFiles,
                     )
-                    is ResourceFileUpdateRequest.CustomBatch -> resourceFileUseCase.updateCustomBatch(
+                    is ResourceFileUpdateRequest.CustomBatch -> resourceFileRepository.updateCustomBatch(
                         customFiles = request.files,
                         options = request.options,
                         allCustomResourceFiles = request.customResourceFiles,
                     )
-                    is ResourceFileUpdateRequest.All -> resourceFileUseCase.update(
+                    is ResourceFileUpdateRequest.All -> resourceFileRepository.update(
                         source = request.source,
                         options = request.options,
                         customResourceFiles = request.customResourceFiles,
@@ -368,7 +366,6 @@ class AsteriskApplication : Application(), SingletonImageLoader.Factory {
         AndroidLibboxRuntime.setup(this)
         AndroidLogcatRepository.initialize(applicationContext)
         AndroidCoreLogRepository.initialize(applicationContext)
-        AndroidAsteriskdLogRepository.initialize(applicationContext)
         foregroundTracker = AppActivityForegroundTracker(singBoxRuntimeLifecycle)
         registerActivityLifecycleCallbacks(foregroundTracker)
         appScope.launch {

@@ -82,8 +82,6 @@ internal class StandaloneNetworkQualityExecutor : NetworkQualityExecutor {
     ): Flow<NetworkQualityProgress> = callbackFlow {
         // The standalone entry point intentionally ignores `outboundTag`; it
         // does not route through the proxy and has no proxy context to honour.
-        @Suppress("UNUSED_PARAMETER")
-        val ignored = outboundTag
         val handler = networkQualityHandler()
         checkNotNull(newNetworkQualityTest()).use { test ->
             test.start(configUrl, serial, maxRuntimeSeconds, http3, handler)

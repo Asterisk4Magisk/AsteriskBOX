@@ -28,7 +28,6 @@ import features.resources.runtime.singBoxResourceFilesDir
 import features.resources.runtime.singBoxResourceFilePaths
 import features.resources.runtime.skipsBundledCoreConfigCheck
 import io.nekohasekai.libbox.StatusMessage
-import io.nekohasekai.libbox.version
 import java.io.File
 import java.net.URI
 import java.util.concurrent.atomic.AtomicLong
@@ -93,10 +92,6 @@ internal class SingBoxRuntimeRepository(
 
     val state: StateFlow<SingBoxRuntimeState> = mutableState.asStateFlow()
 
-    init {
-        refreshDeviceState()
-    }
-
     internal fun trafficHistorySnapshot(limit: Int): List<SingBoxTrafficSample> =
         synchronized(trafficHistoryLock) { trafficHistory.snapshot(limit) }
 
@@ -148,7 +143,7 @@ internal class SingBoxRuntimeRepository(
         }
         mutableState.update { current ->
             if (resetSnapshots) {
-                SingBoxRuntimeState(device = current.device)
+                SingBoxRuntimeState()
             } else {
                 current.copy(
                     running = false,
@@ -440,7 +435,6 @@ internal class SingBoxRuntimeRepository(
                 updateIfCurrent(listenerGeneration) { current ->
                     current.copy(
                         running = true,
-                        version = SingBoxVersionState(version()),
                         // Keep refreshing until this session supplies its proxy snapshot.
                         lastError = "",
                     )
@@ -792,10 +786,6 @@ internal class SingBoxRuntimeRepository(
     private fun AppState.commandTarget(): SingBoxCommandTarget {
         val local = runMode == RunModeVpnService
         return SingBoxCommandTarget(local = local, control = singBoxControlConfig())
-    }
-
-    private fun refreshDeviceState() {
-        mutableState.update { current -> current.copy(device = collectSingBoxDeviceState()) }
     }
 
     private fun isCurrent(generation: Long, target: SingBoxCommandTarget): Boolean =

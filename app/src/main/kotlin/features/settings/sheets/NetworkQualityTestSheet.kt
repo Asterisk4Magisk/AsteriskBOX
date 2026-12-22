@@ -345,7 +345,7 @@ private fun ReportGrid(report: NetworkQualityReport) {
                     (report.elapsedMs / 1000L).toString()
                 } else "—",
                 unit = if (report.elapsedMs > 0L) "s" else "",
-                rating = rateElapsedTime(report.elapsedMs),
+                rating = MetricRating.Unrated,
             ),
         )
     }

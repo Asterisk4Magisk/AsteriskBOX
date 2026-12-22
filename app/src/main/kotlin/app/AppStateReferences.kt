@@ -216,38 +216,7 @@ internal fun AppState.withCanonicalManagedTagReferences(): AppState {
             identity?.let(tagsByIdentity::get) ?: value
         }
     }
-    val canonical = copy(
-        outboundGroups = outboundGroups.map { group ->
-            group.copy(detour = resolve(group.detour), landing = resolve(group.landing))
-        },
-        outbounds = outbounds.map { outbound ->
-            outbound.withCanonicalManagedReferences(resolve)
-        },
-        endpoints = endpoints.map { endpoint ->
-            endpoint.withCanonicalManagedReferences(resolve)
-        },
-        selectors = selectors.map { it.withCanonicalManagedReferences(resolve) },
-        selectorSelections = buildMap {
-            this@withCanonicalManagedTagReferences.selectorSelections.forEach { [selector, target] ->
-                put(resolve(selector), resolve(target))
-            }
-        },
-        routeFinal = resolve(routeFinal),
-        tunBypassRuleSetTags = tunBypassRuleSetTags.map(resolve),
-        routeRules = routeRules.map { rule -> rule.withCanonicalManagedReferences(resolve) },
-        dnsFinal = resolve(dnsFinal),
-        routeDefaultDomainResolver = resolve(routeDefaultDomainResolver),
-        dnsServers = dnsServers.map { server ->
-            server.copy(
-                endpoint = resolve(server.endpoint),
-                detour = resolve(server.detour),
-                domainResolver = resolve(server.domainResolver),
-                servers = server.servers.map(resolve),
-            )
-        },
-        dnsRules = dnsRules.map { rule -> rule.withCanonicalManagedReferences(resolve) },
-    )
-    return if (canonical == this) this else canonical
+    return mapManagedTagReferences(resolve)
 }
 
 internal fun AppState.withReplacedManagedTag(
@@ -255,9 +224,12 @@ internal fun AppState.withReplacedManagedTag(
     replacementTag: String,
 ): AppState {
     if (previousTag == replacementTag) return this
-    val resolve: (String) -> String = { value ->
+    return mapManagedTagReferences { value ->
         if (value == previousTag) replacementTag else value
     }
+}
+
+private fun AppState.mapManagedTagReferences(resolve: (String) -> String): AppState {
     val replaced = copy(
         outboundGroups = outboundGroups.map { group ->
             group.copy(detour = resolve(group.detour), landing = resolve(group.landing))
@@ -265,8 +237,11 @@ internal fun AppState.withReplacedManagedTag(
         outbounds = outbounds.map { outbound -> outbound.withCanonicalManagedReferences(resolve) },
         endpoints = endpoints.map { endpoint -> endpoint.withCanonicalManagedReferences(resolve) },
         selectors = selectors.map { it.withCanonicalManagedReferences(resolve) },
-        selectorSelections = selectorSelections.mapKeys { entry -> resolve(entry.key) }
-            .mapValues { entry -> resolve(entry.value) },
+        selectorSelections = buildMap {
+            this@mapManagedTagReferences.selectorSelections.forEach { [selector, target] ->
+                put(resolve(selector), resolve(target))
+            }
+        },
         routeFinal = resolve(routeFinal),
         tunBypassRuleSetTags = tunBypassRuleSetTags.map(resolve),
         routeRules = routeRules.map { rule -> rule.withCanonicalManagedReferences(resolve) },

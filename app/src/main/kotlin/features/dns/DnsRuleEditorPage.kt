@@ -29,15 +29,13 @@ import app.navigation.Route
 import app.nextAvailableDnsRuleId
 import app.selectablePreferredByDnsServers
 import engine.singbox.config.sanitized
-import engine.singbox.config.validateSingBoxRuntimeConfiguration
 import features.logs.FailureLogContext
 import features.logs.reportFailure
 import features.resources.runtime.singBoxRuleSetFiles
+import features.singbox.validateAndCommitSingBoxConfiguration
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import app.R
 import ui.components.EditorPagePane
@@ -174,26 +172,8 @@ internal fun DnsRuleEditorPage(
         saving = true
         scope.launch {
             try {
-                val committed = validateAndCommitDnsRuleState(
-                    baseState = baseState,
-                    candidateState = candidateState,
-                    validate = { candidate ->
-                        withContext(Dispatchers.IO) {
-                            validateSingBoxRuntimeConfiguration(context, candidate)
-                        }
-                    },
-                    commit = { expected, next ->
-                        var didCommit = false
-                        updateAppState { current ->
-                            if (current === expected) {
-                                didCommit = true
-                                next
-                            } else {
-                                current
-                            }
-                        }
-                        didCommit
-                    },
+                val committed = validateAndCommitSingBoxConfiguration(
+                    context, baseState, candidateState, updateAppState,
                 )
                 if (committed) {
                     navigator.pop()

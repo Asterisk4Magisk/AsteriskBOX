@@ -248,15 +248,5 @@ internal fun selectableDnsMatchResponseValues(
         .toList()
 }
 
-internal suspend fun validateAndCommitDnsRuleState(
-    baseState: AppState,
-    candidateState: AppState,
-    validate: suspend (AppState) -> Unit,
-    commit: (AppState, AppState) -> Boolean,
-): Boolean {
-    validate(candidateState)
-    return commit(baseState, candidateState)
-}
-
 private val ManagedDnsReferenceFields =
     setOf("inbound", "rule_set", "preferred_by", "match_response")

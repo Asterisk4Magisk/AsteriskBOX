@@ -5,9 +5,8 @@ package features.outbound.group
 
 import android.content.Context
 import android.net.Uri
-import android.provider.OpenableColumns
 import app.DefaultOutboundSubscriptionUserAgent
-import features.importing.readImportUtf8WithinLimit
+import features.importing.readImportFile
 import features.subscription.SubscriptionInstallConfig
 import features.subscription.parseSubscriptionDeepLink
 import kotlinx.coroutines.Dispatchers
@@ -25,23 +24,7 @@ internal data class GroupImportFile(
 )
 
 internal fun Context.readGroupImportFile(uri: Uri): GroupImportFile {
-    val displayName = runCatching {
-        contentResolver.query(
-            uri,
-            arrayOf(OpenableColumns.DISPLAY_NAME),
-            null,
-            null,
-            null,
-        )?.use { cursor ->
-            val column = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-            if (column >= 0 && cursor.moveToFirst()) cursor.getString(column) else null
-        }
-    }.getOrNull()
-        ?.takeIf(String::isNotBlank)
-        ?: uri.lastPathSegment
-    val content = contentResolver.openInputStream(uri)?.use { input ->
-        input.readImportUtf8WithinLimit()
-    } ?: throw IllegalArgumentException("Unable to open the import file")
+    val (content, displayName) = readImportFile(uri, "Unable to open the import file")
     require(content.isNotBlank()) { "The import file is empty" }
     val groupName = displayName
         ?.substringBeforeLast('.', missingDelimiterValue = displayName)

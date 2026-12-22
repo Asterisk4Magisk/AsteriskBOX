@@ -20,13 +20,11 @@ import app.LocalNavigator
 import app.LocalUpdateAppState
 import app.SingBoxSelectorState
 import app.collectAppState
-import engine.singbox.config.validateSingBoxRuntimeConfiguration
 import features.logs.FailureLogContext
 import features.logs.reportFailure
+import features.singbox.validateAndCommitSingBoxConfiguration
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import app.R
 
 @Composable
@@ -72,18 +70,9 @@ internal fun SelectorEditorPage(
         scope.launch {
             try {
                 val candidateState = baseState.withSavedSelector(draft)
-                withContext(Dispatchers.IO) {
-                    validateSingBoxRuntimeConfiguration(context, candidateState)
-                }
-                var committed = false
-                updateAppState { current ->
-                    if (current === baseState) {
-                        committed = true
-                        candidateState
-                    } else {
-                        current
-                    }
-                }
+                val committed = validateAndCommitSingBoxConfiguration(
+                    context, baseState, candidateState, updateAppState,
+                )
                 if (committed) {
                     navigator.pop()
                     services.tipNotifier.show(savedMessage)

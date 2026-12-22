@@ -21,7 +21,6 @@ import app.modes.RunModeTproxy
 import app.modes.RunModeTun2Socks
 import app.modes.RunModeVpnService
 import app.modes.isRootRunMode
-import engine.singbox.config.validateSingBoxRuntimeConfiguration
 import features.logs.FailureLogContext
 import features.logs.reportFailure
 import features.settings.servicecontrol.ServiceControlOperationState
@@ -44,10 +43,9 @@ import features.settings.sheets.sanitizeTunSharedNetworkInterfaces
 import features.settings.sheets.sanitizeExternalInterfaces
 import features.settings.sheets.sanitizeIgnoredInterfaceSelectors
 import features.settings.sheets.sanitizePrivateAddressCidrs
+import features.singbox.validateAndCommitSingBoxConfiguration
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import app.R
 
 @Composable
@@ -81,18 +79,9 @@ internal fun SettingsBottomSheetsHost(
         validating = true
         scope.launch {
             try {
-                withContext(Dispatchers.IO) {
-                    validateSingBoxRuntimeConfiguration(context, candidateState)
-                }
-                var committed = false
-                updateAppState { current ->
-                    if (current === appState) {
-                        committed = true
-                        candidateState
-                    } else {
-                        current
-                    }
-                }
+                val committed = validateAndCommitSingBoxConfiguration(
+                    context, appState, candidateState, updateAppState,
+                )
                 if (committed) {
                     close()
                 } else {
@@ -426,37 +415,40 @@ internal fun SettingsBottomSheetsHost(
     // network activity chart style and the auto-hide navigation bar switch.
     PersonalizationSettingsBottomSheet(
         show = sheetState.showPersonalizationSettings,
-        colorModeOptions = colorModeOptions,
-        colorMode = appState.colorMode,
-        keyColorOptions = keyColorOptions,
-        seedIndex = appState.seedIndex,
-        chartStyleOptions = chartStyleOptions,
-        networkActivityStyle = appState.networkActivityStyle,
-        navigationBarStyle = appState.navigationBarStyle,
-        mainSwitchLocation = appState.mainSwitchLocation,
-        quickSettingsTileLongPress = appState.quickSettingsTileLongPress,
-        autoHideNavigationBar = appState.autoHideNavigationBar,
-        onColorModeChange = { index ->
-            updateAppState { state -> state.copy(colorMode = index) }
-        },
-        onSeedIndexChange = { index ->
-            updateAppState { state -> state.copy(seedIndex = index) }
-        },
-        onNetworkActivityStyleChange = { index ->
-            updateAppState { state -> state.copy(networkActivityStyle = index) }
-        },
-        onNavigationBarStyleChange = { style ->
-            updateAppState { state -> state.copy(navigationBarStyle = style) }
-        },
-        onMainSwitchLocationChange = { location ->
-            updateAppState { state -> state.copy(mainSwitchLocation = location) }
-        },
-        onQuickSettingsTileLongPressChange = { action ->
-            updateAppState { state -> state.copy(quickSettingsTileLongPress = action) }
-        },
-        onAutoHideNavigationBarChange = { enabled ->
-            updateAppState { state -> state.copy(autoHideNavigationBar = enabled) }
-        },
         onDismissRequest = { sheetState.showPersonalizationSettings = false },
-    )
+    ) {
+        PersonalizationSettingsContent(
+            colorModeOptions = colorModeOptions,
+            colorMode = appState.colorMode,
+            keyColorOptions = keyColorOptions,
+            seedIndex = appState.seedIndex,
+            chartStyleOptions = chartStyleOptions,
+            networkActivityStyle = appState.networkActivityStyle,
+            navigationBarStyle = appState.navigationBarStyle,
+            mainSwitchLocation = appState.mainSwitchLocation,
+            quickSettingsTileLongPress = appState.quickSettingsTileLongPress,
+            autoHideNavigationBar = appState.autoHideNavigationBar,
+            onColorModeChange = { index ->
+                updateAppState { state -> state.copy(colorMode = index) }
+            },
+            onSeedIndexChange = { index ->
+                updateAppState { state -> state.copy(seedIndex = index) }
+            },
+            onNetworkActivityStyleChange = { index ->
+                updateAppState { state -> state.copy(networkActivityStyle = index) }
+            },
+            onNavigationBarStyleChange = { style ->
+                updateAppState { state -> state.copy(navigationBarStyle = style) }
+            },
+            onMainSwitchLocationChange = { location ->
+                updateAppState { state -> state.copy(mainSwitchLocation = location) }
+            },
+            onQuickSettingsTileLongPressChange = { action ->
+                updateAppState { state -> state.copy(quickSettingsTileLongPress = action) }
+            },
+            onAutoHideNavigationBarChange = { enabled ->
+                updateAppState { state -> state.copy(autoHideNavigationBar = enabled) }
+            },
+        )
+    }
 }

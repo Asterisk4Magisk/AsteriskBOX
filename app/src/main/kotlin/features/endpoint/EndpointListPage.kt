@@ -3,9 +3,6 @@
 
 package features.endpoint
 
-import android.content.Context
-import android.net.Uri
-import android.provider.OpenableColumns
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
@@ -67,7 +64,7 @@ import features.importing.ImportResultPresentation
 import features.importing.ImportSource
 import features.importing.ImportStage
 import features.importing.importFailureResultPresentation
-import features.importing.readImportUtf8WithinLimit
+import features.importing.readImportFile
 import features.importing.reportImportFailure
 import features.importing.toImportResultPresentation
 import kotlinx.coroutines.CancellationException
@@ -208,7 +205,7 @@ internal fun EndpointListPage(padding: PaddingValues) {
         scope.launch {
             try {
                 val uri = services.importFilePicker() ?: return@launch
-                val file = withContext(Dispatchers.IO) { context.readEndpointImportFile(uri) }
+                val file = withContext(Dispatchers.IO) { context.readImportFile(uri) }
                 importContent(file.content, ImportSource.FILE, file.displayName)
             } catch (error: CancellationException) {
                 throw error
@@ -609,30 +606,4 @@ private fun SingBoxEndpointState.matchesQuery(query: String, localizedType: Stri
         remarks.contains(normalized, ignoreCase = true) ||
         type.contains(normalized, ignoreCase = true) ||
         localizedType.contains(normalized, ignoreCase = true)
-}
-
-private data class EndpointImportFile(
-    val content: String,
-    val displayName: String?,
-)
-
-private fun Context.readEndpointImportFile(uri: Uri): EndpointImportFile {
-    val displayName = runCatching {
-        contentResolver.query(
-            uri,
-            arrayOf(OpenableColumns.DISPLAY_NAME),
-            null,
-            null,
-            null,
-        )?.use { cursor ->
-            val column = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-            if (column >= 0 && cursor.moveToFirst()) cursor.getString(column) else null
-        }
-    }.getOrNull()
-        ?.takeIf(String::isNotBlank)
-        ?: uri.lastPathSegment
-    val content = contentResolver.openInputStream(uri)?.use { input ->
-        input.readImportUtf8WithinLimit()
-    } ?: throw IllegalArgumentException()
-    return EndpointImportFile(content, displayName)
 }

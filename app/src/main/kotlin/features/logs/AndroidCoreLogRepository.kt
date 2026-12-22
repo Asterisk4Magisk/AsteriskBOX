@@ -4,37 +4,18 @@
 package features.logs
 
 import android.content.Context
-import engine.root.runtime.rootAsteriskdLogPath
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 
-internal object AndroidCoreLogRepository : AndroidSingBoxLogRepository(
-    logFile = { context -> context.androidSingBoxErrorLog() },
-    logTag = "AndroidCoreLogRepository",
-)
-
-internal object AndroidAsteriskdLogRepository : AndroidSingBoxLogRepository(
-    logFile = { context ->
-        CoreLogFile(
-            path = context.rootAsteriskdLogPath(),
-            defaultLevel = "info",
-        )
-    },
-    logTag = "AndroidAsteriskdLogRepository",
-)
-
-internal abstract class AndroidSingBoxLogRepository(
-    private val logFile: (Context) -> CoreLogFile,
-    private val logTag: String,
-) : InMemoryCoreLogRepository() {
+internal object AndroidCoreLogRepository : InMemoryCoreLogRepository() {
+    private const val LogTag = "AndroidCoreLogRepository"
     private val restoredPreviousLogs = AtomicBoolean(false)
     private var appContext: Context? = null
     private val fileStore = BoundedLogFileStore(
-        file = { appContext?.let(logFile)?.let { File(it.path) } },
-        logTag = logTag,
-        onFailure = { message, error -> AndroidAppLogger.warn(logTag, message, error) },
+        file = { appContext?.androidCoreLogErrorFile() },
+        logTag = LogTag,
+        onFailure = { message, error -> AndroidAppLogger.warn(LogTag, message, error) },
     )
 
     fun initialize(context: Context) {
@@ -53,29 +34,28 @@ internal abstract class AndroidSingBoxLogRepository(
     }
 
     override suspend fun refresh() {
-        val context = appContext ?: return
+        if (appContext == null) return
         val restoredLines = withContext(Dispatchers.IO) {
-            readRestoredLines(context)
+            readRestoredLines()
         }
         replaceRestoredLines(restoredLines)
     }
 
     private fun restorePreviousLogs() {
-        val context = appContext ?: return
+        if (appContext == null) return
         if (!restoredPreviousLogs.compareAndSet(false, true) || entries.value.isNotEmpty()) {
             return
         }
 
-        replaceRestoredLines(readRestoredLines(context))
+        replaceRestoredLines(readRestoredLines())
     }
 
-    private fun readRestoredLines(context: Context): List<RestoredCoreLogLine> {
+    private fun readRestoredLines(): List<RestoredCoreLogLine> {
         var order = 0L
-        val file = logFile(context)
         return fileStore
             .readLastLines()
             .mapNotNull { line ->
-                parseCoreLogLine(line, file.defaultLevel)?.let { parsedLine ->
+                parseCoreLogLine(line, defaultLevel = "error")?.let { parsedLine ->
                     RestoredCoreLogLine(
                         order = order++,
                         parsedLine = parsedLine,

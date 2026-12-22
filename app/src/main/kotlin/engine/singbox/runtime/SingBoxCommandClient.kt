@@ -324,7 +324,6 @@ internal class SingBoxCommandClient(
         listener.onProxies(
             SingBoxProxiesState(
                 groups = groups,
-                nodes = nodes.values.toList(),
                 nodeByName = nodes,
                 updatedAtMillis = System.currentTimeMillis(),
             ),
@@ -445,13 +444,11 @@ private data class ClashModeStatus(
 internal fun singBoxProxyNode(
     name: String,
     type: String,
-    udp: Boolean = false,
     urlTestDelay: Int,
     urlTestTime: Long,
 ): SingBoxProxyNode = SingBoxProxyNode(
     name = name,
     type = type,
-    udp = udp,
     delay = urlTestDelay.takeIf { delay -> delay > 0 },
     delayUpdatedAtEpochSeconds = urlTestTime.takeIf { time -> time > 0L },
 )

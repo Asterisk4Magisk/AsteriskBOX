@@ -25,12 +25,10 @@ import data.backup.AppBackupUseCase
 import engine.proxy.ProxyServiceUseCase
 import engine.proxy.VpnPermissionRequester
 import features.logs.AndroidCoreLogRepository
-import features.logs.AndroidAsteriskdLogRepository
 import features.logs.AndroidLogcatRepository
 import features.resources.ResourceFileUseCase
 import features.settings.locale.ProvideAppLanguage
 import features.settings.usecase.RootBootScriptUseCase
-import features.settings.usecase.RootEbpfProbeUseCase
 import features.settings.usecase.SwitchRunModeUseCase
 import features.settings.usecase.ApplyServiceControlUseCase
 import system.AndroidPackageProvider
@@ -58,7 +56,7 @@ fun App(
     val application = appContext as AsteriskApplication
     val appScope = application.appScope
     val rootAccess = remember { AndroidRootShellGateway() }
-    val stateStore = remember(application) { application.stateStore }
+    val stateStore = application.stateStore
     val userSpaces = remember(appContext, rootAccess) {
         AndroidUserSpaceProvider(
             context = appContext,
@@ -90,14 +88,13 @@ fun App(
         )
     }
     val resourceFileUpdateCoordinator = application.resourceFileUpdateCoordinator
-    val outboundSubscriptionUpdater =
-        remember(application) { application.outboundSubscriptionUpdater }
+    val outboundSubscriptionUpdater = application.outboundSubscriptionUpdater
     val singBoxRuntime = application.singBoxRuntime
-    val outboundPingRuntime = remember(application) { application.outboundPingRuntime }
-    val outboundRepository = remember(application) { application.outboundRepository }
-    val outboundListProjectionCache = remember(application) { application.outboundListProjectionCache }
+    val outboundPingRuntime = application.outboundPingRuntime
+    val outboundRepository = application.outboundRepository
+    val outboundListProjectionCache = application.outboundListProjectionCache
     val monitoring = application.monitoring
-    val proxyEngine = remember(application) { application.proxyEngine }
+    val proxyEngine = application.proxyEngine
     val enhancementModuleCoordinator = remember(appContext) {
         EnhancementModuleCoordinator { AndroidEnhancementModuleBackend(appContext) }
     }
@@ -106,12 +103,6 @@ fun App(
             context = appContext,
             rootAccess = rootAccess,
             lifecycleLock = proxyEngine,
-        )
-    }
-    val rootEbpfProbeUseCase = remember(appContext, rootAccess) {
-        RootEbpfProbeUseCase(
-            context = appContext,
-            rootAccess = rootAccess,
         )
     }
     val switchRunModeUseCase = remember(proxyEngine, rootAccess, rootBootScriptUseCase) {
@@ -152,7 +143,6 @@ fun App(
         switchRunModeUseCase,
         applyServiceControlUseCase,
         rootBootScriptUseCase,
-        rootEbpfProbeUseCase,
         enhancementModuleCoordinator,
         tipNotifier,
         logFileCreator,
@@ -162,7 +152,6 @@ fun App(
             appScope = appScope,
             homeServiceOperationState = application.homeServiceOperationState,
             proxyEngine = proxyEngine,
-            rootAccess = rootAccess,
             userSpaces = userSpaces,
             packageCatalog = packageCatalog,
             resourceFileUseCase = resourceFileUseCase,
@@ -184,13 +173,12 @@ fun App(
             switchRunModeUseCase = switchRunModeUseCase,
             applyServiceControlUseCase = applyServiceControlUseCase,
             rootBootScriptUseCase = rootBootScriptUseCase,
-            rootEbpfProbeUseCase = rootEbpfProbeUseCase,
+            hasRootAccess = rootAccess::hasRootAccess,
             enhancementModuleCoordinator = enhancementModuleCoordinator,
             tipNotifier = tipNotifier,
             logFileCreator = logFileCreator,
             outboundShareFileCreator = outboundShareFileCreator,
             coreLogRepository = AndroidCoreLogRepository,
-            rootLogRepository = AndroidAsteriskdLogRepository,
             logcatRepository = AndroidLogcatRepository,
         )
     }

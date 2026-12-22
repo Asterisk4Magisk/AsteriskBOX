@@ -105,9 +105,3 @@ internal fun rateRpm(rpm: Int, hasMeasurement: Boolean): MetricRating = when {
     rpm >= RPM_FAIR_MIN -> MetricRating.Fair
     else -> MetricRating.Poor
 }
-
-// ----- Elapsed time ------------------------------------------------------
-// Always unrated: total runtime is an artefact of the test, not a property
-// of the link.
-internal fun rateElapsedTime(@Suppress("UNUSED_PARAMETER") ms: Long): MetricRating =
-    MetricRating.Unrated

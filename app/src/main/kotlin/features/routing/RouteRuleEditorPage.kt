@@ -28,15 +28,13 @@ import app.managedRuleSetChoices
 import app.nextAvailableRouteRuleId
 import app.navigation.Route
 import engine.singbox.config.APP_GLOBAL_SELECTOR
-import engine.singbox.config.validateSingBoxRuntimeConfiguration
 import features.logs.FailureLogContext
 import features.logs.reportFailure
 import features.resources.runtime.singBoxRuleSetFiles
+import features.singbox.validateAndCommitSingBoxConfiguration
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import app.R
 import ui.components.EditorPagePane
@@ -143,18 +141,9 @@ internal fun RouteRuleEditorPage(
         saving = true
         scope.launch {
             try {
-                withContext(Dispatchers.IO) {
-                    validateSingBoxRuntimeConfiguration(context, candidateState)
-                }
-                var committed = false
-                updateAppState { current ->
-                    if (current === baseState) {
-                        committed = true
-                        candidateState
-                    } else {
-                        current
-                    }
-                }
+                val committed = validateAndCommitSingBoxConfiguration(
+                    context, baseState, candidateState, updateAppState,
+                )
                 if (committed) {
                     navigator.pop()
                 } else {

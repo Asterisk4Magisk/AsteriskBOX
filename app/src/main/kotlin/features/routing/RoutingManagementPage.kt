@@ -83,17 +83,15 @@ import engine.singbox.singBoxRuleMatcherValueError
 import app.selectableManagedOutbounds
 import engine.network.isCidrAddress
 import engine.singbox.config.APP_GLOBAL_SELECTOR
-import engine.singbox.config.validateSingBoxRuntimeConfiguration
 import engine.singbox.config.withoutInactiveFields
 import features.logs.FailureLogContext
 import features.logs.reportFailure
 import features.proxy.app.AppPackagePickerAction
 import features.resources.runtime.singBoxRuleSetFiles
 import features.settings.SettingsDropdownRow
+import features.singbox.validateAndCommitSingBoxConfiguration
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import app.R
 import sh.calvin.reorderable.ReorderableItem
 import ui.components.AsteriskInfoChip
@@ -173,18 +171,9 @@ internal fun RoutingManagementPage(
                 require(candidateState.routeRules.first { it.id == ruleId }.hasValidDnsConfigurationMatchers(tags)) {
                     "Invalid DNS configuration matcher reference"
                 }
-                withContext(Dispatchers.IO) {
-                    validateSingBoxRuntimeConfiguration(context, candidateState)
-                }
-                var committed = false
-                updateAppState { current ->
-                    if (current === baseState) {
-                        committed = true
-                        candidateState
-                    } else {
-                        current
-                    }
-                }
+                val committed = validateAndCommitSingBoxConfiguration(
+                    context, baseState, candidateState, updateAppState,
+                )
                 if (!committed) tipNotifier.show(enableFailedMessage)
             } catch (error: Throwable) {
                 if (error is CancellationException) throw error
@@ -295,18 +284,9 @@ internal fun RoutingManagementPage(
                     savingRouteSettings = true
                     scope.launch {
                         try {
-                            withContext(Dispatchers.IO) {
-                                validateSingBoxRuntimeConfiguration(context, candidateState)
-                            }
-                            var committed = false
-                            updateAppState { current ->
-                                if (current === baseState) {
-                                    committed = true
-                                    candidateState
-                                } else {
-                                    current
-                                }
-                            }
+                            val committed = validateAndCommitSingBoxConfiguration(
+                                context, baseState, candidateState, updateAppState,
+                            )
                             if (committed) {
                                 editingRouteSettings = false
                             } else {
