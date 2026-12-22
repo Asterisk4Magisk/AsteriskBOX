@@ -128,6 +128,7 @@ import features.monitoring.ObserveMonitoring
 import features.monitoring.resource.ProcessStatsSourceKind
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
@@ -192,7 +193,6 @@ fun SingBoxDashboardPage(
         services.monitoring.state
             .map(::buildHomeMonitoringOverviewState)
             .distinctUntilChanged()
-            .sample(HomeUiSampleIntervalMillis.milliseconds)
     }.collectAsState(initial = services.homeMonitoringOverviewSnapshot())
     val navigator = LocalNavigator.current
     val isWideScreen = LocalIsWideScreen.current
@@ -1267,6 +1267,13 @@ private fun rememberServiceUptimeText(): String? {
     val uptimeMillis by produceState<Long?>(null, appState.proxyRunning, appState.runMode) {
         value = null
         if (!appState.proxyRunning) return@produceState
+        if (appState.runMode == RunModeVpnService) {
+            services.monitoring.state.first { state ->
+                state.resource.source == ProcessStatsSourceKind.VpnProcess && state.resource.uptimeMillis != null
+            }
+        } else {
+            services.singBoxRuntime.state.first { it.serviceStartedAtMillis > 0L }
+        }
         while (true) {
             value = if (appState.runMode == RunModeVpnService) {
                 val resource = services.monitoring.state.value.resource
