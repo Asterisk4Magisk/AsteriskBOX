@@ -142,6 +142,7 @@ internal data class AsteriskdAppPolicy(
 internal data class AsteriskdModeOptions(
     val transparentPort: Int?,
     val tunnelName: String?,
+    val commandApiPort: Int? = null,
 )
 
 internal data class AsteriskdMatcher(

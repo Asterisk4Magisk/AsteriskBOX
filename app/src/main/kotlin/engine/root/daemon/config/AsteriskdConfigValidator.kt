@@ -14,6 +14,8 @@ internal object AsteriskdConfigValidator {
     fun validate(config: AsteriskdConfig) = with(config) {
         require(owner == AsteriskdOwner.AsteriskBox && coreType == AsteriskdCoreType.SingBox)
         AsteriskdBoxConfigFactory.requireRunnableMode(mode)
+        require((mode == AsteriskdMode.Ebpf) == (modeOptions.commandApiPort != null))
+        modeOptions.commandApiPort?.let { require(it in 1..65535) }
         require(!(network.enableIpv6 && network.disableSystemIpv6))
         require(network.enableFakeDns == (network.fakeDnsIpv4Pool != null))
         require(network.appPolicy.uids == network.appPolicy.uids.distinct().sorted())

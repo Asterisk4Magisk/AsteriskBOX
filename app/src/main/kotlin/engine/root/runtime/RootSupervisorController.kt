@@ -56,8 +56,6 @@ internal class RootSupervisorController(
             ?.also { snapshot -> observeRunningFailure(snapshot, explicitRootAction = true) }
     }
 
-    suspend fun ownsRuntime(): Boolean = status().boundSnapshot()?.owner == AsteriskdOwner.AsteriskBox
-
     suspend fun proxyStatus(runMode: Int, expectedMode: AsteriskdMode): ProxyEngineStatus {
         val snapshot = status().boundSnapshot() ?: return ProxyEngineStatus(running = false, runMode = runMode)
         observeRunningFailure(snapshot)

@@ -10,6 +10,7 @@ import engine.root.config.RootConfigBuildContext
 import engine.root.config.RootModeStartConfig
 import engine.root.config.buildAsteriskdConfig
 import engine.root.config.coreManagedNetworkPolicy
+import engine.singbox.singBoxControlConfig
 
 internal fun RootConfigBuildContext.buildEbpfStartConfig(): RootModeStartConfig {
     val appState = appState
@@ -21,7 +22,11 @@ internal fun RootConfigBuildContext.buildEbpfStartConfig(): RootModeStartConfig 
             mode = AsteriskdMode.Ebpf,
             iptablesConfig = appState.coreManagedNetworkPolicy(),
             virtualInterfaces = emptyList(),
-            modeOptions = AsteriskdModeOptions(transparentPort = null, tunnelName = null),
+            modeOptions = AsteriskdModeOptions(
+                transparentPort = null,
+                tunnelName = null,
+                commandApiPort = appState.singBoxControlConfig().port,
+            ),
         ),
     )
 }

@@ -170,10 +170,6 @@ internal class RootModeEngine(
         return wasRunning
     }
 
-    suspend fun ownsRuntime(): Boolean {
-        return controller.ownsRuntime()
-    }
-
     private suspend fun restoreStartedMode(request: ProxyEngineStartRequest) {
         try {
             restoreRootSingBoxMode(request.appState)
