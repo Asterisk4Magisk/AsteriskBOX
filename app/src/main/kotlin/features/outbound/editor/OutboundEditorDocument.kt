@@ -6,6 +6,7 @@ package features.outbound.editor
 import engine.singbox.config.SingBoxDeprecatedConfigValidator
 import engine.singbox.config.SingBoxJson
 import engine.singbox.plugin.normalizedVlessTransport
+import engine.singbox.plugin.usesXdriveTransport
 import features.outbound.model.HYSTERIA2_DISABLE_CHROME_PARROT
 import features.outbound.model.ImportedSingBoxOutbound
 import features.outbound.model.encodeHysteriaPortRange
@@ -70,6 +71,9 @@ internal data class OutboundEditorDocument(
 
     private val usesRealm: Boolean get() = type == "hysteria2" && value["realm"] is JsonObject
 
+    // A stream override can select XDRIVE even when the transport field is empty.
+    val usesXdrive = type == "vless" && runCatching { value.usesXdriveTransport(text("tag")) }.getOrDefault(false)
+
     private val usesQuic: Boolean
         get() = when (type) {
             "hysteria", "hysteria2", "tuic" -> true
@@ -78,6 +82,12 @@ internal data class OutboundEditorDocument(
         }
 
     fun isVisible(field: OutboundFieldSpec): Boolean {
+        if (usesXdrive) {
+            if (field.path == "flow") return false
+            // Keep incompatible switches visible until the user turns them off.
+            if (field.path == "tls.reality.enabled" && !boolean(field.path)) return false
+            if (field.path == "multiplex.enabled" && !boolean(field.path)) return false
+        }
         if ((field.path == "tls.fragment" || field.path == "tls.fragment_fallback_delay") && usesQuic) {
             return false
         }
@@ -257,6 +267,18 @@ internal data class OutboundEditorDocument(
             }
             if (boolean("tls.enabled") && boolean("tls.reality.enabled") && boolean("tls.ech.enabled")) {
                 add(OutboundEditorValidationError("tls.ech.enabled", OutboundEditorValidationReason.REALITY_ECH_CONFLICT))
+            }
+            if (usesXdrive) {
+                val encryption = text("encryption").trim()
+                if (encryption.isEmpty() || encryption.equals("none", ignoreCase = true)) {
+                    add(OutboundEditorValidationError("encryption", OutboundEditorValidationReason.REQUIRED))
+                }
+                if (boolean("tls.enabled") && boolean("tls.reality.enabled")) {
+                    add(OutboundEditorValidationError("tls.reality.enabled", OutboundEditorValidationReason.INVALID_VALUE))
+                }
+                if (boolean("multiplex.enabled")) {
+                    add(OutboundEditorValidationError("multiplex.enabled", OutboundEditorValidationReason.INVALID_VALUE))
+                }
             }
             if (type == "vless" && boolean("tls.enabled")) {
                 val pins = text("tls.pinned_peer_cert_sha256")

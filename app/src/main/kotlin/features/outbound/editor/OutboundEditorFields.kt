@@ -462,8 +462,7 @@ internal fun OutboundEditorSection.summaryRes(document: OutboundEditorDocument, 
     OutboundEditorSection.TLS -> R.string.outbound_editor_section_tls_summary
     OutboundEditorSection.TRANSPORT -> when {
         document.type != "vless" -> R.string.outbound_editor_section_transport_summary
-        document.text("transport.type").equals("xdrive", ignoreCase = true) ->
-            R.string.outbound_editor_section_xdrive_summary
+        document.usesXdrive -> R.string.outbound_editor_section_xdrive_summary
         document.value.xrayOnlyVlessTransportFeatures().isNotEmpty() ->
             R.string.outbound_editor_section_transport_plugin_summary
         else -> R.string.outbound_editor_section_transport_summary

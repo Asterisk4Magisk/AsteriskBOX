@@ -60,7 +60,9 @@ private fun JsonObject.encodeVlessShareUrl(remarks: String): String {
     val tls = xray.shareable.readShareTls(required = false)
     val parameters = buildList {
         add("encryption" to stringOrEmpty("encryption").ifBlank { "none" })
-        stringOrEmpty("flow").takeIf(String::isNotBlank)?.let { add("flow" to it) }
+        if (("type" to "xdrive") !in transportParameters) {
+            stringOrEmpty("flow").takeIf(String::isNotBlank)?.let { add("flow" to it) }
+        }
         val packetEncoding = stringOrNull("packet_encoding")?.ifEmpty { "none" }
         if (!packetEncoding.isNullOrBlank()) add("packetEncoding" to packetEncoding)
         addAll(transportParameters)

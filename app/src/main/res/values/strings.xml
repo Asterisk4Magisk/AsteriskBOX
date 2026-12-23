@@ -586,7 +586,7 @@
     <string name="outbound_editor_section_transport">V2Ray transport</string>
     <string name="outbound_editor_section_transport_summary">Optional HTTP, WebSocket, QUIC, gRPC, or HTTPUpgrade transport</string>
     <string name="outbound_editor_section_transport_plugin_summary">Requires the VLESS (Xray) plugin.</string>
-    <string name="outbound_editor_section_xdrive_summary">Requires the VLESS (Xray) plugin and VLESS Encryption. Mux.Cool is enabled automatically.</string>
+    <string name="outbound_editor_section_xdrive_summary">Requires the VLESS (Xray) plugin and VLESS Encryption. Xray enables multiplexing automatically. For Google Drive and S3, enter a reachable server address and port.</string>
     <string name="outbound_editor_tls_required">Required by this protocol</string>
     <string name="outbound_editor_value">Value</string>
     <string name="outbound_field_allow_insecure">Allow insecure</string>
