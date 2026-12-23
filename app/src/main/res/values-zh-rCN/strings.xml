@@ -573,7 +573,7 @@
     <string name="outbound_editor_section_transport">V2Ray 传输层</string>
     <string name="outbound_editor_section_transport_summary">可选的 HTTP、WebSocket、QUIC、gRPC 或 HTTPUpgrade 传输</string>
     <string name="outbound_editor_section_transport_plugin_summary">需要 VLESS（Xray）插件。</string>
-    <string name="outbound_editor_section_xdrive_summary">需要 VLESS（Xray）插件和 VLESS Encryption。Xray 自动启用连接复用。使用 Google Drive 或 S3 时，请填写可连接的服务器地址和端口。</string>
+    <string name="outbound_editor_section_xdrive_summary">需要 VLESS（Xray）插件和 VLESS Encryption。</string>
     <string name="outbound_editor_tls_required">此协议必须启用</string>
     <string name="outbound_editor_value">值</string>
     <string name="outbound_field_allow_insecure">允许不安全连接</string>
