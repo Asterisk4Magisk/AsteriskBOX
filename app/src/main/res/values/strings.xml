@@ -350,6 +350,7 @@
     <string name="sing_box_proxies_group_expanded">Expanded</string>
     <string name="sing_box_proxies_group_collapsed">Collapsed</string>
     <string name="sing_box_proxies_loading">Loading proxies…</string>
+    <string name="sing_box_proxies_jump_to_group">Jump to proxy group</string>
     <string name="sing_box_proxies_locate_selected">Locate current proxy</string>
     <string name="sing_box_proxies_option_group_layout">Group layout</string>
     <string name="sing_box_proxies_option_group_layout_expandable">Expandable list</string>

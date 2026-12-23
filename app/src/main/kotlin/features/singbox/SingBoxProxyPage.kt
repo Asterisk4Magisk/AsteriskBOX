@@ -109,6 +109,9 @@ import engine.singbox.runtime.SingBoxProxyGroup
 import engine.singbox.runtime.SingBoxProxyNode
 import engine.singbox.runtime.SingBoxRuntimeRepository
 import engine.singbox.runtime.SingBoxRuntimeState
+import features.proxy.ProxyGroupLocator
+import features.proxy.ProxySearchTypes
+import features.proxy.proxyNodeTarget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -242,7 +245,9 @@ internal fun SingBoxProxyContent(
     val landingTagsByMember = remember(appState.outbounds) {
         appState.outbounds.associate { it.tag to managedOutboundGroupLandingTag(it.id) }
     }
-    val runtimeTags = proxies.groups.flatMap { group -> listOf(group.name) + group.all }.distinct()
+    val runtimeTags = remember(proxies.groups) {
+        proxies.groups.flatMap { group -> listOf(group.name) + group.all }.distinct()
+    }
     val choicesByTag = buildMap {
         outboundChoices.forEach { choice ->
             put(choice.tag, choice)
@@ -291,32 +296,32 @@ internal fun SingBoxProxyContent(
     } else {
         outboundDisplayNames
     }
-    val visibleProxies = remember(
-        proxies,
+    val visibleGroups = remember(
+        proxies.groups,
         managedGroupNames,
         globalGroupName,
         outboundDisplayNames,
         unavailableLabel,
     ) {
-        val prioritized = prioritizeGlobalSingBoxProxyGroup(proxies)
-        prioritized.copy(
-            groups = prioritized.groups.map { group ->
-                group.copy(
-                    displayName = managedGroupNames[group.name]
-                        ?: globalGroupName.takeIf { group.name == APP_GLOBAL_SELECTOR }
-                        ?: outboundDisplayNames[group.name]
-                        ?: group.name.visibleRuntimeName(unavailableLabel),
-                )
-            },
-        )
+        prioritizeGlobalSingBoxProxyGroup(proxies).groups.map { group ->
+            group.copy(
+                displayName = managedGroupNames[group.name]
+                    ?: globalGroupName.takeIf { group.name == APP_GLOBAL_SELECTOR }
+                    ?: outboundDisplayNames[group.name]
+                    ?: group.name.visibleRuntimeName(unavailableLabel),
+            )
+        }
     }
+    val visibleProxies = remember(proxies, visibleGroups) { proxies.copy(groups = visibleGroups) }
+    val visibleGroupsByName = remember(visibleGroups) { visibleGroups.associateBy(SingBoxProxyGroup::name) }
+    val jumpToGroupLabel = stringResource(R.string.sing_box_proxies_jump_to_group)
     val runtimeAvailable = contentState == SingBoxProxyContentState.Ready
     val runtimeErrorDetails = stringResource(
         R.string.common_error_details,
         runtimeUnavailableMessage,
         runtimeState.lastError,
     )
-    val groupNames = visibleProxies.groups.map(SingBoxProxyGroup::name)
+    val groupNames = remember(visibleGroups) { visibleGroups.map(SingBoxProxyGroup::name) }
     var selectedGroupName by rememberSaveable { mutableStateOf(groupNames.firstOrNull().orEmpty()) }
     val resolvedSelectedGroupName = selectedGroupName.takeIf { groupName -> groupName in groupNames }
         ?: groupNames.firstOrNull().orEmpty()
@@ -339,8 +344,9 @@ internal fun SingBoxProxyContent(
         }
     }
     val sortSnapshot = if (refreshDelaySort) delaySortSnapshot ?: latestDelaySort.value else latestDelaySort.value
+    val sortOrderKey: Any = if (delaySortEnabled) sortSnapshot else Unit
     var searchQuery by rememberSaveable { mutableStateOf("") }
-    val selectedGroup = visibleProxies.groups.firstOrNull { group -> group.name == resolvedSelectedGroupName }
+    val selectedGroup = visibleGroupsByName[resolvedSelectedGroupName]
     val groupLayout = if (appState.singBoxProxyGroupLayout == SingBoxProxyGroupLayoutExpandable) {
         SingBoxProxyGroupLayoutExpandable
     } else {
@@ -355,9 +361,17 @@ internal fun SingBoxProxyContent(
     val nodeLayout = remember(columns) { ProxyNodeLayout(columns) }
     var pendingSelections by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     val selectionRequests = remember { mutableMapOf<String, Any>() }
-    var locateRequestTrigger by remember { mutableIntStateOf(0) }
+    val locator = remember(appState.proxyRunning, groupLayout) { ProxyGroupLocator() }
+    locator.ObserveGroups(groupNames)
+    var searchResetTrigger by remember { mutableIntStateOf(0) }
     var expandedGroupNames by rememberSaveable { mutableStateOf<Set<String>>(emptySet()) }
     val keyword = searchQuery.trim()
+    val visibleSearchMetadataKey: Any = if (keyword.isEmpty()) {
+        Unit
+    } else {
+        val types = remember { ProxySearchTypes<String, SingBoxProxyNode>(SingBoxProxyNode::type) }
+        remember(visibleProxies.nodeByName) { types.snapshot(visibleProxies.nodeByName) }
+    }
     var searchCollapsedGroupNames by remember(keyword) { mutableStateOf<Set<String>>(emptySet()) }
     val resolvedSelectedGroupIndex = groupNames.indexOf(resolvedSelectedGroupName).coerceAtLeast(0)
     val groupPagerState = key(groupNames, groupLayout) {
@@ -453,22 +467,48 @@ internal fun SingBoxProxyContent(
 
     fun testGroup(group: SingBoxProxyGroup) {
         if (!requireRuntime() || !runtimeState.userDelayTestAllowed) return
-        val stateSnapshot = appState
         val groupName = group.name
         appScope.launch {
-            runtime.testGroupDelay(stateSnapshot, groupName)
+            runtime.testGroupDelay(appState, groupName)
                 .onFailure { error -> tipNotifier.showError(error, delayFailedMessage) }
         }
     }
 
     fun testProxy(node: SingBoxProxyNode) {
         if (!requireRuntime() || !runtime.state.value.canStartProxyDelayTest(node.name)) return
-        val stateSnapshot = appState
         val proxyName = node.name
         appScope.launch {
-            runtime.testProxyDelay(stateSnapshot, proxyName)
+            runtime.testProxyDelay(appState, proxyName)
                 .onFailure { error -> tipNotifier.showError(error, delayFailedMessage) }
         }
+    }
+
+    fun clearSearchForJump(name: String): Boolean {
+        val group = visibleGroupsByName[name] ?: return false
+        val current = (pendingSelections[name] ?: group.now).takeIf(String::isNotBlank)
+        val shouldClear = shouldClearSearchForProxyGroupJump(
+            groupLayout = groupLayout,
+            query = searchQuery,
+            targetGroup = group,
+            targetNodeName = current,
+            visibleProxies = visibleProxies,
+            displayNames = groupNodeDisplayNames(group),
+            protocolTypes = outboundProtocolTypes,
+        )
+        if (!shouldClear) return false
+        searchQuery = ""
+        searchResetTrigger++
+        return true
+    }
+
+    fun jumpToProxyGroup(group: SingBoxProxyGroup) {
+        clearSearchForJump(group.name)
+        selectedGroupName = group.name
+        if (groupLayout == SingBoxProxyGroupLayoutExpandable) {
+            expandedGroupNames = expandedGroupNames + group.name
+            searchCollapsedGroupNames = searchCollapsedGroupNames - group.name
+        }
+        locator.locate(group.name, jumpQuery = searchQuery)
     }
 
     AsteriskScaffold(
@@ -478,7 +518,13 @@ internal fun SingBoxProxyContent(
                 topBarHeader()
                 AsteriskSearchTopAppBar(
                     query = searchQuery,
-                    onQueryChange = { searchQuery = it },
+                    onQueryChange = { query ->
+                        if (searchQuery != query) {
+                            searchQuery = query
+                            locator.cancel()
+                        }
+                    },
+                    searchResetTrigger = searchResetTrigger,
                     placeholder = stringResource(R.string.sing_box_proxies_search),
                     searchAvailable = contentState != SingBoxProxyContentState.ServiceStopped,
                     title = { Text(stringResource(R.string.sing_box_proxies_title)) },
@@ -489,7 +535,7 @@ internal fun SingBoxProxyContent(
                                 canLocate = (pendingSelections[topBarGroup.name] ?: topBarGroup.now).isNotBlank(),
                                 testing = !runtimeState.userDelayTestAllowed && testingTarget == topBarGroup.name,
                                 delayTestEnabled = runtimeAvailable && runtimeState.userDelayTestAllowed,
-                                onLocate = { locateRequestTrigger++ },
+                                onLocate = { locator.locate(topBarGroup.name) },
                                 onDelayTest = { testGroup(topBarGroup) },
                             )
                         }
@@ -533,8 +579,11 @@ internal fun SingBoxProxyContent(
                             ProxyGroupTabs(
                                 groups = visibleProxies.groups,
                                 selectedGroupName = resolvedSelectedGroupName,
-                                onSelectedGroupNameChange = { selectedGroupName = it },
-                                onReselectCurrentGroup = { locateRequestTrigger++ },
+                                onSelectedGroupNameChange = { groupName ->
+                                    locator.cancel()
+                                    selectedGroupName = groupName
+                                },
+                                onReselectCurrentGroup = { locator.locate(resolvedSelectedGroupName) },
                             )
                         }
                     }
@@ -564,8 +613,13 @@ internal fun SingBoxProxyContent(
             } else {
                 Box {
                     if (expandable) {
+                        // Selection is read from the live group and does not affect member order.
+                        val groupStructure = remember(visibleGroups) { visibleGroups.map { it.copy(now = "") } }
                         val sections = remember(
-                            sortSnapshot,
+                            groupStructure,
+                            visibleSearchMetadataKey,
+                            outboundProtocolTypes,
+                            sortOrderKey,
                             keyword,
                             appState.singBoxProxySort,
                             managedGroupNames,
@@ -573,7 +627,8 @@ internal fun SingBoxProxyContent(
                             outboundDisplayNamesWithoutGroup,
                         ) {
                             reduceSingBoxProxyGroupSections(
-                                proxies = sortSnapshot.proxies,
+                                proxies = visibleProxies,
+                                sortProxies = sortSnapshot.proxies,
                                 query = keyword,
                                 sort = appState.singBoxProxySort,
                                 displayNamesForGroup = ::groupNodeDisplayNames,
@@ -592,25 +647,22 @@ internal fun SingBoxProxyContent(
                         LaunchedEffect(keyword) {
                             if (previousKeyword != keyword) {
                                 previousKeyword = keyword
-                                gridState.scrollToItem(0)
+                                if (locator.pendingGroup == null) gridState.scrollToItem(0)
                             }
                         }
-                        var handledLocateRequest by remember { mutableIntStateOf(locateRequestTrigger) }
-                        LaunchedEffect(locateRequestTrigger) {
-                            if (handledLocateRequest == locateRequestTrigger) return@LaunchedEffect
-                            handledLocateRequest = locateRequestTrigger
-                            var itemIndex = 0
-                            for ([group, nodes] in sections) {
-                                if (group.name == selectedGroupName) {
-                                    val currentName = pendingSelections[group.name] ?: group.now
-                                    val nodeIndex = nodes.indexOf(currentName)
-                                    if (nodeIndex >= 0) {
-                                        gridState.animateScrollToItem(itemIndex + 1 + (nodeIndex / columns) * columns)
-                                    }
-                                    break
-                                }
-                                itemIndex += 1 + if (isExpanded(group)) nodes.size.coerceAtLeast(1) else 0
-                            }
+                        locator.ObserveGrid(
+                            grid = gridState,
+                            columns = columns,
+                            query = searchQuery,
+                            clearSearchIfNeeded = ::clearSearchForJump,
+                        ) { name ->
+                            resolveExpandableProxyLocateTarget(
+                                sections = sections,
+                                targetGroupName = name,
+                                currentNodeName = pendingSelections[name] ?: visibleGroupsByName[name]?.now,
+                                columns = columns,
+                                isExpanded = ::isExpanded,
+                            )
                         }
                         LazyVerticalGrid(
                             columns = GridCells.Fixed(columns),
@@ -626,7 +678,7 @@ internal fun SingBoxProxyContent(
                                 }
                             }
                             sections.forEach { [sampledGroup, nodes] ->
-                                val group = visibleProxies.groups.firstOrNull { it.name == sampledGroup.name } ?: sampledGroup
+                                val group = visibleGroupsByName[sampledGroup.name] ?: sampledGroup
                                 val expanded = isExpanded(group)
                                 val currentName = pendingSelections[group.name] ?: group.now
                                 val displayNames = groupNodeDisplayNames(group)
@@ -645,6 +697,7 @@ internal fun SingBoxProxyContent(
                                         testingTotal = runtimeState.delayTestingTotal,
                                         delayTestEnabled = runtimeAvailable && runtimeState.userDelayTestAllowed,
                                         canLocate = currentName in nodes,
+                                        pulseHighlightId = locator.highlightId(group.name),
                                         onToggle = {
                                             selectedGroupName = group.name
                                             if (keyword.isNotEmpty()) {
@@ -659,7 +712,7 @@ internal fun SingBoxProxyContent(
                                             selectedGroupName = group.name
                                             expandedGroupNames = expandedGroupNames + group.name
                                             searchCollapsedGroupNames = searchCollapsedGroupNames - group.name
-                                            locateRequestTrigger++
+                                            locator.locate(group.name)
                                         },
                                         onDelayTest = { testGroup(group) },
                                         modifier = Modifier.animateItem(
@@ -687,6 +740,7 @@ internal fun SingBoxProxyContent(
                                         contentType = { _, _ -> "node" },
                                     ) { _, nodeName ->
                                         val node = proxies.node(nodeName)
+                                        val jumpTargetGroup = resolveJumpTargetProxyGroup(node.name, visibleGroupsByName)
                                         val selectionBehavior = resolveSingBoxProxySelectionBehavior(group, runtimeAvailable)
                                         val onSelect: (() -> Unit)? = if (selectionBehavior.canSelect) {
                                             { selectProxy(group, node) }
@@ -712,6 +766,9 @@ internal fun SingBoxProxyContent(
                                             testing = node.name in runtimeState.nodeDelayTesting || node.name in runtimeState.delayTestingBaselines,
                                             onSelect = onSelect,
                                             onDelayTest = { testProxy(node) },
+                                            pulseHighlightId = locator.highlightId(group.name, node.name),
+                                            onLongClick = jumpTargetGroup?.let { target -> { jumpToProxyGroup(target) } },
+                                            onLongClickLabel = jumpTargetGroup?.let { jumpToGroupLabel },
                                             modifier = Modifier.animateItem(
                                                 fadeInSpec = AsteriskMotion.contentFade(),
                                                 placementSpec = AsteriskMotion.contentPlacement(),
@@ -725,21 +782,25 @@ internal fun SingBoxProxyContent(
                     } else SingBoxProxyGroupPager(
                         state = groupPagerState,
                         modifier = Modifier.fillMaxSize(),
+                        onUserDragStart = { locator.cancel() },
                     ) { page ->
                         val group = visibleProxies.groups.getOrNull(page)
-                        val sortGroup = sortSnapshot.proxies.groups.firstOrNull { it.name == group?.name }
                         val pageDisplayNames = groupNodeDisplayNames(group)
                         val pageNodes = remember(
-                            sortGroup,
-                            sortSnapshot,
-                            searchQuery,
+                            group?.name,
+                            group?.all,
+                            visibleSearchMetadataKey,
+                            outboundProtocolTypes,
+                            sortOrderKey,
+                            keyword,
                             appState.singBoxProxySort,
                             pageDisplayNames,
                         ) {
                             reduceSingBoxProxyNodeNames(
-                                group = sortGroup,
-                                proxies = sortSnapshot.proxies,
-                                query = searchQuery,
+                                group = group,
+                                proxies = visibleProxies,
+                                sortProxies = sortSnapshot.proxies,
+                                query = keyword,
                                 sort = resolveSingBoxProxySort(appState.singBoxProxySort),
                                 displayNames = pageDisplayNames,
                                 testingBaselines = sortSnapshot.baselines,
@@ -749,28 +810,17 @@ internal fun SingBoxProxyContent(
                         }
                         val selectedNodeName = (pendingSelections[group?.name] ?: group?.now).orEmpty().takeIf(String::isNotBlank)
                         val pageGridState = rememberLazyGridState()
-                        val isCurrentPage = groupPagerState.currentPage == page
-                        var handledLocateRequest by remember { mutableIntStateOf(locateRequestTrigger) }
-
-                        LaunchedEffect(locateRequestTrigger) {
-                            if (handledLocateRequest == locateRequestTrigger) return@LaunchedEffect
-                            handledLocateRequest = locateRequestTrigger
-                            if (!isCurrentPage) return@LaunchedEffect
-                            if (group == null || pageNodes.isEmpty() || selectedNodeName == null) return@LaunchedEffect
-                            val selectedIndex = pageNodes.indexOf(selectedNodeName)
-                            if (selectedIndex < 0) return@LaunchedEffect
-                            val targetItemIndex = (selectedIndex / columns) * columns
-                            val firstVisible = pageGridState.firstVisibleItemIndex
-                            val distance = kotlin.math.abs(firstVisible - targetItemIndex)
-                            if (distance > 12) {
-                                val preIndex = if (targetItemIndex > firstVisible) {
-                                    (targetItemIndex - columns).coerceAtLeast(0)
-                                } else {
-                                    (targetItemIndex + columns).coerceAtMost(pageNodes.lastIndex)
-                                }
-                                pageGridState.scrollToItem(preIndex)
-                            }
-                            pageGridState.animateScrollToItem(targetItemIndex)
+                        locator.ObserveGrid(
+                            grid = pageGridState,
+                            columns = columns,
+                            query = searchQuery,
+                            clearSearchIfNeeded = ::clearSearchForJump,
+                            pager = groupPagerState,
+                            page = page,
+                            pageGroup = group?.name,
+                        ) {
+                            val index = selectedNodeName?.let(pageNodes::indexOf) ?: -1
+                            if (index < 0) null else proxyNodeTarget(0, index, columns, pageNodes[index])
                         }
 
                         Box(Modifier.fillMaxSize()) {
@@ -806,6 +856,7 @@ internal fun SingBoxProxyContent(
                                         key = { index, name -> singBoxProxyNodeGridItemKey(name, index, delaySortEnabled, group.name) },
                                     ) { _, nodeName ->
                                         val node = proxies.node(nodeName)
+                                        val jumpTargetGroup = resolveJumpTargetProxyGroup(node.name, visibleGroupsByName)
                                         val selectionBehavior =
                                             resolveSingBoxProxySelectionBehavior(
                                                 group = group,
@@ -845,6 +896,9 @@ internal fun SingBoxProxyContent(
                                             testing = node.name in runtimeState.nodeDelayTesting || node.name in runtimeState.delayTestingBaselines,
                                             onSelect = onSelect,
                                             onDelayTest = { testProxy(node) },
+                                            pulseHighlightId = locator.highlightId(group.name, node.name),
+                                            onLongClick = jumpTargetGroup?.let { target -> { jumpToProxyGroup(target) } },
+                                            onLongClickLabel = jumpTargetGroup?.let { jumpToGroupLabel },
                                         )
                                     }
                                 }
@@ -858,7 +912,7 @@ internal fun SingBoxProxyContent(
                             testingCompleted = runtimeState.delayTestingCompleted,
                             testingTotal = runtimeState.delayTestingTotal,
                             canLocate = (pendingSelections[group.name] ?: group.now).isNotBlank(),
-                            onLocate = { locateRequestTrigger++ },
+                            onLocate = { locator.locate(group.name) },
                             onDelayTest = { testGroup(group) },
                             bottomPadding = contentPadding.calculateBottomPadding(),
                             modifier = Modifier.align(Alignment.BottomEnd),
@@ -906,6 +960,7 @@ private fun SingBoxProxyGroupCard(
     onLocate: () -> Unit,
     onDelayTest: () -> Unit,
     modifier: Modifier = Modifier,
+    pulseHighlightId: Long = 0L,
 ) {
     val expansionState = stringResource(
         if (expanded) R.string.sing_box_proxies_group_expanded else R.string.sing_box_proxies_group_collapsed,
@@ -913,6 +968,7 @@ private fun SingBoxProxyGroupCard(
     AsteriskExpressiveCard(
         selected = expanded,
         onClick = onToggle,
+        highlightTrigger = pulseHighlightId,
         modifier = modifier.fillMaxWidth().semantics {
             role = Role.Button
             stateDescription = expansionState
@@ -1398,6 +1454,9 @@ private fun SingBoxProxyNodeCard(
     onSelect: (() -> Unit)?,
     onDelayTest: () -> Unit,
     modifier: Modifier = Modifier,
+    pulseHighlightId: Long = 0L,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
 ) {
     val compact = layout.compact
     val protocol = protocolType.displaySingBoxProtocolName(compact)
@@ -1451,6 +1510,8 @@ private fun SingBoxProxyNodeCard(
                 enabled = delayTestEnabled,
                 layout = layout,
                 onClick = onDelayTest,
+                onLongClick = onLongClick,
+                onLongClickLabel = onLongClickLabel,
             )
         }
     }
@@ -1461,6 +1522,9 @@ private fun SingBoxProxyNodeCard(
         selected = selected,
         enabled = selectionEnabled,
         onClick = onSelect,
+        onLongClick = onLongClick,
+        onLongClickLabel = onLongClickLabel,
+        highlightTrigger = pulseHighlightId,
         modifier = cardModifier,
     ) {
         content()

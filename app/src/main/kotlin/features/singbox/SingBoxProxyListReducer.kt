@@ -5,6 +5,7 @@ package features.singbox
 
 import app.modes.SingBoxModeDirect
 import app.modes.SingBoxModeRule
+import app.modes.SingBoxProxyGroupLayoutExpandable
 import app.modes.SingBoxProxyLayoutAuto
 import app.modes.SingBoxProxyLayoutDouble
 import app.AppState
@@ -22,7 +23,10 @@ import engine.singbox.config.APP_DIRECT_OUTBOUND
 import engine.singbox.config.APP_GLOBAL_SELECTOR
 import engine.singbox.runtime.SingBoxProxiesState
 import engine.singbox.runtime.SingBoxProxyGroup
+import engine.singbox.runtime.SingBoxProxyNode
 import engine.singbox.runtime.delayTestLeaf
+import features.proxy.ProxyLocateTarget
+import features.proxy.proxyNodeTarget
 
 internal enum class SingBoxProxyDelayStatus {
     NotTested,
@@ -124,6 +128,74 @@ internal fun prioritizeGlobalSingBoxProxyGroup(
     return proxies.copy(groups = globalSelector + remainingGroups)
 }
 
+// The command API identifies members by tag. Display labels can collide across subscriptions.
+internal fun resolveJumpTargetProxyGroup(
+    tag: String,
+    visibleGroupsByName: Map<String, SingBoxProxyGroup>,
+): SingBoxProxyGroup? = visibleGroupsByName[tag]?.takeUnless { it.hidden }
+
+private fun SingBoxProxyGroup.matchesQuery(keyword: String): Boolean =
+    displayName.contains(keyword, ignoreCase = true) || name.contains(keyword, ignoreCase = true)
+
+private fun matchesSingBoxProxyNodeQuery(
+    node: SingBoxProxyNode,
+    keyword: String,
+    displayNames: Map<String, String>,
+    protocolTypes: Map<String, String>,
+): Boolean {
+    val protocol = protocolTypes[node.name] ?: node.type
+    return node.name.contains(keyword, ignoreCase = true) ||
+        displayNames[node.name]?.contains(keyword, ignoreCase = true) == true ||
+        protocol.contains(keyword, ignoreCase = true) ||
+        protocol.displaySingBoxProtocolName().contains(keyword, ignoreCase = true)
+}
+
+internal fun shouldClearSearchForProxyGroupJump(
+    groupLayout: Int,
+    query: String,
+    targetGroup: SingBoxProxyGroup,
+    targetNodeName: String?,
+    visibleProxies: SingBoxProxiesState,
+    displayNames: Map<String, String>,
+    protocolTypes: Map<String, String>,
+): Boolean {
+    val keyword = query.trim()
+    if (keyword.isEmpty()) return false
+    val expandable = groupLayout == SingBoxProxyGroupLayoutExpandable
+    if (expandable && targetGroup.matchesQuery(keyword)) return false
+    if (targetGroup.all.isEmpty()) return expandable
+    val hasSelection = targetNodeName != null && targetNodeName in targetGroup.all
+    return targetGroup.all.none { member ->
+        (!hasSelection || member == targetNodeName) &&
+            matchesSingBoxProxyNodeQuery(visibleProxies.node(member), keyword, displayNames, protocolTypes)
+    }
+}
+
+internal fun resolveExpandableProxyLocateTarget(
+    sections: List<SingBoxProxyGroupSection>,
+    targetGroupName: String,
+    currentNodeName: String?,
+    columns: Int,
+    isExpanded: (SingBoxProxyGroup) -> Boolean,
+): ProxyLocateTarget? {
+    var itemIndex = 0
+    for ((group, nodes) in sections) {
+        if (group.name == targetGroupName) {
+            val nodeIndex = currentNodeName
+                ?.takeIf(String::isNotBlank)
+                ?.let { name -> nodes.indexOf(name) }
+                ?: -1
+            return if (nodeIndex >= 0 && isExpanded(group)) {
+                proxyNodeTarget(itemIndex + 1, nodeIndex, columns, nodes[nodeIndex])
+            } else {
+                ProxyLocateTarget(itemIndex, itemIndex, null)
+            }
+        }
+        itemIndex += 1 + if (isExpanded(group)) nodes.size.coerceAtLeast(1) else 0
+    }
+    return null
+}
+
 internal fun reduceSingBoxProxyNodeNames(
     group: SingBoxProxyGroup?,
     proxies: SingBoxProxiesState,
@@ -133,27 +205,20 @@ internal fun reduceSingBoxProxyNodeNames(
     testingBaselines: Map<String, Long> = emptyMap(),
     failedNodes: Set<String> = emptySet(),
     protocolTypes: Map<String, String> = emptyMap(),
+    sortProxies: SingBoxProxiesState = proxies,
 ): List<String> {
     val keyword = query.trim()
-    return group?.all
-        ?.filter { nodeName ->
-            val node = proxies.node(nodeName)
-            val protocolType = protocolTypes[nodeName] ?: node.type
-            val displayType = protocolType.displaySingBoxProtocolName()
-            keyword.isEmpty() ||
-                node.name.contains(keyword, ignoreCase = true) ||
-                displayNames[nodeName]?.contains(keyword, ignoreCase = true) == true ||
-                protocolType.contains(keyword, ignoreCase = true) ||
-                displayType.contains(keyword, ignoreCase = true)
-        }
-        ?.sortSingBoxProxyNodeNames(
-            proxies = proxies,
-            sort = resolveSingBoxProxySort(sort),
-            displayNames = displayNames,
-            testingBaselines = testingBaselines,
-            failedNodes = failedNodes,
-        )
-        .orEmpty()
+    val members = group?.all ?: return emptyList()
+    val filtered = if (keyword.isEmpty()) members else members.filter { name ->
+        matchesSingBoxProxyNodeQuery(proxies.node(name), keyword, displayNames, protocolTypes)
+    }
+    return filtered.sortSingBoxProxyNodeNames(
+        proxies = sortProxies,
+        sort = resolveSingBoxProxySort(sort),
+        displayNames = displayNames,
+        testingBaselines = testingBaselines,
+        failedNodes = failedNodes,
+    )
 }
 
 internal data class SingBoxProxyGroupSection(
@@ -169,13 +234,14 @@ internal fun reduceSingBoxProxyGroupSections(
     testingBaselines: Map<String, Long>,
     failedNodes: Set<String>,
     protocolTypes: Map<String, String> = emptyMap(),
+    sortProxies: SingBoxProxiesState = proxies,
 ): List<SingBoxProxyGroupSection> {
     val keyword = query.trim()
     return proxies.groups.mapNotNull { group ->
-        val matchesGroup = group.displayName.contains(keyword, ignoreCase = true) ||
-            group.name.contains(keyword, ignoreCase = true)
+        val matchesGroup = group.matchesQuery(keyword)
         val nodes = reduceSingBoxProxyNodeNames(
             group = group,
+            sortProxies = sortProxies,
             proxies = proxies,
             query = if (matchesGroup) "" else keyword,
             sort = sort,

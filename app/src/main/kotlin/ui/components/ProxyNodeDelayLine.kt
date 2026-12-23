@@ -3,7 +3,10 @@
 
 package ui.components
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -18,10 +21,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.semantics.contentDescription
@@ -46,6 +51,8 @@ internal fun ProxyNodeDelayLine(
     onClick: () -> Unit,
     selected: Boolean = false,
     onClickLabel: String? = null,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
 ) {
     val labelStyle = if (layout.compact) {
         MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 14.sp)
@@ -60,6 +67,29 @@ internal fun ProxyNodeDelayLine(
         }
     }
     CompositionLocalProvider(LocalViewConfiguration provides lineConfiguration) {
+        val interactionModifier = when {
+            onLongClick != null && enabled && !testing -> Modifier.combinedClickable(
+                enabled = true,
+                onClickLabel = onClickLabel,
+                onClick = onClick,
+                onLongClick = onLongClick,
+                onLongClickLabel = onLongClickLabel,
+                hapticFeedbackEnabled = true,
+            )
+            onLongClick != null -> {
+                val delayInteractionSource = remember { MutableInteractionSource() }
+                val currentOnLongClick = rememberUpdatedState(onLongClick)
+                val hapticFeedback = LocalHapticFeedback.current
+                Modifier.asteriskLongPressOnly(
+                    interactionSource = delayInteractionSource,
+                    indication = LocalIndication.current,
+                    onLongClickLabel = onLongClickLabel,
+                    hapticFeedback = hapticFeedback,
+                    onLongClickState = currentOnLongClick,
+                )
+            }
+            else -> Modifier.clickable(enabled = enabled, onClickLabel = onClickLabel) { if (!testing) onClick() }
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -67,7 +97,7 @@ internal fun ProxyNodeDelayLine(
                 .height(layout.delaySlotHeight)
                 .wrapContentHeight()
                 .clip(AsteriskShapeTokens.Pill)
-                .clickable(enabled = enabled, onClickLabel = onClickLabel) { if (!testing) onClick() },
+                .then(interactionModifier),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
