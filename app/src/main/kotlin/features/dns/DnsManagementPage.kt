@@ -6,33 +6,17 @@ package features.dns
 import engine.singbox.config.DnsConfigurationServerTypes
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
-import ui.layout.rememberRuleGridColumns
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import ui.components.AsteriskOverflowMenuButton
 import ui.components.AsteriskScaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import ui.components.AsteriskTopAppBar
 import androidx.compose.runtime.Composable
@@ -43,12 +27,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.AppState
 import app.LocalAppServices
@@ -66,32 +47,22 @@ import app.selectableDetourOutbounds
 import app.selectableDnsEndpoints
 import app.selectablePreferredByDnsServers
 import app.withPrunedDnsEvaluationReferences
-import features.logs.FailureLogContext
-import features.logs.reportFailure
 import features.resources.runtime.singBoxRuleSetFiles
 import features.settings.SettingsActionRow
 import features.settings.SettingsSectionCard
 import features.settings.toDnsSettingsDraft
-import features.singbox.validateAndCommitSingBoxConfiguration
-import kotlinx.coroutines.CancellationException
+import features.singbox.tryCommitRuleConfiguration
 import kotlinx.coroutines.launch
 import app.R
-import sh.calvin.reorderable.ReorderableItem
 import ui.components.AsteriskInfoChip
-import ui.components.EditDeleteDropdownMenu
 import ui.components.WarningConfirmDialog
-import ui.components.animateDraggedCardLift
-import ui.components.draggedCardLift
-import ui.components.rememberReorderPreview
+import ui.components.RuleManagementCard
+import ui.components.RuleManagementGrid
 import ui.components.reorderByIds
-import ui.components.longPressReorderDragHandle
 import ui.components.managedInboundChoices
-import ui.components.rememberAsteriskReorderableLazyGridState
-import ui.components.verticalReorderScrollThresholdPadding
 import ui.layout.pageContentPaddingWithCutout
 import ui.layout.pageListPadding
 import ui.theme.AsteriskMotion
-import ui.theme.AsteriskShapeTokens
 import ui.icons.AsteriskIcons as Icons
 
 @Composable
@@ -160,25 +131,17 @@ internal fun DnsManagementPage(
         pendingEnableRuleId = ruleId
         scope.launch {
             try {
-                val tags = candidateState.dnsServers.filter { it.type in DnsConfigurationServerTypes }
-                    .mapTo(mutableSetOf()) { it.tag }
-                require(candidateState.dnsRules.first { it.id == ruleId }.hasValidDnsConfigurationMatchers(tags)) {
-                    "Invalid DNS configuration matcher reference"
-                }
-                val committed = validateAndCommitSingBoxConfiguration(
+                val committed = tryCommitRuleConfiguration(
                     context, baseState, candidateState, updateAppState,
-                )
+                    operation = "enable_dns_rule",
+                ) {
+                    val tags = candidateState.dnsServers.filter { it.type in DnsConfigurationServerTypes }
+                        .mapTo(mutableSetOf()) { it.tag }
+                    require(candidateState.dnsRules.first { it.id == ruleId }.hasValidDnsConfigurationMatchers(tags)) {
+                        "Invalid DNS configuration matcher reference"
+                    }
+                }
                 if (!committed) tipNotifier.show(enableFailedMessage)
-            } catch (error: Throwable) {
-                if (error is CancellationException) throw error
-                reportFailure(
-                    context = FailureLogContext(
-                        operation = "enable_dns_rule",
-                        stage = "validate",
-                    ),
-                    error = error,
-                )
-                tipNotifier.show(enableFailedMessage)
             } finally {
                 if (pendingEnableRuleId == ruleId) pendingEnableRuleId = null
             }
@@ -288,24 +251,15 @@ internal fun DnsManagementPage(
                     savingDnsSettings = true
                     scope.launch {
                         try {
-                            val committed = validateAndCommitSingBoxConfiguration(
+                            val committed = tryCommitRuleConfiguration(
                                 context, baseState, candidateState, updateAppState,
+                                operation = "save_dns_settings",
                             )
                             if (committed) {
                                 showDnsSettings = false
                             } else {
                                 tipNotifier.show(validationFailedMessage)
                             }
-                        } catch (error: Throwable) {
-                            if (error is CancellationException) throw error
-                            reportFailure(
-                                context = FailureLogContext(
-                                    operation = "save_dns_settings",
-                                    stage = "validate",
-                                ),
-                                error = error,
-                            )
-                            tipNotifier.show(validationFailedMessage)
                         } finally {
                             savingDnsSettings = false
                         }
@@ -353,85 +307,35 @@ private fun DnsRuleGrid(
     onEdit: (SingBoxDnsRuleState) -> Unit,
     onDelete: (SingBoxDnsRuleState) -> Unit,
 ) {
-    val preview = rememberReorderPreview(rules, SingBoxDnsRuleState::id) { ids ->
-        onReorder(ids)
-        true
-    }
-    val gridState = rememberLazyGridState()
-    val layout = dnsManagementGridLayout(rules.size)
-    val reorderableState = rememberAsteriskReorderableLazyGridState(
-        lazyGridState = gridState,
-        itemCount = rules.size,
-        indexOffset = layout.ruleIndexOffset,
-        scrollThresholdPadding = verticalReorderScrollThresholdPadding(contentPadding),
-        onMove = preview.onMove,
-    )
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(rememberRuleGridColumns(maxWidth, contentPadding)),
-            state = gridState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = contentPadding,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            layout.sections.forEach { section ->
-                when (section) {
-                    DnsManagementGridSection.Settings -> {
-                        item(key = "dns-settings", span = { GridItemSpan(maxLineSpan) }) {
-                            SettingsSectionCard(bottomPadding = 0.dp) {
-                                SettingsActionRow(
-                                    title = stringResource(R.string.settings_dns),
-                                    summary = stringResource(R.string.dns_settings_entry_summary),
-                                    icon = Icons.Rounded.Tune,
-                                    onClick = onOpenDnsSettings,
-                                )
-                            }
-                        }
-                    }
-                    DnsManagementGridSection.EmptyState -> {
-                        item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
-                            DnsRuleEmptyState()
-                        }
-                    }
-                    DnsManagementGridSection.Rules -> {
-                        items(
-                            items = preview.items,
-                            key = SingBoxDnsRuleState::id,
-                            contentType = { "dns-rule" },
-                        ) { rule ->
-                            ReorderableItem(
-                                state = reorderableState.reorderableState,
-                                key = rule.id,
-                                modifier = Modifier.fillMaxWidth(),
-                                animateItemModifier = Modifier.animateItem(),
-                            ) { isDragging ->
-                                DnsRuleCard(
-                                    rule = rule,
-                                    displayedEnabled = rule.enabled || pendingEnableRuleId == rule.id,
-                                    enablePending = pendingEnableRuleId == rule.id,
-                                    referenceLabels = referenceLabels,
-                                    unavailableLabel = unavailableLabel,
-                                    isDragging = isDragging,
-                                    onEnabledChange = { enabled -> onEnabledChange(rule, enabled) },
-                                    onEdit = { onEdit(rule) },
-                                    onDelete = { onDelete(rule) },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .longPressReorderDragHandle(
-                                            scope = this,
-                                            enabled = rules.size > 1,
-                                            state = reorderableState,
-                                            onDragStarted = preview.onDragStarted,
-                                            onDragStopped = preview.onDragStopped,
-                                        ),
-                                )
-                            }
-                        }
-                    }
-                }
+    RuleManagementGrid(
+        rules = rules,
+        ruleId = SingBoxDnsRuleState::id,
+        contentPadding = contentPadding,
+        onReorder = onReorder,
+        settings = {
+            SettingsSectionCard(bottomPadding = 0.dp) {
+                SettingsActionRow(
+                    title = stringResource(R.string.settings_dns),
+                    summary = stringResource(R.string.dns_settings_entry_summary),
+                    icon = Icons.Rounded.Tune,
+                    onClick = onOpenDnsSettings,
+                )
             }
-        }
+        },
+        emptyState = { DnsRuleEmptyState() },
+    ) { rule, isDragging, dragHandle ->
+        DnsRuleCard(
+            rule = rule,
+            displayedEnabled = rule.enabled || pendingEnableRuleId == rule.id,
+            enablePending = pendingEnableRuleId == rule.id,
+            referenceLabels = referenceLabels,
+            unavailableLabel = unavailableLabel,
+            isDragging = isDragging,
+            onEnabledChange = { enabled -> onEnabledChange(rule, enabled) },
+            onEdit = { onEdit(rule) },
+            onDelete = { onDelete(rule) },
+            modifier = dragHandle,
+        )
     }
 }
 
@@ -479,7 +383,6 @@ private fun DnsRuleCard(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var menuExpanded by remember { mutableStateOf(false) }
     val presentation = rule
         .withVisibleManagedReferences(
             labels = referenceLabels,
@@ -490,85 +393,27 @@ private fun DnsRuleCard(
     val actionSummary = presentation.target?.let { target ->
         stringResource(R.string.settings_dns_summary_pair, actionLabel, target)
     } ?: actionLabel
-    val containerColor by animateColorAsState(
-        targetValue = if (isDragging) {
-            MaterialTheme.colorScheme.surfaceContainerHigh
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerLow
-        },
-        animationSpec = AsteriskMotion.effects(),
-        label = "dns-rule-card-color",
-    )
-    val lift = animateDraggedCardLift(isDragging, label = "dns-rule-card")
-    Card(
-        onClick = onEdit,
-        modifier = modifier
-            .heightIn(min = 120.dp)
-            .draggedCardLift(lift, cornerRadius = AsteriskShapeTokens.ListCardRadius)
-            .alpha(if (displayedEnabled) 1f else 0.68f),
-        shape = AsteriskShapeTokens.ListCard,
-        colors = CardDefaults.cardColors(containerColor = containerColor),
+    RuleManagementCard(
+        title = rule.remarks.ifBlank { stringResource(R.string.dns_rule_unnamed) },
+        summary = actionSummary,
+        displayedEnabled = displayedEnabled,
+        enablePending = enablePending,
+        isDragging = isDragging,
+        onEnabledChange = onEnabledChange,
+        onEdit = onEdit,
+        onDelete = onDelete,
+        modifier = modifier,
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 120.dp)
-                .padding(start = 18.dp, top = 14.dp, bottom = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(
-                modifier = Modifier.weight(1f).padding(end = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp),
-            ) {
-                Text(
-                    text = rule.remarks.ifBlank {
-                        stringResource(R.string.dns_rule_unnamed)
-                    },
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = actionSummary,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    if (presentation.type == SingBoxDnsRuleTypeLogical) {
-                        AsteriskInfoChip(
-                            text = dnsRuleMatchSummary(rule),
-                            emphasized = rule.invert,
-                        )
-                    } else {
-                        presentation.matchRules.forEach { matchRule ->
-                            AsteriskInfoChip(
-                                text = dnsRuleSummary(matchRule),
-                                emphasized = rule.invert,
-                            )
-                        }
-                    }
-                }
-            }
-            Switch(
-                checked = displayedEnabled,
-                onCheckedChange = if (enablePending) null else onEnabledChange,
+        if (presentation.type == SingBoxDnsRuleTypeLogical) {
+            AsteriskInfoChip(
+                text = dnsRuleMatchSummary(rule),
+                emphasized = rule.invert,
             )
-            Box {
-                AsteriskOverflowMenuButton(
-                    onClick = { menuExpanded = true },
-                    contentDescription = stringResource(R.string.common_more),
-                )
-                EditDeleteDropdownMenu(
-                    expanded = menuExpanded,
-                    onDismissRequest = { menuExpanded = false },
-                    onEdit = onEdit,
-                    onDelete = onDelete,
+        } else {
+            presentation.matchRules.forEach { matchRule ->
+                AsteriskInfoChip(
+                    text = dnsRuleSummary(matchRule),
+                    emphasized = rule.invert,
                 )
             }
         }

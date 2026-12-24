@@ -24,16 +24,13 @@ internal fun hasLibraryWebsite(library: Library): Boolean = !library.website.isN
 internal data class AboutIdentityState(
     val projectName: String,
     val versionLabel: String,
-    val runtimeSummary: String,
 )
 
 internal fun buildAboutIdentityState(
     projectName: String,
     versionName: String,
     versionCode: Int,
-    androidLibBoxLiteVersion: String,
 ): AboutIdentityState = AboutIdentityState(
     projectName = projectName,
     versionLabel = "v$versionName ($versionCode)",
-    runtimeSummary = "AndroidLibBoxLite $androidLibBoxLiteVersion",
 )

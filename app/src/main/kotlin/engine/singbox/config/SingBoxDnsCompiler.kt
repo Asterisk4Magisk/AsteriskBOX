@@ -15,7 +15,6 @@ import app.SingBoxDnsRuleTypeLogical
 import app.SingBoxDnsServerState
 import app.SingBoxDnsServerTypes
 import app.effectiveFakeIpEnabled
-import app.effectiveLocalDnsEnabled
 import app.withPrunedDnsEvaluationReferences
 import engine.network.normalizedFakeIpIpv4Pool
 import engine.singbox.DefaultSingBoxDnsServers
@@ -53,7 +52,7 @@ internal object SingBoxDnsCompiler {
         appState: AppState,
         hostsResourcePaths: Map<Int, String> = emptyMap(),
     ): SingBoxDnsCompileResult? {
-        if (!appState.effectiveLocalDnsEnabled) return null
+        if (!appState.enableLocalDns) return null
         val normalized = appState.withIpv4FakeIpSettings()
         if (normalized !== appState) return compile(normalized, hostsResourcePaths)
 

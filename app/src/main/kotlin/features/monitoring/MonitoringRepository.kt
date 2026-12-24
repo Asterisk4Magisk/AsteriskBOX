@@ -11,9 +11,9 @@ import data.AndroidAppStateStore
 import engine.proxy.LocalProxyLoopbackAddress
 import engine.proxy.LocalProxyRuntime
 import engine.proxy.toLocalProxyOptions
-import engine.singbox.runtime.SingBoxConnection
 import engine.singbox.runtime.SingBoxConnectionsState
 import engine.singbox.runtime.SingBoxRuntimeRepository
+import engine.singbox.runtime.SingBoxTrafficState
 import engine.singbox.runtime.connectionCounts
 import features.logs.AndroidAppLogger
 import features.monitoring.dns.DnsMonitorCollector
@@ -383,12 +383,7 @@ internal class MonitoringRepository(
                     updateTrafficSummary(
                         ledger = ledger,
                         today = today,
-                        runtimeTraffic = TrafficRuntimeSummary(
-                            uploadBytesPerSecond = runtimeTraffic.latest.up,
-                            downloadBytesPerSecond = runtimeTraffic.latest.down,
-                            sessionUploadBytes = runtimeTraffic.totalUp,
-                            sessionDownloadBytes = runtimeTraffic.totalDown,
-                        ),
+                        runtimeTraffic = runtimeTraffic,
                     )
                 }
                 delay(intervalMillis.milliseconds)
@@ -475,12 +470,6 @@ internal class MonitoringRepository(
                             activeCount = counts.activeCount,
                             directCount = counts.directCount,
                             proxyCount = counts.proxyCount,
-                            uploadBytesPerSecond = detailSnapshot.connections
-                                .sumKnownRates(SingBoxConnection::uploadBytesPerSecond),
-                            downloadBytesPerSecond = detailSnapshot.connections
-                                .sumKnownRates(SingBoxConnection::downloadBytesPerSecond),
-                            sessionUploadBytes = detailSnapshot.uploadTotalBytes,
-                            sessionDownloadBytes = detailSnapshot.downloadTotalBytes,
                             snapshot = detailSnapshot,
                             status = ConnectionMonitorStatus.Available,
                         ),
@@ -505,15 +494,13 @@ internal class MonitoringRepository(
     private fun updateTrafficSummary(
         ledger: features.monitoring.traffic.TrafficLedger,
         today: String,
-        runtimeTraffic: TrafficRuntimeSummary?,
+        runtimeTraffic: SingBoxTrafficState?,
     ) {
         mutableState.update { current ->
             current.copy(
                 traffic = current.traffic.copy(
-                    uploadBytesPerSecond = runtimeTraffic?.uploadBytesPerSecond,
-                    downloadBytesPerSecond = runtimeTraffic?.downloadBytesPerSecond,
-                    sessionUploadBytes = runtimeTraffic?.sessionUploadBytes,
-                    sessionDownloadBytes = runtimeTraffic?.sessionDownloadBytes,
+                    sessionUploadBytes = runtimeTraffic?.totalUp,
+                    sessionDownloadBytes = runtimeTraffic?.totalDown,
                     today = ledger.totalForDay(today),
                     sevenDays = ledger.totalForLastDays(7, today),
                     thirtyDays = ledger.totalForLastDays(30, today),
@@ -624,21 +611,6 @@ internal class MonitoringRepository(
             password = options.password,
             proxyAuthorization = authHeader,
         )
-    }
-}
-
-private data class TrafficRuntimeSummary(
-    val uploadBytesPerSecond: Long,
-    val downloadBytesPerSecond: Long,
-    val sessionUploadBytes: Long,
-    val sessionDownloadBytes: Long,
-)
-
-private fun List<SingBoxConnection>.sumKnownRates(selector: (SingBoxConnection) -> Long?): Long? {
-    val rates = mapNotNull(selector)
-    if (rates.isEmpty()) return null
-    return rates.fold(0L) { total, rate ->
-        if (Long.MAX_VALUE - total < rate.coerceAtLeast(0L)) Long.MAX_VALUE else total + rate.coerceAtLeast(0L)
     }
 }
 

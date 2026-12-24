@@ -107,7 +107,6 @@ import engine.singbox.runtime.SingBoxTrafficState
 import engine.singbox.runtime.canStartProxyDelayTest
 import engine.singbox.runtime.allDelayTestingBaselines
 import features.home.HomeControllerState
-import features.home.HomeModeRuntimeAction
 import features.home.HomeMonitoringOverviewState
 import features.home.HomeNetworkActivityState
 import features.home.HomeServiceOperation
@@ -116,8 +115,6 @@ import features.home.HomeNetworkSampleLimit
 import features.home.HomeServiceStatus
 import features.home.HomeUnavailableValue
 import features.home.buildHomeControllerState
-import features.home.buildHomeModeChange
-import features.home.buildHomeModeOperationState
 import features.home.buildHomeMonitoringOverviewState
 import features.home.buildHomeNetworkActivityState
 import ui.charts.buildNetworkActivityLineBands
@@ -220,40 +217,22 @@ fun SingBoxDashboardPage(
     fun changeMode(mode: Int) {
         if (serviceControl.busy) return
         val stateSnapshot = latestAppState.value
-        val modeChange = buildHomeModeChange(
-            appState = stateSnapshot,
-            currentMode = stateSnapshot.singBoxMode,
-            requestedMode = mode,
-        ) ?: return
         val previousMode = stateSnapshot.singBoxMode
-        if (modeChange.persistSelection) {
-            updateAppState { state -> state.copy(singBoxMode = mode) }
-        }
-        if (modeChange.runtimeAction != HomeModeRuntimeAction.None) {
-            val operationState = buildHomeModeOperationState(modeChange.runtimeAction)
-            serviceControl.modeOperationInProgress = operationState.modeOperationInProgress
-            services.appScope.launch {
-                try {
-                    val failure = when (modeChange.runtimeAction) {
-                        HomeModeRuntimeAction.None -> null
-                        HomeModeRuntimeAction.PatchRuntime ->
-                            services.singBoxRuntime.patchMode(modeChange.runtimeAppState).exceptionOrNull()
+        if (mode == previousMode) return
+        updateAppState { it.copy(singBoxMode = mode) }
+        if (!stateSnapshot.proxyRunning) return
+
+        serviceControl.modeOperationInProgress = true
+        services.appScope.launch {
+            try {
+                services.singBoxRuntime.patchMode(stateSnapshot.copy(singBoxMode = mode)).onFailure { error ->
+                    updateAppState { state ->
+                        if (state.singBoxMode == mode) state.copy(singBoxMode = previousMode) else state
                     }
-                    failure?.let { error ->
-                        if (modeChange.persistSelection) {
-                            updateAppState { state ->
-                                if (state.singBoxMode == mode) {
-                                    state.copy(singBoxMode = previousMode)
-                                } else {
-                                    state
-                                }
-                            }
-                        }
-                        services.tipNotifier.showError(error, modeFailedMessage)
-                    }
-                } finally {
-                    serviceControl.modeOperationInProgress = false
+                    services.tipNotifier.showError(error, modeFailedMessage)
                 }
+            } finally {
+                serviceControl.modeOperationInProgress = false
             }
         }
     }

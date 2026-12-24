@@ -28,7 +28,7 @@ internal fun RootConfigBuildContext.buildTun2SocksStartConfig(): RootModeStartCo
             modeOptions = AsteriskdModeOptions(transparentPort = null, tunnelName = null),
             helper = AsteriskdHevSocks5TunnelHelper(
                 executablePath = rootStartConfig.runtimePaths.hevSocks5TunnelExecutablePath,
-                socksHost = Tun2SocksListenAddress,
+                socksHost = bridgeOptions.listenAddress,
                 socksPort = bridgeOptions.port,
                 flowMetadataToken = bridgeOptions.password,
                 tunnelName = "asterisk0",
@@ -43,6 +43,3 @@ internal fun RootConfigBuildContext.buildTun2SocksStartConfig(): RootModeStartCo
         ),
     )
 }
-
-internal const val Tun2SocksListenAddress = "127.0.0.1"
-internal const val DefaultTun2SocksProxyPort = 65534

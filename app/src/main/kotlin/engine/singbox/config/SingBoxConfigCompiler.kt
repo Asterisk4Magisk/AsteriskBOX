@@ -17,11 +17,15 @@ import app.managedRuleSetChoices
 import app.modes.RunModeEbpf
 import app.modes.RunModeTun
 import app.modes.isRootRunMode
+import app.modes.usesRootSocksBridge
 import app.withCanonicalManagedTagReferences
 import app.withPrunedDnsServerReferences
 import app.withResolvedSelectorRegexMembers
 import app.withUnavailableManagedRuleSetsDisabled
-import engine.proxy.usesFlowMetadata
+import engine.proxy.FlowMetadataInboundTag
+import engine.proxy.LocalProxyOptions
+import engine.proxy.flowMetadataOptions
+import engine.proxy.flowMetadataPort
 import engine.singbox.plugin.PluginOutboundPlan
 import engine.singbox.plugin.PluginTarget
 import engine.singbox.plugin.compilePluginOutbounds
@@ -59,6 +63,7 @@ internal object SingBoxConfigCompiler {
         /** Plugin processes the config's plugin outbounds hand off to; empty without any. */
         val pluginPlans: List<PluginOutboundPlan>,
         val pluginTarget: PluginTarget,
+        val flowMetadata: LocalProxyOptions?,
     )
 
     /**
@@ -84,11 +89,11 @@ internal object SingBoxConfigCompiler {
         // Plugin outbounds are compiled after the script so it can add them like any other outbound.
         val pluginTarget = context.pluginTarget(runMode)
         val compiled = compilePluginOutbounds(root, appState.pluginProtocols, pluginTarget)
-        val includeFlowMetadata = exposePorts && appState.usesFlowMetadata(runMode)
-        val runtime = if (includeFlowMetadata) compiled.root.withFlowMetadata(context) else compiled.root
-        val encoded = if (includeFlowMetadata) runtime.toString() else encodeSingBoxJson(runtime)
+        val bridge = if (exposePorts) appState.flowMetadataPort(runMode)?.let(context::flowMetadataOptions) else null
+        val runtime = if (bridge == null) compiled.root else compiled.root.withFlowMetadata(bridge)
+        val encoded = if (bridge == null) encodeSingBoxJson(runtime) else runtime.toString()
         if (!context.skipsBundledCoreConfigCheck(runMode)) SingBoxConfigChecker.check(runtime, encoded)
-        return CompiledSingBoxConfig(encoded, compiled.plans, pluginTarget)
+        return CompiledSingBoxConfig(encoded, compiled.plans, pluginTarget, bridge)
     }
 
     internal fun generate(
@@ -146,8 +151,14 @@ internal object SingBoxConfigCompiler {
                 managedRuleSets.mapTo(mutableSetOf(), SingBoxManagedRuleSet::tag),
             )
             .withPrunedDnsServerReferences()
+        // Keep the stored ROOT tag stable while targeting the actual inbound in route and DNS rules.
+        val rootInboundTag = if (runMode.usesRootSocksBridge()) {
+            FlowMetadataInboundTag
+        } else {
+            APP_ROOT_INBOUND
+        }
         return compileGeneratedRoot(
-            appState = runtimeState.withCanonicalManagedTagReferences().withResolvedSelectorRegexMembers(),
+            appState = runtimeState.withCanonicalManagedTagReferences(rootInboundTag).withResolvedSelectorRegexMembers(),
             runMode = runMode,
             exposePorts = exposePorts,
             managedRuleSets = managedRuleSets,

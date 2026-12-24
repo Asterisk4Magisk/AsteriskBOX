@@ -5,7 +5,6 @@ package engine.proxy
 
 import app.AppState
 import app.modes.RunModeBpf2Socks
-import app.modes.RunModeTun2Socks
 import app.modes.RunModeTproxy
 import engine.network.findAvailableTcpPort
 import engine.network.isTcpPortAvailable
@@ -97,12 +96,7 @@ internal fun AppState.localProxyExcludedPorts(): Set<Int> {
         if (runMode == RunModeTproxy) {
             add(transparentProxyPort.toPortOrNull() ?: RootModeEngine.DefaultTproxyPort)
         }
-        if (runMode == RunModeTun2Socks) {
-            add(socks5ProxyPort.toPortOrNull() ?: RootModeEngine.DefaultTun2SocksProxyPort)
-        }
-        if (runMode == RunModeBpf2Socks) {
-            add(socks5ProxyPort.toPortOrNull() ?: RootModeEngine.DefaultTun2SocksProxyPort)
-        }
+        flowMetadataPort()?.let(::add)
         if (runMode == RunModeBpf2Socks) {
             add(bpf2SocksBridgePort.toPortOrNull() ?: RootModeEngine.DefaultBpf2SocksBridgePort)
         }

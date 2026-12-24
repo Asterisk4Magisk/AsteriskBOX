@@ -34,6 +34,7 @@ import engine.singbox.DefaultSingBoxRouteRules
 import engine.singbox.DefaultSingBoxSnifferProtocols
 import engine.singbox.DefaultSingBoxSnifferTimeout
 import engine.singbox.config.withIpv4FakeIpSettings
+import engine.proxy.DefaultRootSocks5Port
 import engine.root.RootModeEngine
 import engine.vpn.VpnDefaults
 import features.resources.ResourceFileSourceDefault
@@ -180,7 +181,7 @@ data class AppState(
     val enableRootDeepSleep: Boolean = false,
     val enableRootFakeIcmp: Boolean = false,
     val enableRootIpv6Disabler: Boolean = false,
-    val socks5ProxyPort: String = RootModeEngine.DefaultTun2SocksProxyPort.toString(),
+    val socks5ProxyPort: String = DefaultRootSocks5Port.toString(),
     val bpf2SocksBridgePort: String = RootModeEngine.DefaultBpf2SocksBridgePort.toString(),
 
     val serviceControl: ServiceControlSettings = ServiceControlSettings(),
@@ -200,9 +201,6 @@ data class AppState(
     val proxyAppListMode: Int = ProxyAppListModeGlobal,
     val proxyAppListSelectedApps: List<String> = emptyList(),
 )
-
-val AppState.effectiveLocalDnsEnabled: Boolean
-    get() = enableLocalDns
 
 /**
  * Whether [previous] and this state disagree on any field that feeds the compiled
@@ -246,10 +244,10 @@ internal fun AppState.withSettledConfigRestart(previous: AppState): AppState {
 }
 
 val AppState.rootIpv6DataPathEnabled: Boolean
-    get() = enableIpv6 || (effectiveLocalDnsEnabled && !enableRootIpv6Disabler)
+    get() = enableIpv6 || (enableLocalDns && !enableRootIpv6Disabler)
 
 val AppState.effectiveFakeIpEnabled: Boolean
-    get() = effectiveLocalDnsEnabled && enableFakeIp
+    get() = enableLocalDns && enableFakeIp
 
 val AppState.requiresGlobalProxyAppMode: Boolean
     get() = runMode.isRootRunMode() && effectiveFakeIpEnabled &&

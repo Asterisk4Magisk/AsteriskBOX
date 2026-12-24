@@ -7,6 +7,7 @@ import app.AppState
 import engine.network.findAvailableTcpPort
 import engine.network.isTcpPortAvailable
 import engine.network.toPortOrNull
+import engine.proxy.flowMetadataPort
 import engine.root.RootModeEngine
 import engine.vpn.VpnDefaults
 
@@ -61,7 +62,7 @@ private fun AppState.singBoxControlExcludedPorts(): Set<Int> {
     return buildSet {
         add(localProxyPort.toPortOrNull() ?: VpnDefaults.LOCAL_PROXY_PORT)
         add(transparentProxyPort.toPortOrNull() ?: RootModeEngine.DefaultTproxyPort)
-        add(socks5ProxyPort.toPortOrNull() ?: RootModeEngine.DefaultTun2SocksProxyPort)
+        flowMetadataPort()?.let(::add)
         add(bpf2SocksBridgePort.toPortOrNull() ?: RootModeEngine.DefaultBpf2SocksBridgePort)
     }
 }

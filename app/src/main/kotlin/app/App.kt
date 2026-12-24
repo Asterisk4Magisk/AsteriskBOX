@@ -221,7 +221,6 @@ fun App(
         ) {
             CompositionLocalProvider(
                 LocalAppStateStore provides stateStore,
-                LocalAppChromeState provides chromeState,
                 LocalUpdateAppState provides updateAppState,
                 LocalAppServices provides services,
             ) {

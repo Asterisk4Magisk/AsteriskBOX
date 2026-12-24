@@ -6,6 +6,9 @@ package features.singbox
 import android.content.Context
 import app.AppState
 import engine.singbox.config.validateSingBoxRuntimeConfiguration
+import features.logs.FailureLogContext
+import features.logs.reportFailure
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -28,4 +31,21 @@ internal suspend fun validateAndCommitSingBoxConfiguration(
         }
     }
     return committed
+}
+
+internal suspend fun tryCommitRuleConfiguration(
+    context: Context,
+    baseState: AppState,
+    candidateState: AppState,
+    updateAppState: ((AppState) -> AppState) -> Unit,
+    operation: String,
+    validate: () -> Unit = {},
+): Boolean = try {
+    validate()
+    validateAndCommitSingBoxConfiguration(context, baseState, candidateState, updateAppState)
+} catch (error: CancellationException) {
+    throw error
+} catch (error: Throwable) {
+    reportFailure(FailureLogContext(operation = operation, stage = "validate"), error)
+    false
 }

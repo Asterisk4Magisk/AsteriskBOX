@@ -13,7 +13,6 @@ import engine.root.daemon.config.AsteriskdMode
 import engine.root.daemon.config.AsteriskdModeOptions
 
 private const val RootBpf2SocksListenAddress = "0.0.0.0"
-private const val RootBpf2SocksSocksInboundAddress = "127.0.0.1"
 
 internal fun RootConfigBuildContext.buildBpf2SocksStartConfig(): RootModeStartConfig {
     val appState = appState
@@ -31,7 +30,7 @@ internal fun RootConfigBuildContext.buildBpf2SocksStartConfig(): RootModeStartCo
                 executablePath = rootStartConfig.runtimePaths.bpf2SocksExecutablePath,
                 bridgeListenAddress = RootBpf2SocksListenAddress,
                 bridgePort = appState.bpf2SocksBridgePortValue(),
-                socksHost = RootBpf2SocksSocksInboundAddress,
+                socksHost = bridgeOptions.listenAddress,
                 socksPort = bridgeOptions.port,
                 flowMetadataToken = bridgeOptions.password,
             ),

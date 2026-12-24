@@ -45,7 +45,6 @@ internal fun AboutIdentityHeader(
         projectName = ProjectInfo.PROJECT_NAME,
         versionName = ProjectInfo.VERSION_NAME,
         versionCode = ProjectInfo.VERSION_CODE,
-        androidLibBoxLiteVersion = ProjectInfo.ANDROID_LIB_BOX_LITE_VERSION,
     )
     Column(
         modifier = modifier

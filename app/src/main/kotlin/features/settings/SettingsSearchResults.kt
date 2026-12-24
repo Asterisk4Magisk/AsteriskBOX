@@ -16,6 +16,7 @@ import app.modes.RunModeVpnService
 import app.modes.isRootRunMode
 import app.modes.supportsRootDeepSleep
 import app.modes.supportsRootEbpfMatcher
+import app.modes.usesRootSocksBridge
 import system.AndroidLauncherIcon
 import ui.components.IconAccent
 import ui.icons.AsteriskIcons as Icons
@@ -361,7 +362,9 @@ internal fun settingsNestedSearchEntries(
         stringResource(R.string.settings_sniffer_protocols),
         stringResource(R.string.settings_sniffer_timeout),
     )
-    val localProxyItems = listOf(
+    val localProxyItems = listOfNotNull(
+        if (runMode.usesRootSocksBridge()) stringResource(R.string.settings_root_socks5_port) else null,
+        if (runMode == RunModeBpf2Socks) stringResource(R.string.settings_bpf2socks_bridge_port) else null,
         stringResource(R.string.settings_local_proxy_port),
         stringResource(R.string.settings_local_proxy_dynamic_port),
         stringResource(R.string.settings_local_proxy_listen_all_interfaces),

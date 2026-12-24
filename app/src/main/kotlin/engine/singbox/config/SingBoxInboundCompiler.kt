@@ -8,18 +8,15 @@ import app.AppState
 import app.modes.ProxyAppListModeBlacklist
 import app.modes.ProxyAppListModeGlobal
 import app.modes.ProxyAppListModeWhitelist
-import app.modes.RunModeBpf2Socks
 import app.modes.RunModeEbpf
 import app.modes.RunModeTproxy
 import app.modes.RunModeTun
-import app.modes.RunModeTun2Socks
 import app.modes.RunModeVpnService
 import app.rootIpv6DataPathEnabled
 import app.withCompatibleProxyAppListMode
 import engine.network.toPortOrNull
 import engine.proxy.FlowMetadataInboundTag
-import engine.proxy.LocalProxyLoopbackAddress
-import engine.proxy.flowMetadataOptions
+import engine.proxy.LocalProxyOptions
 import engine.proxy.toLocalProxyOptions
 import engine.root.RootModeEngine
 import engine.root.config.resolveRootProxyApplicationUids
@@ -70,12 +67,6 @@ internal object SingBoxInboundCompiler {
                 put("tag", APP_ROOT_INBOUND)
                 put("listen", if (appState.rootIpv6DataPathEnabled) "::" else "0.0.0.0")
                 put("listen_port", appState.transparentProxyPort.toPortOrNull() ?: RootModeEngine.DefaultTproxyPort)
-            }
-            RunModeTun2Socks, RunModeBpf2Socks -> inbounds += buildJsonObject {
-                put("type", "socks")
-                put("tag", APP_ROOT_INBOUND)
-                put("listen", LocalProxyLoopbackAddress)
-                put("listen_port", appState.socks5ProxyPort.toPortOrNull() ?: RootModeEngine.DefaultTun2SocksProxyPort)
             }
             RunModeTun -> inbounds += compileTunInbound(
                 appState,
@@ -306,8 +297,7 @@ private fun JsonObject.withExcludedUid(uid: Int): JsonObject {
     return updated("exclude_uid", JsonArray((excludedUids + JsonPrimitive(uid)).distinct()))
 }
 
-internal fun JsonObject.withFlowMetadata(context: Context): JsonObject {
-    val options = context.flowMetadataOptions()
+internal fun JsonObject.withFlowMetadata(options: LocalProxyOptions): JsonObject {
     val inbound = buildJsonObject {
         put("type", "socks")
         put("tag", FlowMetadataInboundTag)

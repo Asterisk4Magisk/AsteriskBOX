@@ -35,22 +35,6 @@ internal data class HomeControllerState(
     val singBoxMode: Int,
 )
 
-internal data class HomeModeChange(
-    val runtimeAppState: AppState,
-    val persistSelection: Boolean,
-    val runtimeAction: HomeModeRuntimeAction,
-)
-
-internal enum class HomeModeRuntimeAction {
-    None,
-    PatchRuntime,
-}
-
-internal data class HomeModeOperationState(
-    val serviceOperationInProgress: Boolean,
-    val modeOperationInProgress: Boolean,
-)
-
 internal data class HomeNetworkActivityState(
     val accumulatedUploadBytes: Long?,
     val accumulatedDownloadBytes: Long?,
@@ -79,35 +63,6 @@ internal fun buildHomeControllerState(
     runMode = appState.runMode,
     singBoxMode = appState.singBoxMode,
 )
-
-internal fun buildHomeModeChange(
-    appState: AppState,
-    currentMode: Int,
-    requestedMode: Int,
-): HomeModeChange? {
-    if (requestedMode == currentMode) return null
-    return HomeModeChange(
-        runtimeAppState = appState.copy(singBoxMode = requestedMode),
-        persistSelection = true,
-        runtimeAction = when {
-            !appState.proxyRunning -> HomeModeRuntimeAction.None
-            else -> HomeModeRuntimeAction.PatchRuntime
-        },
-    )
-}
-
-internal fun buildHomeModeOperationState(
-    runtimeAction: HomeModeRuntimeAction,
-): HomeModeOperationState = when (runtimeAction) {
-    HomeModeRuntimeAction.None -> HomeModeOperationState(
-        serviceOperationInProgress = false,
-        modeOperationInProgress = false,
-    )
-    HomeModeRuntimeAction.PatchRuntime -> HomeModeOperationState(
-        serviceOperationInProgress = false,
-        modeOperationInProgress = true,
-    )
-}
 
 internal fun buildHomeNetworkActivityState(
     appState: AppState,

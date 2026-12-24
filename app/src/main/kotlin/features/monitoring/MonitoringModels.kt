@@ -49,10 +49,6 @@ internal data class MonitoringConnectionsSummary(
     val activeCount: Int? = null,
     val directCount: Int? = null,
     val proxyCount: Int? = null,
-    val uploadBytesPerSecond: Long? = null,
-    val downloadBytesPerSecond: Long? = null,
-    val sessionUploadBytes: Long? = null,
-    val sessionDownloadBytes: Long? = null,
     val snapshot: SingBoxConnectionsState = SingBoxConnectionsState(),
     val status: ConnectionMonitorStatus = ConnectionMonitorStatus.ServiceStopped,
     val error: String = "",
@@ -81,8 +77,6 @@ internal fun buildMonitoringConnectionsFocusState(
 }
 
 internal data class MonitoringTrafficSummary(
-    val uploadBytesPerSecond: Long? = null,
-    val downloadBytesPerSecond: Long? = null,
     val sessionUploadBytes: Long? = null,
     val sessionDownloadBytes: Long? = null,
     val today: TrafficBytes = TrafficBytes(),

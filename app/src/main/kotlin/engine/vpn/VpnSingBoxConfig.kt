@@ -5,7 +5,6 @@ package engine.vpn
 
 import android.content.Context
 import android.os.Process
-import app.effectiveLocalDnsEnabled
 import engine.hevtun.HevSocks5TunnelConfig
 import engine.hevtun.HevSocks5TunnelConfigFileName
 import engine.hevtun.HevSocks5TunnelLogFileName
@@ -13,7 +12,6 @@ import engine.hevtun.hevSocks5TunnelLogFile
 import engine.hevtun.hevSocks5TunnelSocksTargetAddress
 import engine.proxy.LocalProxyOptions
 import engine.proxy.ProxyEngineStartRequest
-import engine.proxy.flowMetadataOptions
 import engine.proxy.toLocalProxyOptions
 import engine.singbox.SingBoxCoreLogPaths
 import engine.singbox.config.SingBoxConfigCompiler
@@ -85,7 +83,7 @@ internal object VpnSingBoxConfigFactory {
             ipv6Address = if (runtimeIpv6) tunOptions.ipv6Address.address else null,
             ipv6PrefixLength = tunOptions.ipv6Address.prefixLength,
             bypassPrivateAddresses = appState.enableVpnPrivateAddressBypass,
-            enableLocalDns = appState.effectiveLocalDnsEnabled,
+            enableLocalDns = appState.enableLocalDns,
             dnsServers = tunOptions.dnsServers,
             singBoxConfigPath = configPath,
             singBoxConfigSignature = configSignature,
@@ -97,11 +95,7 @@ internal object VpnSingBoxConfigFactory {
             hevSocks5TunnelConfig = buildVpnHevSocks5TunnelConfig(
                 dataDir = resourceFilePaths.dataDir,
                 coreLogPaths = coreLogPaths,
-                localProxyOptions = if (appState.enableVpnHevTun) {
-                    context.flowMetadataOptions()
-                } else {
-                    localProxyOptions
-                },
+                localProxyOptions = compiled.flowMetadata ?: localProxyOptions,
                 tunOptions = tunOptions,
                 enableIpv6 = runtimeIpv6,
                 useHevTun = appState.enableVpnHevTun,

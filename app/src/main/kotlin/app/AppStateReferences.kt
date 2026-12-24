@@ -204,8 +204,8 @@ internal fun selectableGroupLandingOutbounds(state: AppState, groupId: Int? = nu
     return ManagedOutboundReferenceIndex(resolved).groupLandingChoices(resolved, groupId)
 }
 
-internal fun AppState.withCanonicalManagedTagReferences(): AppState {
-    val tagsByIdentity = currentManagedTagsByIdentity()
+internal fun AppState.withCanonicalManagedTagReferences(rootInboundTag: String = APP_ROOT_INBOUND): AppState {
+    val tagsByIdentity = currentManagedTagsByIdentity(rootInboundTag)
     val resolve: (String) -> String = { value ->
         val identity = managedTagIdentityOrNull(value)
         val landingSource = identity?.takeIf { it.kind == ManagedTagKind.OUTBOUND_GROUP_LANDING }
@@ -268,7 +268,9 @@ private fun SingBoxSelectorState.withCanonicalManagedReferences(resolve: (String
     default = resolve(default),
 )
 
-internal fun AppState.currentManagedTagsByIdentity(): Map<ManagedTagIdentity, String> = buildMap {
+internal fun AppState.currentManagedTagsByIdentity(
+    rootInboundTag: String = APP_ROOT_INBOUND,
+): Map<ManagedTagIdentity, String> = buildMap {
     fun add(tag: String) {
         managedTagIdentityOrNull(tag)?.let { identity -> put(identity, tag) }
     }
@@ -276,7 +278,7 @@ internal fun AppState.currentManagedTagsByIdentity(): Map<ManagedTagIdentity, St
     add(APP_GLOBAL_SELECTOR)
     add(APP_LOCAL_INBOUND)
     add(APP_TUN_INBOUND)
-    add(APP_ROOT_INBOUND)
+    put(ManagedTagIdentity(ManagedTagKind.ROOT_INBOUND), rootInboundTag)
     add(ManagedApiServiceTag)
     add(ManagedFakeIpDnsTag)
     outboundGroups.forEach { group ->
