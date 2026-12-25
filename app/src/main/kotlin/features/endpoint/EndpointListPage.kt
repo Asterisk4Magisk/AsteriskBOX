@@ -231,7 +231,7 @@ internal fun EndpointListPage(padding: PaddingValues) {
                     placeholder = stringResource(R.string.endpoint_search),
                     title = {
                         Column {
-                            Text(stringResource(R.string.endpoint_management))
+                            Text(stringResource(R.string.settings_endpoint_management))
                             AnimatedContent(
                                 targetState = visibleEndpoints.size,
                                 transitionSpec = AsteriskMotion.fadeThrough(countEffectsMotion),
@@ -548,7 +548,7 @@ private fun EndpointEmptyState(hasQuery: Boolean) {
             )
             Text(
                 stringResource(
-                    if (hasQuery) R.string.endpoint_search_empty else R.string.endpoint_empty,
+                    if (hasQuery) R.string.common_no_matches else R.string.endpoint_empty,
                 ),
                 style = MaterialTheme.typography.titleMedium,
             )

@@ -167,7 +167,7 @@ internal fun RouteRuleEditorPage(
         onEditChild = ::editChild,
         nested = nested,
         editorPane = if (nested) null else EditorPagePane(
-            title = stringResource(R.string.routing_title),
+            title = stringResource(R.string.settings_routing_management),
             entries = appState.routeRules.mapIndexed { index, rule ->
                 EditorListItem(rule.id, rule.remarks.ifBlank { "$unnamedRule ${index + 1}" })
             },

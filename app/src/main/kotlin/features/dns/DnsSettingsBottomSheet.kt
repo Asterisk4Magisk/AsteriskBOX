@@ -394,7 +394,6 @@ internal fun DnsSettingsBottomSheet(
                 SettingsSheetSection(title = stringResource(R.string.settings_dns_section_servers)) {
                     DnsObjectList(
                         count = draft.dnsServers.size,
-                        emptyText = stringResource(R.string.settings_dns_servers_empty),
                         errorText = serverListError,
                         onAdd = {
                             serverEditor = DnsServerEditorState(
@@ -539,7 +538,7 @@ private fun DnsServerEditorSheet(
         fieldLayout.kind == DnsServerFieldKind.Mdns
     val domainResolverChoices = dnsDomainResolverChoices(existingServers, editor.index)
     val domainResolverTags = domainResolverChoices.map(ManagedReferenceChoice::tag)
-    val requiredError = stringResource(R.string.settings_dns_field_required)
+    val requiredError = stringResource(R.string.common_error_required)
     val invalidAddressMessage = stringResource(R.string.settings_dns_server_address_invalid)
     val addressError = when {
         server.type !in NetworkDnsServerTypes -> null
@@ -562,12 +561,12 @@ private fun DnsServerEditorSheet(
             stringResource(R.string.settings_dns_domain_resolver_required)
         else -> null
     }
-    val detourError = stringResource(R.string.settings_dns_outbound_proxy_unavailable)
-        .takeIf { server.detour.isNotBlank() && server.detour !in outboundProxyTags }
+    val unavailableLabel = stringResource(R.string.common_unavailable)
+    val detourError = unavailableLabel.takeIf { server.detour.isNotBlank() && server.detour !in outboundProxyTags }
     val endpointError = when {
         server.type !in EndpointDnsServerTypes -> null
         server.endpoint.isBlank() -> requiredError
-        server.endpoint !in endpointTags -> stringResource(R.string.settings_dns_endpoint_unavailable)
+        server.endpoint !in endpointTags -> unavailableLabel
         else -> null
     }
     val serviceError = requiredError.takeIf { server.type == "resolved" && server.service.isBlank() }
@@ -634,7 +633,7 @@ private fun DnsServerEditorSheet(
             SettingsTextField(
                 value = server.remarks,
                 onValueChange = { onEditorChange(server.copy(remarks = it)) },
-                label = stringResource(R.string.settings_dns_server_remarks),
+                label = stringResource(R.string.common_remarks),
                 errorText = null,
             )
 
@@ -662,7 +661,6 @@ private fun DnsServerEditorSheet(
                         title = stringResource(R.string.settings_dns_neighbor_domain),
                         values = server.neighborDomain,
                         onValuesChange = { onEditorChange(server.copy(neighborDomain = it)) },
-                        emptyText = stringResource(R.string.settings_dns_list_empty),
                     )
                     }
                     DnsServerFieldKind.Hosts -> {
@@ -689,7 +687,6 @@ private fun DnsServerEditorSheet(
                         description = stringResource(R.string.settings_dns_predefined_hosts_format),
                         values = server.predefinedHosts,
                         onValuesChange = { onEditorChange(server.copy(predefinedHosts = it)) },
-                        emptyText = stringResource(R.string.settings_dns_list_empty),
                         validateInput = { value ->
                             dnsPredefinedHostError(value, hostsInvalidMessage)
                         },
@@ -785,7 +782,6 @@ private fun DnsServerEditorSheet(
                         title = stringResource(R.string.settings_dns_interfaces),
                         values = server.interfaceNames,
                         onValuesChange = { onEditorChange(server.copy(interfaceNames = it)) },
-                        emptyText = stringResource(R.string.settings_dns_list_empty),
                     )
                     Spacer(Modifier.height(8.dp))
                     DnsDialFields(
@@ -939,7 +935,7 @@ internal fun DnsRuleEditorScaffold(
     }
     val subnetError = rule.clientSubnet.takeIf { value -> !nested && routeOptionsAction && value.isNotBlank() }?.let { value ->
         if (isIpAddress(value) || isCidrAddress(value)) null
-        else stringResource(R.string.settings_dns_cidr_invalid)
+        else stringResource(R.string.common_error_invalid_cidr)
     }
     val rcodeError = rule.rcode
         .takeIf { value -> !nested && rule.action == "predefined" && value.isNotBlank() }
@@ -1045,7 +1041,7 @@ internal fun DnsRuleEditorScaffold(
                         value = rule.remarks,
                         onValueChange = { onEditorChange(rule.copy(remarks = it)) },
                         label = stringResource(
-                            if (nested) R.string.routing_condition_name else R.string.dns_rule_remarks,
+                            if (nested) R.string.routing_condition_name else R.string.common_remarks,
                         ),
                         errorText = null,
                     )
@@ -1080,7 +1076,7 @@ internal fun DnsRuleEditorScaffold(
                 if (!nested) {
                     item(key = "action") {
                         RuleEditorChoiceCard(
-                            title = stringResource(R.string.settings_dns_rule_action),
+                            title = stringResource(R.string.routing_action),
                             summary = "",
                             choices = ruleEditorChoices(SingBoxDnsRuleActions, actionLabels),
                             selectedValue = rule.action,
@@ -1356,7 +1352,7 @@ private fun DnsRuleActionFields(
             )
             "reject" -> {
                 RuleEditorChoiceCard(
-                    title = stringResource(R.string.settings_dns_reject_method),
+                    title = stringResource(R.string.routing_reject_method),
                     summary = "",
                     choices = ruleEditorChoices(DnsRejectMethods, rejectMethodLabels),
                     selectedValue = rule.rejectMethod,
@@ -1733,7 +1729,6 @@ private fun DnsRuleMatchFieldEditor(
                 onValuesChange = { nextValues ->
                     onRuleChange(rule.withDnsRuleMatchValues(matcher, nextValues))
                 },
-                emptyText = stringResource(R.string.settings_dns_rule_values_empty),
                 validateInput = { value ->
                     dnsRuleValueError(matcher, value, invalidMessage)
                 },
@@ -1820,7 +1815,6 @@ private fun DnsRecordListEditor(
         title = title,
         values = values,
         onValuesChange = onValuesChange,
-        emptyText = stringResource(R.string.settings_dns_list_empty),
         horizontalPadding = 0.dp,
     )
 }
@@ -1828,7 +1822,6 @@ private fun DnsRecordListEditor(
 @Composable
 private fun DnsObjectList(
     count: Int,
-    emptyText: String,
     onAdd: () -> Unit,
     errorText: String? = null,
     content: @Composable () -> Unit,
@@ -1850,7 +1843,7 @@ private fun DnsObjectList(
             }
             if (count == 0) {
                 Text(
-                    text = emptyText,
+                    text = stringResource(R.string.string_list_empty),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
@@ -2023,7 +2016,7 @@ private fun dnsRejectMethodLabel(method: String): String =
         stringResource(
             when (method) {
                 "default" -> R.string.common_default
-                "drop" -> R.string.settings_dns_reject_method_drop
+                "drop" -> R.string.routing_reject_drop
                 else -> R.string.common_unknown
             },
         ),

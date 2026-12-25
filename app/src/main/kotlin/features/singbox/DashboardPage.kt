@@ -857,7 +857,7 @@ private fun NodeDelayChip(
     val text = when (status) {
         SingBoxProxyDelayStatus.Testing -> stringResource(R.string.sing_box_proxies_delay_testing)
         SingBoxProxyDelayStatus.NotTested -> stringResource(R.string.sing_box_proxies_delay_not_tested)
-        SingBoxProxyDelayStatus.Failed -> stringResource(R.string.sing_box_proxies_delay_status_failed)
+        SingBoxProxyDelayStatus.Failed -> stringResource(R.string.common_failed)
         SingBoxProxyDelayStatus.Measured -> stringResource(R.string.monitor_milliseconds, delayMs ?: 0)
     }
     val tint = when (status) {

@@ -80,7 +80,7 @@ internal fun ResourceTextEditorPage(
         AsteriskMotion.fastEffects(),
     )
     val invalidJsonMessage = stringResource(R.string.settings_resource_json_editor_invalid_json)
-    val missingMessage = stringResource(if (isHosts) R.string.settings_resource_hosts_editor_missing else R.string.settings_resource_json_editor_missing)
+    val unavailableMessage = stringResource(R.string.common_unavailable)
     val saveFailedMessage = stringResource(if (isHosts) R.string.settings_resource_hosts_editor_save_failed else R.string.settings_resource_json_editor_save_failed)
     val invalidHostsMessage = stringResource(R.string.settings_resource_hosts_editor_invalid)
     val invalidRuleSetMessage = stringResource(R.string.settings_resource_json_editor_invalid_rule_set)
@@ -119,7 +119,7 @@ internal fun ResourceTextEditorPage(
             loadState = ResourceTextEditorLoadState.Unavailable
             services.tipNotifier.showError(
                 error = error,
-                fallbackMessage = missingMessage,
+                fallbackMessage = unavailableMessage,
                 failureContext = FailureLogContext(operation = "resource_text_load"),
             )
         }
@@ -253,10 +253,7 @@ internal fun ResourceTextEditorPage(
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Spacer(Modifier.height(8.dp))
-                        Text(
-                            stringResource(if (isHosts) R.string.settings_resource_hosts_editor_missing else R.string.settings_resource_json_editor_missing),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        Text(unavailableMessage, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     ResourceTextEditorLoadState.Ready -> CodeEditorFocusLayout(
                         expanded = editorFocus.expanded,

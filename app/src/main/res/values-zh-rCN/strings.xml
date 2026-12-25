@@ -7,7 +7,6 @@
     <string name="code_editor_format_content_changed">内容已修改，请重新格式化</string>
     <string name="code_editor_format_failed">格式化失败，请检查语法</string>
     <string name="code_editor_format_javascript">格式化 JavaScript</string>
-    <string name="code_editor_replace">替换</string>
     <string name="code_editor_replace_all">全部替换</string>
     <string name="code_editor_replace_changed">替换期间内容已更改，请重试。</string>
     <string name="code_editor_replace_hide">收起替换</string>
@@ -16,9 +15,7 @@
     <string name="code_editor_search_case">区分大小写</string>
     <string name="code_editor_search_close">关闭搜索</string>
     <string name="code_editor_search_count">%1$d/%2$d</string>
-    <string name="code_editor_search_empty">无匹配结果</string>
     <string name="code_editor_search_hint">查找</string>
-    <string name="code_editor_search_invalid">正则表达式无效</string>
     <string name="code_editor_search_move">拖动移动查找浮窗</string>
     <string name="code_editor_search_next">下一个匹配</string>
     <string name="code_editor_search_previous">上一个匹配</string>
@@ -31,6 +28,7 @@
     <string name="common_clipboard_empty">剪贴板为空</string>
     <string name="common_clipboard_unsupported_format">不支持的剪贴板格式</string>
     <string name="common_close">关闭</string>
+    <string name="common_collapsed">已折叠</string>
     <string name="common_copied">已复制</string>
     <string name="common_copy">复制</string>
     <string name="common_default">默认</string>
@@ -39,18 +37,25 @@
     <string name="common_edit_all">编辑全部</string>
     <string name="common_empty">这里空空的~~~</string>
     <string name="common_error_details">%1$s：%2$s</string>
+    <string name="common_error_invalid_cidr">无效 CIDR</string>
+    <string name="common_error_invalid_regex">正则表达式无效</string>
+    <string name="common_error_invalid_url">请输入有效的 HTTP 或 HTTPS 地址</string>
     <string name="common_error_positive_number">必须大于零</string>
     <string name="common_error_required">必填</string>
     <string name="common_error_update_interval">请输入不少于 0.25 小时的数值</string>
+    <string name="common_expanded">已展开</string>
     <string name="common_export_to_clipboard">导出到剪贴板</string>
+    <string name="common_failed">失败</string>
     <string name="common_import_from_clipboard">从剪贴板导入</string>
     <string name="common_ipv4">IPv4</string>
     <string name="common_ipv6">IPv6</string>
     <string name="common_merge_import">合并导入</string>
     <string name="common_more">更多</string>
     <string name="common_more_actions">更多操作</string>
+    <string name="common_no_matches">无匹配结果</string>
     <string name="common_not_specified">不指定</string>
     <string name="common_ok">确定</string>
+    <string name="common_remarks">别名</string>
     <string name="common_replace">替换</string>
     <string name="common_replace_existing">替换现有</string>
     <string name="common_restore">恢复</string>
@@ -64,10 +69,12 @@
     <string name="common_search">搜索</string>
     <string name="common_share">分享</string>
     <string name="common_tcp">TCP</string>
+    <string name="common_timeout">超时</string>
     <string name="common_udp">UDP</string>
     <string name="common_unavailable">不可用</string>
     <string name="common_unknown">未知</string>
     <string name="common_update">更新</string>
+    <string name="string_list_empty">还没有添加条目</string>
     <string name="string_list_item_empty">条目不能为空</string>
     <string name="string_list_line_error">第 %1$d 行：%2$s</string>
     <string name="string_list_pending_value">请先完成当前值的添加或编辑，再保存</string>
@@ -109,13 +116,11 @@
     <!-- Monitoring - Overview -->
     <string name="monitor_copy_value">复制数值</string>
     <string name="monitor_data_stale">数据可能已过期</string>
-    <string name="monitor_data_unavailable">数据不可用</string>
     <string name="monitor_filter_app">应用</string>
     <string name="monitor_filter_direct">直连</string>
     <string name="monitor_filter_dns">DNS</string>
     <string name="monitor_filter_proxy">代理</string>
     <string name="monitor_loading">正在读取实时数据…</string>
-    <string name="monitor_milliseconds">%1$d ms</string>
     <string name="monitor_no_samples">暂无采样；暂停期间留空。</string>
     <string name="monitor_rate_pair">↑ %1$s · ↓ %2$s</string>
     <string name="monitor_refresh">刷新</string>
@@ -151,7 +156,6 @@
     <string name="monitor_connections_focus_routes">代理 %1$d · 直连 %2$d</string>
     <string name="monitor_connections_network">网络协议</string>
     <string name="monitor_connections_protocol">嗅探协议</string>
-    <string name="monitor_connections_no_match">没有匹配的连接</string>
     <string name="monitor_connections_pause">暂停连接监控</string>
     <string name="monitor_connections_process">来源进程</string>
     <string name="monitor_connections_resume">继续连接监控</string>
@@ -172,9 +176,7 @@
     <string name="monitor_connections_unknown_source">未知来源</string>
     <string name="monitor_dns_cached">缓存</string>
     <string name="monitor_dns_empty">暂无 DNS 请求</string>
-    <string name="monitor_dns_elapsed">%1$d 毫秒</string>
     <string name="monitor_dns_answered">已响应</string>
-    <string name="monitor_dns_failed">失败</string>
     <string name="monitor_dns_filter">筛选</string>
     <string name="monitor_dns_filter_clear">清除筛选</string>
     <string name="monitor_dns_filter_upstream">按上游筛选</string>
@@ -191,13 +193,11 @@
     <string name="monitor_dns_detail_rcode">响应码</string>
     <string name="monitor_dns_detail_delay">延迟</string>
     <string name="monitor_dns_detail_answers">应答</string>
-    <string name="monitor_dns_no_match">无匹配请求</string>
     <string name="monitor_dns_pause">暂停 DNS 监控</string>
     <string name="monitor_dns_resume">继续 DNS 监控</string>
     <string name="monitor_dns_search">搜索 DNS 请求</string>
     <string name="monitor_dns_count">近期查询</string>
     <string name="monitor_dns_unsupported">当前核心不支持 DNS 事件</string>
-    <string name="monitor_dns_timeout">超时</string>
     <string name="monitor_dns_detail_answer_source">应答来源</string>
     <string name="monitor_dns_detail_outbound">出站</string>
     <string name="monitor_dns_detail_uid">Android UID</string>
@@ -281,7 +281,6 @@
     <string name="monitor_network_probe_exit">出口 IP</string>
     <string name="monitor_network_probe_entry_empty">无入口地址</string>
     <string name="monitor_network_probe_unsupported">当前核心不支持此检测。</string>
-    <string name="monitor_network_probe_group_missing">此策略组已不可用。</string>
     <string name="monitor_network_probe_runtime_changed">代理服务已变化，请重新检测。</string>
     <string name="monitor_network_probe_blocked">请求被策略组阻止。</string>
     <string name="monitor_network_probe_general">通用出口</string>
@@ -335,14 +334,11 @@
     <string name="sing_box_option_with_value">%1$s（%2$s）</string>
     <string name="sing_box_proxies_delay_failed">延迟测试失败</string>
     <string name="sing_box_proxies_delay_not_tested">未测试</string>
-    <string name="sing_box_proxies_delay_status_failed">失败</string>
     <string name="sing_box_proxies_delay_testing">测试中</string>
     <string name="sing_box_proxies_delay_testing_progress">%1$d/%2$d</string>
     <string name="sing_box_proxies_groups">代理组</string>
     <string name="sing_box_proxies_expand_groups">展开代理组</string>
     <string name="sing_box_proxies_group_test">整组测试</string>
-    <string name="sing_box_proxies_group_expanded">已展开</string>
-    <string name="sing_box_proxies_group_collapsed">已折叠</string>
     <string name="sing_box_proxies_loading">正在加载代理…</string>
     <string name="sing_box_proxies_jump_to_group">跳转到对应代理组</string>
     <string name="sing_box_proxies_locate_selected">定位当前选中节点</string>
@@ -350,10 +346,6 @@
     <string name="sing_box_proxies_option_group_layout_expandable">展开列表</string>
     <string name="sing_box_proxies_option_group_layout_tabs">顶栏标签页</string>
     <string name="sing_box_proxies_option_layout">代理布局</string>
-    <string name="sing_box_proxies_option_layout_auto">自动</string>
-    <string name="sing_box_proxies_option_layout_double">双列</string>
-    <string name="sing_box_proxies_option_layout_multiple">多列</string>
-    <string name="sing_box_proxies_option_layout_single">单列</string>
     <string name="sing_box_proxies_option_sort">代理排序</string>
     <string name="sing_box_proxies_option_sort_delay">延迟</string>
     <string name="sing_box_proxies_option_sort_name">名称</string>
@@ -376,7 +368,6 @@
     <string name="connection_test_unified_delay">统一延迟</string>
     <string name="connection_test_unified_delay_summary">计算 RTT，消除连接握手等带来的不同类型节点延迟差异</string>
     <string name="connection_test_url">测试链接</string>
-    <string name="connection_test_url_invalid">请输入合法的 HTTP 或 HTTPS 链接</string>
 
     <!-- Outbound groups -->
     <string name="error_outbound_group_share_file_creator_missing">分组导出文件创建请求器未注册</string>
@@ -419,14 +410,12 @@
     <string name="outbound_group_name_duplicate">%1$s(%2$d)</string>
     <string name="outbound_group_name_placeholder">留空则首次同步后自动命名</string>
     <string name="outbound_group_required">请选择分组</string>
-    <string name="outbound_group_share">分享</string>
     <string name="outbound_group_share_export_failed">分组导出失败</string>
     <string name="outbound_group_share_exported">分组已导出</string>
     <string name="outbound_group_share_file">导出链接到文件</string>
     <string name="outbound_group_share_subscription_qr">订阅二维码</string>
     <string name="outbound_group_share_subscription_url">复制订阅链接</string>
     <string name="outbound_group_status_checked_at">检查于 %1$s</string>
-    <string name="outbound_group_status_failed">失败</string>
     <string name="outbound_group_status_import_counts">导入 %1$d，跳过 %2$d，重复 %3$d</string>
     <string name="outbound_group_status_not_modified">未修改</string>
     <string name="outbound_group_status_partial">部分成功</string>
@@ -454,10 +443,8 @@
     <string name="outbound_group_update_interval">更新间隔（小时，可选）</string>
     <string name="outbound_group_update_interval_value">每 %1$s 小时</string>
     <string name="outbound_group_update_via_proxy">通过当前运行的代理更新</string>
-    <string name="outbound_group_url_invalid">请输入有效的 HTTP 或 HTTPS 地址</string>
     <string name="outbound_group_url_optional">订阅地址（可选）</string>
     <string name="subscription_alias_filter">别名正则过滤</string>
-    <string name="subscription_alias_filter_invalid">正则表达式无效。</string>
     <string name="outbound_group_user_agent">User-Agent</string>
     <string name="outbound_group_user_agent_clash_meta">Clash Meta</string>
     <string name="outbound_group_user_agent_custom">自定义</string>
@@ -498,7 +485,6 @@
     <plurals name="outbound_import_success">
         <item quantity="other">已导入 %1$d 个出站</item>
     </plurals>
-    <string name="outbound_management">出站管理</string>
     <string name="outbound_manual_add">添加出站</string>
     <string name="outbound_manual_edit">编辑出站</string>
     <string name="outbound_no_duplicates">未发现重复代理节点</string>
@@ -512,18 +498,14 @@
     <string name="outbound_option_layout_single">单列</string>
     <string name="outbound_options">出站选项</string>
     <string name="outbound_ping">PING</string>
-    <string name="outbound_ping_failed">失败</string>
     <string name="outbound_ping_group">PING 当前分组</string>
-    <string name="outbound_ping_latency">%1$d ms</string>
     <string name="outbound_ping_no_targets">当前分组没有可 PING 的服务器地址</string>
     <string name="outbound_ping_running">正在 PING</string>
     <plurals name="outbound_proxy_servers_deleted">
         <item quantity="other">已删除 %1$d 个代理节点</item>
     </plurals>
     <string name="outbound_qr_generate_failed">无法生成二维码</string>
-    <string name="outbound_remarks">别名</string>
     <string name="outbound_search">搜索别名、协议或服务器</string>
-    <string name="outbound_search_empty">没有匹配的出站</string>
     <string name="outbound_search_empty_summary">请尝试其他别名、协议或服务器。</string>
     <string name="outbound_share_json">复制 JSON</string>
     <string name="outbound_share_json_failed">无法复制出站配置 JSON</string>
@@ -535,7 +517,6 @@
     <string name="outbound_sort">排序</string>
     <string name="outbound_sort_latency">PING 延迟</string>
     <string name="outbound_sort_original">手动顺序</string>
-    <string name="outbound_sort_remarks">别名</string>
     <string name="outbound_sort_type">协议</string>
     <string name="settings_outbound_management">出站管理</string>
     <string name="settings_outbound_management_summary">导入、添加和编辑核心出站代理服务器</string>
@@ -545,7 +526,6 @@
     <string name="outbound_choice_with_group">%1$s（%2$s）</string>
     <string name="outbound_choice_with_type">%1$s（%2$s）</string>
     <string name="outbound_editor_field_invalid">%1$s 的值无效</string>
-    <string name="outbound_editor_field_required">%1$s不能为空</string>
     <string name="outbound_editor_http_path_host_conflict">请求路径与 Host 请求头只能设置其中一个。</string>
     <string name="outbound_editor_http_version_auto">自动</string>
     <string name="outbound_editor_http_version_path_or_host_conflict">设置请求路径或 Host 请求头时必须使用 HTTP/1.1。</string>
@@ -558,7 +538,6 @@
     <string name="outbound_editor_list_hint">每行一项，也可以使用逗号分隔</string>
     <string name="outbound_editor_port_invalid">端口必须在 1 到 65535 之间</string>
     <string name="outbound_editor_reality_ech_conflict">REALITY 与 ECH 不能同时启用。</string>
-    <string name="outbound_editor_reference_unavailable">所选%1$s不可用</string>
     <string name="outbound_editor_section_dial">拨号</string>
     <string name="outbound_editor_section_dial_summary">可选的接口、解析器、超时和网络策略</string>
     <string name="outbound_editor_section_identity">标识</string>
@@ -804,7 +783,6 @@
     <string name="selector_editor_match_groups">匹配分组</string>
     <string name="selector_editor_match_all_groups">全部分组</string>
     <string name="selector_editor_node_name_regex">节点名称正则表达式</string>
-    <string name="selector_editor_node_name_regex_required">请输入正则表达式</string>
     <plurals name="selector_editor_node_name_matches">
         <item quantity="other">匹配到 %1$d 个节点</item>
     </plurals>
@@ -815,9 +793,6 @@
     <string name="selector_editor_nodes_only">仅节点</string>
     <string name="selector_editor_regex_disable">关闭正则表达式搜索</string>
     <string name="selector_editor_regex_enable">启用正则表达式搜索</string>
-    <string name="selector_editor_regex_invalid">正则表达式无效</string>
-    <string name="selector_editor_remarks">别名</string>
-    <string name="selector_editor_remarks_required">请输入别名</string>
     <string name="selector_editor_search_targets">搜索可用出站</string>
     <string name="selector_editor_select_all_matches">全选匹配的出站</string>
     <string name="selector_editor_type">选择器类型</string>
@@ -842,13 +817,11 @@
     <string name="selector_editor_urltest_tolerance_summary">延迟差超过此值才切换；留空或 0 表示 50ms</string>
     <string name="selector_editor_urltest_tolerance_invalid">请输入 0 到 65535 之间的整数</string>
     <string name="selector_editor_urltest_url">测试地址</string>
-    <string name="selector_editor_urltest_url_invalid">请输入有效的 HTTP 或 HTTPS 地址</string>
     <string name="selector_empty">暂无自定义选择器</string>
     <string name="selector_empty_summary">创建 Selector 或 URLTest，自由组合当前所有可用的托管出站。</string>
     <string name="selector_group_disabled">分组已停用</string>
     <string name="selector_managed_section">托管分组选择器</string>
     <string name="selector_managed_summary">成员随对应的出站分组自动更新。</string>
-    <string name="selector_management">选择器管理</string>
     <plurals name="selector_member_count">
         <item quantity="other">%1$d 个出站</item>
     </plurals>
@@ -856,7 +829,6 @@
     <string name="selector_save_failed">选择器保存失败</string>
     <string name="selector_saved">选择器已保存</string>
     <string name="selector_search">搜索选择器、URLTest 或出站</string>
-    <string name="selector_search_empty">没有匹配的选择器</string>
     <string name="selector_search_empty_summary">请尝试其他选择器、URLTest 或出站名称。</string>
     <string name="selector_target_direct">直连</string>
     <string name="selector_target_endpoint">托管端点</string>
@@ -864,7 +836,6 @@
     <string name="selector_target_group_selector">分组 Selector</string>
     <string name="selector_target_locked_by_group">已由应用分组选中并锁定</string>
     <string name="selector_target_outbound">托管出站</string>
-    <string name="selector_target_unavailable">不可用出站</string>
     <string name="selector_type_selector">Selector</string>
     <string name="selector_type_urltest">URLTest</string>
     <string name="settings_selector_management">选择器管理</string>
@@ -887,7 +858,6 @@
     <string name="endpoint_editor_json_invalid">请输入有效的端点 JSON 对象</string>
     <string name="endpoint_editor_json_summary">按当前 sing-box 端点结构填写字段，内部标识由应用管理。</string>
     <string name="endpoint_editor_missing">该端点已不存在。</string>
-    <string name="endpoint_editor_remarks">别名</string>
     <string name="endpoint_editor_type">端点类型</string>
     <string name="endpoint_empty">暂无托管端点</string>
     <string name="endpoint_empty_summary">添加受支持的 sing-box 端点，或导入端点 JSON。</string>
@@ -899,9 +869,7 @@
     <plurals name="endpoint_import_success">
         <item quantity="other">已导入 %1$d 个端点</item>
     </plurals>
-    <string name="endpoint_management">端点管理</string>
     <string name="endpoint_search">搜索别名或端点类型</string>
-    <string name="endpoint_search_empty">没有匹配的端点</string>
     <string name="endpoint_search_empty_summary">请尝试其他别名或端点类型。</string>
     <string name="endpoint_type_masque_client">MASQUE Client</string>
     <string name="endpoint_type_masque_client_summary">通过 HTTP 建立 IP 代理连接（CONNECT-IP）</string>
@@ -985,7 +953,6 @@
     <string name="rule_section_source">来源</string>
 
     <!-- DNS -->
-    <string name="dns_management_title">DNS 管理</string>
     <plurals name="dns_rule_count">
         <item quantity="other">%1$d 条规则</item>
     </plurals>
@@ -993,9 +960,7 @@
     <string name="dns_rule_delete_title">删除 DNS 规则？</string>
     <string name="dns_rule_enable_failed">无法启用 DNS 规则，请查看错误日志了解详情。</string>
     <string name="dns_rule_evaluation_fallback">评估规则 %1$d</string>
-    <string name="dns_rule_remarks">别名</string>
     <string name="dns_rule_save_failed">无法保存 DNS 规则，请查看错误日志了解详情。</string>
-    <string name="dns_rule_unnamed">未命名规则</string>
     <string name="dns_rules_empty">暂无 DNS 规则</string>
     <string name="dns_rules_empty_summary">添加规则以控制 DNS 请求的匹配条件和处理动作。</string>
     <string name="dns_settings_entry_summary">配置 DNS 服务器、缓存与解析行为</string>
@@ -1014,7 +979,6 @@
     <string name="settings_dns_any">不限</string>
     <string name="settings_dns_cache_capacity">LRU 缓存容量</string>
     <string name="settings_dns_cache_capacity_invalid">请输入 0 到 4294967295 之间的整数，或留空</string>
-    <string name="settings_dns_cidr_invalid">无效 CIDR</string>
     <string name="settings_dns_client_subnet">客户端子网（可选）</string>
     <string name="settings_dns_configuration_servers_empty">没有支持此条件的 DNS 服务器</string>
     <string name="settings_dns_configuration_values_required">请添加匹配值，或取消选择此服务器</string>
@@ -1031,10 +995,8 @@
     <string name="settings_dns_edit_server">编辑 DNS 服务器</string>
     <string name="settings_dns_endpoint">端点</string>
     <string name="settings_dns_endpoint_fallback">未命名端点</string>
-    <string name="settings_dns_endpoint_unavailable">所选端点不可用</string>
     <string name="settings_dns_extra_records">附加记录</string>
     <string name="settings_dns_fake_ip_range">FakeIP 地址池</string>
-    <string name="settings_dns_field_required">此字段不能为空</string>
     <string name="settings_dns_final">默认 DNS 服务器</string>
     <string name="settings_dns_final_required">请选择默认 DNS 服务器</string>
     <string name="settings_dns_final_summary">处理普通 DNS 查询</string>
@@ -1048,7 +1010,6 @@
     <string name="settings_dns_interface">网络接口（可选）</string>
     <string name="settings_dns_interfaces">网络接口</string>
     <string name="settings_dns_invert">反转匹配结果</string>
-    <string name="settings_dns_list_empty">还没有添加条目</string>
     <string name="settings_dns_logical_enabled_condition_required">请至少启用一个条件。</string>
     <string name="settings_dns_logical_invalid_condition">每个条件都必须包含有效的匹配项。</string>
     <string name="settings_dns_management">DNS 管理</string>
@@ -1071,18 +1032,14 @@
     <string name="settings_dns_optimistic_cache">乐观 DNS 缓存</string>
     <string name="settings_dns_optimistic_cache_summary">缓存过期后立即返回旧结果并在后台刷新</string>
     <string name="settings_dns_outbound_proxy">前置代理</string>
-    <string name="settings_dns_outbound_proxy_unavailable">所选前置代理不可用</string>
     <string name="settings_dns_port_invalid">端口范围应为 0 到 65535</string>
     <string name="settings_dns_predefined_hosts">预定义 Hosts</string>
     <string name="settings_dns_predefined_hosts_format">格式：「域名=地址1,地址2,…」</string>
     <string name="settings_dns_prefer_go">优先使用 Go 解析器</string>
-    <string name="settings_dns_reject_method">拒绝方式</string>
-    <string name="settings_dns_reject_method_drop">丢弃</string>
     <string name="settings_dns_resolved_service">Resolved 服务</string>
     <string name="settings_dns_response_code">响应码</string>
     <string name="settings_dns_response_ip_match_summary">请选择已评估的响应，以匹配其中的地址。</string>
     <string name="settings_dns_rewrite_ttl">重写 TTL（可选）</string>
-    <string name="settings_dns_rule_action">动作</string>
     <string name="settings_dns_rule_map_values_summary">按「名称=地址,地址」格式添加条目</string>
     <string name="settings_dns_rule_match">匹配条件</string>
     <string name="settings_dns_rule_match_all">匹配所有请求</string>
@@ -1091,7 +1048,6 @@
     <string name="settings_dns_rule_section_response">响应</string>
     <string name="settings_dns_rule_timeout">规则超时时间（可选）</string>
     <string name="settings_dns_rule_value_invalid">无效的匹配值</string>
-    <string name="settings_dns_rule_values_empty">暂无匹配值</string>
     <string name="settings_dns_search_domain_match_summary">填写完整搜索域，忽略大小写和末尾的点。每个已选服务器均须匹配至少一个值。</string>
     <string name="settings_dns_section_basic">基础</string>
     <string name="settings_dns_section_servers">DNS 服务器</string>
@@ -1102,7 +1058,6 @@
     <string name="settings_dns_server_identity_invalid">DNS 服务器标识无效</string>
     <string name="settings_dns_server_path">请求路径（可选）</string>
     <string name="settings_dns_server_port">服务器端口（可选）</string>
-    <string name="settings_dns_server_remarks">别名</string>
     <string name="settings_dns_server_required">至少需要一个有效的 DNS 服务器</string>
     <string name="settings_dns_server_type">服务器类型</string>
     <string name="settings_dns_server_type_dhcp">DHCP</string>
@@ -1118,7 +1073,6 @@
     <string name="settings_dns_server_type_resolved">Resolved</string>
     <string name="settings_dns_server_type_tailscale">Tailscale</string>
     <string name="settings_dns_server_type_tls">TLS</string>
-    <string name="settings_dns_servers_empty">还没有添加 DNS 服务器</string>
     <string name="settings_dns_store_dns">持久化 DNS 缓存</string>
     <string name="settings_dns_store_dns_summary">将 DNS 缓存保存到磁盘，重启后仍然有效</string>
     <string name="settings_dns_store_fake_ip">持久化 FakeIP 映射</string>
@@ -1165,7 +1119,6 @@
     <string name="routing_ip_cidr">目标 IP CIDR</string>
     <string name="routing_ip_is_private">目标为私有 IP</string>
     <string name="routing_ip_version_any">不限</string>
-    <string name="routing_list_empty">暂无内容</string>
     <string name="routing_logical_mode">匹配方式</string>
     <string name="routing_logical_mode_and">全部满足</string>
     <string name="routing_logical_mode_and_short">AND</string>
@@ -1202,7 +1155,6 @@
         <item quantity="other">%1$d 条规则</item>
     </plurals>
     <string name="routing_rule_enable_failed">无法启用路由规则，请查看错误日志了解详情。</string>
-    <string name="routing_rule_remarks">别名</string>
     <string name="routing_rule_sets_empty">「资源管理」中还没有本地 .srs 或 .json 规则集</string>
     <string name="routing_rule_type">规则类型</string>
     <string name="routing_rule_type_default">字段匹配</string>
@@ -1232,7 +1184,6 @@
     <string name="routing_settings_strategy_hybrid">混合</string>
     <string name="routing_settings_summary">配置接口检测、网络选择与进程查找</string>
     <string name="routing_settings_title">路由设置</string>
-    <string name="routing_title">路由管理</string>
     <string name="routing_unnamed_condition">未命名条件</string>
     <string name="routing_unnamed_rule">未命名规则</string>
     <string name="settings_routing_management">路由管理</string>
@@ -1247,7 +1198,6 @@
     <string name="routing_preferred_by_empty">没有可提供首选路由的端点</string>
 
     <!-- Run mode and proxy service -->
-    <string name="proxy_error_dialog_copied">已复制到剪贴板</string>
     <string name="proxy_error_dialog_copy">复制日志</string>
     <string name="proxy_error_dialog_details">错误详情</string>
     <string name="proxy_error_dialog_device_info">设备与系统</string>
@@ -1403,17 +1353,13 @@
     <string name="settings_external_interfaces_summary">选择允许外部入站流量的网络共享类型</string>
     <string name="settings_external_interfaces_usb">USB 网络共享</string>
     <string name="settings_external_interfaces_wifi">Wi-Fi 热点</string>
-    <string name="settings_tun_shared_network">网络共享设置</string>
     <string name="settings_tun_shared_network_description">每项填写一个实际的下游接口名（如 ap0、rndis0、rmnet0 或 ppp0）。不支持通配符和 loopback。</string>
-    <string name="settings_tun_shared_network_empty">尚未配置下游接口</string>
     <string name="settings_tun_shared_network_input">下游接口名称</string>
     <string name="settings_tun_shared_network_invalid">无效的接口名</string>
-    <string name="settings_tun_shared_network_none">未启用</string>
     <string name="settings_tun_shared_network_selected">已配置 {count} 个接口</string>
 
     <!-- Interface exclusions -->
     <string name="settings_ignored_interfaces">忽略接口设置</string>
-    <string name="settings_ignored_interfaces_empty">尚未配置忽略接口</string>
     <string name="settings_ignored_interfaces_input">接口名称</string>
     <string name="settings_ignored_interfaces_invalid">请输入 1–15 个 UTF-8 字节，不能包含空格、控制字符、斜杠、引号或反斜杠。使用 + 匹配前缀时，前面需要有名称。</string>
     <string name="settings_ignored_interfaces_none">未选择</string>
@@ -1422,9 +1368,7 @@
 
     <!-- Private addresses -->
     <string name="settings_private_addresses">私有地址设置</string>
-    <string name="settings_private_addresses_empty">还没有添加 CIDR 地址</string>
     <string name="settings_private_addresses_input">CIDR 地址</string>
-    <string name="settings_private_addresses_invalid">无效 CIDR</string>
     <string name="settings_private_addresses_none">未配置</string>
     <string name="settings_private_addresses_selected">已配置 {count} 条</string>
     <string name="settings_private_addresses_summary">私有地址不会进入代理核心，若需要请添加到下方</string>
@@ -1583,7 +1527,6 @@
     <string name="settings_resource_files_catalog_existing">已存在</string>
     <string name="settings_resource_files_catalog_load_failed">文件列表加载失败</string>
     <string name="settings_resource_files_catalog_loading">正在获取最新文件列表…</string>
-    <string name="settings_resource_files_catalog_no_results">没有匹配的文件</string>
     <string name="settings_resource_files_catalog_partial">已下载 {success} 个资源文件，{failed} 个失败，可在列表中重试</string>
     <string name="settings_resource_files_catalog_search">搜索文件名</string>
     <plurals name="settings_resource_files_catalog_status">
@@ -1602,7 +1545,6 @@
     <string name="settings_resource_files_deleted">{name} 已删除</string>
     <string name="settings_resource_files_files">资源文件</string>
     <string name="settings_resource_cidr_editor_hint">每行填写一个同地址族的 CIDR，使用 # 添加注释。</string>
-    <string name="settings_resource_cidr_editor_unavailable">此资源文件不可用</string>
     <string name="settings_resource_cidr_editor_empty">资源文件不能为空白</string>
     <string name="settings_resource_cidr_editor_invalid_line">第 %1$d 行的 CIDR 格式或地址族不正确</string>
     <string name="settings_resource_cidr_editor_save_failed">无法保存此资源文件</string>
@@ -1634,7 +1576,6 @@
     <string name="settings_resource_hosts_editor_content_summary">每行填写一个 IP 地址及其对应的主机名，以 # 开头的部分为注释。</string>
     <string name="settings_resource_hosts_editor_invalid">第 %1$d 行 Hosts 条目无效，请填写 IP 地址及其对应的主机名。</string>
     <string name="settings_resource_hosts_editor_loading">正在加载 Hosts 文件…</string>
-    <string name="settings_resource_hosts_editor_missing">该 Hosts 资源文件不可用</string>
     <string name="settings_resource_hosts_editor_save_failed">无法保存该 Hosts 文件</string>
     <string name="settings_resource_hosts_editor_title">修改 Hosts 文件</string>
     <string name="settings_resource_editor_changed">文件打开后已发生变化，请重新进入编辑器后再保存。</string>
@@ -1649,7 +1590,6 @@
     <string name="settings_resource_json_editor_invalid_rules">rules 必须是仅包含规则对象的数组</string>
     <string name="settings_resource_json_editor_invalid_version">version 必须是 1 至 5 的整数</string>
     <string name="settings_resource_json_editor_loading">正在加载规则集…</string>
-    <string name="settings_resource_json_editor_missing">该 JSON 规则集不可用</string>
     <string name="settings_resource_json_editor_save_failed">无法保存该 JSON 规则集</string>
     <string name="settings_resource_json_editor_saved">%1$s 已保存</string>
     <string name="settings_resource_json_editor_summary">sing-box 源格式规则集</string>
@@ -1706,7 +1646,6 @@
     <plurals name="settings_search_match_count">
         <item quantity="other">匹配 %1$d 个设置项</item>
     </plurals>
-    <string name="settings_search_no_results">没有匹配的设置项</string>
     <string name="settings_search_results">搜索结果</string>
     <string name="settings_title">设置</string>
     <string name="settings_tools">工具</string>

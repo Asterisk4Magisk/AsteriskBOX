@@ -233,13 +233,7 @@ internal fun settingsTopLevelSearchItems(
         ) else null,
         SettingsSearchItem(
             SettingsSectionId.Tproxy,
-            stringResource(
-                if (useTunSharedNetwork) {
-                    R.string.settings_tun_shared_network
-                } else {
-                    R.string.settings_external_interfaces
-                },
-            ),
+            stringResource(R.string.settings_external_interfaces),
             externalInterfacesSummary,
         ),
         if (useTunSharedNetwork) {
@@ -338,13 +332,7 @@ internal fun settingsNestedSearchEntries(
     val sniffer = stringResource(R.string.settings_sniffer)
     val localProxy = stringResource(R.string.settings_local_proxy)
     val tun = stringResource(R.string.settings_tun)
-    val externalInterfaces = stringResource(
-        if (useTunSharedNetwork) {
-            R.string.settings_tun_shared_network
-        } else {
-            R.string.settings_external_interfaces
-        },
-    )
+    val externalInterfaces = stringResource(R.string.settings_external_interfaces)
 
     val dnsItems = listOf(
         stringResource(R.string.settings_vpn_local_dns),

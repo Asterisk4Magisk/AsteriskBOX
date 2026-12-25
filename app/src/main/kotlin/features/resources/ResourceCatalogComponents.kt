@@ -355,7 +355,7 @@ private fun ResourceCatalogLoaded(
                             if (entries.isEmpty()) {
                                 R.string.settings_resource_files_catalog_empty
                             } else {
-                                R.string.settings_resource_files_catalog_no_results
+                                R.string.common_no_matches
                             },
                         ),
                         style = MaterialTheme.typography.bodyMedium,

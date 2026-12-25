@@ -138,8 +138,8 @@ internal fun OutboundCard(
                     delayText = when {
                         pinging -> stringResource(R.string.outbound_ping_running)
                         latencyMillis == null -> stringResource(R.string.sing_box_proxies_delay_not_tested)
-                        latencyMillis < 0L -> stringResource(R.string.outbound_ping_failed)
-                        else -> stringResource(R.string.outbound_ping_latency, latencyMillis)
+                        latencyMillis < 0L -> stringResource(R.string.common_failed)
+                        else -> stringResource(R.string.monitor_milliseconds, latencyMillis)
                     },
                     delayColor = outboundPingColor(latencyMillis),
                     testing = pinging,

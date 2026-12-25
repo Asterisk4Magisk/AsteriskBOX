@@ -259,7 +259,7 @@ internal fun OutboundGroupEditorSheet(
                         onValueChange = { urlInput = it },
                         label = { Text(stringResource(R.string.outbound_group_url_optional)) },
                         supportingText = if (!validUrl) {
-                            { Text(stringResource(R.string.outbound_group_url_invalid)) }
+                            { Text(stringResource(R.string.common_error_invalid_url)) }
                         } else {
                             null
                         },
@@ -286,7 +286,7 @@ internal fun OutboundGroupEditorSheet(
                             onValueChange = { aliasFilterInput = it },
                             label = { Text(stringResource(R.string.subscription_alias_filter)) },
                             supportingText = if (!validAliasFilter) {
-                                { Text(stringResource(R.string.subscription_alias_filter_invalid)) }
+                                { Text(stringResource(R.string.common_error_invalid_regex)) }
                             } else null,
                             isError = !validAliasFilter,
                             singleLine = true,

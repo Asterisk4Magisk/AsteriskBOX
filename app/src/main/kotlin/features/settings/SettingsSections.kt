@@ -672,7 +672,7 @@ internal fun SettingsProxyModeSections(
                     exit = AsteriskMotion.contentExit(),
                 ) {
                     ArrowPreference(
-                        title = stringResource(R.string.settings_tun_shared_network),
+                        title = stringResource(R.string.settings_external_interfaces),
                         icon = Icons.Rounded.Cable,
                         summary = externalInterfacesSummary,
                         onClick = onOpenExternalInterfaces,

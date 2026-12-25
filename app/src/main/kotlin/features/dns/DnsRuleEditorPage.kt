@@ -204,7 +204,7 @@ internal fun DnsRuleEditorPage(
         onEditChild = ::editChild,
         nested = nested,
         editorPane = if (nested) null else EditorPagePane(
-            title = stringResource(R.string.dns_management_title),
+            title = stringResource(R.string.settings_dns_management),
             entries = appState.dnsRules.mapIndexed { index, rule ->
                 EditorListItem(rule.id, rule.remarks.ifBlank { "$unnamedRule ${index + 1}" })
             },

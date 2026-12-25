@@ -488,12 +488,9 @@ private fun OutboundFieldSpec.localizedLabel(): String {
 }
 
 @Composable
-private fun OutboundEditorValidationError.localizedMessage(field: OutboundFieldSpec): String =
+private fun OutboundEditorValidationError.localizedMessage(field: OutboundFieldSpec): String? =
     when (reason) {
-        OutboundEditorValidationReason.REQUIRED -> stringResource(
-            R.string.outbound_editor_field_required,
-            field.localizedLabel(),
-        )
+        OutboundEditorValidationReason.REQUIRED -> stringResource(R.string.common_error_required)
         OutboundEditorValidationReason.INVALID_VALUE ->
             stringResource(R.string.outbound_editor_field_invalid, field.localizedLabel())
         OutboundEditorValidationReason.REALITY_ECH_CONFLICT ->
@@ -504,10 +501,7 @@ private fun OutboundEditorValidationError.localizedMessage(field: OutboundFieldS
             R.string.outbound_editor_integer_invalid,
             field.localizedLabel(),
         )
-        OutboundEditorValidationReason.INVALID_REFERENCE -> stringResource(
-            R.string.outbound_editor_reference_unavailable,
-            field.localizedLabel(),
-        )
+        OutboundEditorValidationReason.INVALID_REFERENCE -> null
         OutboundEditorValidationReason.HTTP_PATH_HOST_CONFLICT ->
             stringResource(R.string.outbound_editor_http_path_host_conflict)
         OutboundEditorValidationReason.HTTP_VERSION_PATH_OR_HOST_CONFLICT ->

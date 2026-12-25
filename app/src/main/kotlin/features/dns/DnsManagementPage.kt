@@ -153,7 +153,7 @@ internal fun DnsManagementPage(
             AsteriskTopAppBar(
                 title = {
                     Column {
-                        Text(stringResource(R.string.dns_management_title))
+                        Text(stringResource(R.string.settings_dns_management))
                         val countMotion = AsteriskMotion.fastEffects<Float>()
                         AnimatedContent(
                             targetState = appState.dnsRules.size,
@@ -394,7 +394,7 @@ private fun DnsRuleCard(
         stringResource(R.string.settings_dns_summary_pair, actionLabel, target)
     } ?: actionLabel
     RuleManagementCard(
-        title = rule.remarks.ifBlank { stringResource(R.string.dns_rule_unnamed) },
+        title = rule.remarks.ifBlank { stringResource(R.string.routing_unnamed_rule) },
         summary = actionSummary,
         displayedEnabled = displayedEnabled,
         enablePending = enablePending,

@@ -270,7 +270,7 @@ internal fun EndpointEditorPage(
             onSave = ::save,
             backdrop = backdrop,
             editorPane = EditorPagePane(
-                title = stringResource(R.string.endpoint_management),
+                title = stringResource(R.string.settings_endpoint_management),
                 entries = appState.endpoints.map { endpoint ->
                     EditorListItem(endpoint.id, endpoint.remarks.ifBlank { endpointTypeTitle(endpoint.type) })
                 },
@@ -371,7 +371,7 @@ internal fun EndpointEditorPage(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(horizontal = 16.dp, vertical = 6.dp),
-                                    label = { Text(stringResource(R.string.endpoint_editor_remarks)) },
+                                    label = { Text(stringResource(R.string.common_remarks)) },
                                     singleLine = true,
                                     shape = AsteriskShapeTokens.InnerContainer,
                                 )

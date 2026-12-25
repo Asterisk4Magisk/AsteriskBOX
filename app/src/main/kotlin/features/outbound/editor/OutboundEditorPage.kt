@@ -252,7 +252,7 @@ internal fun OutboundEditorPage(
             }
         }
         EditorListPane(
-            title = stringResource(R.string.outbound_management),
+            title = stringResource(R.string.settings_outbound_management),
             entries = groupEntries,
             selectedId = editing?.id,
             padding = contentPadding,
@@ -282,7 +282,7 @@ internal fun OutboundEditorPage(
                             OutlinedTextField(
                                 value = remarks,
                                 onValueChange = { remarks = it },
-                                label = { Text(stringResource(R.string.outbound_remarks)) },
+                                label = { Text(stringResource(R.string.common_remarks)) },
                                 singleLine = true,
                                 shape = AsteriskShapeTokens.InnerContainer,
                                 modifier = Modifier

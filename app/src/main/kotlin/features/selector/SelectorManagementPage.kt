@@ -258,7 +258,7 @@ internal fun SelectorManagementPage(padding: PaddingValues) {
                     placeholder = stringResource(R.string.selector_search),
                     title = {
                         Column {
-                            Text(stringResource(R.string.selector_management))
+                            Text(stringResource(R.string.settings_selector_management))
                             AnimatedContent(
                                 targetState = count,
                                 transitionSpec = AsteriskMotion.fadeThrough(countMotion),
@@ -624,7 +624,7 @@ private fun SelectorEmptyState(hasQuery: Boolean) {
             )
             Text(
                 stringResource(
-                    if (hasQuery) R.string.selector_search_empty else R.string.selector_empty,
+                    if (hasQuery) R.string.common_no_matches else R.string.selector_empty,
                 ),
                 style = MaterialTheme.typography.titleMedium,
             )
@@ -940,10 +940,10 @@ internal fun SelectorEditorScaffold(
                 OutlinedTextField(
                     value = remarks,
                     onValueChange = { remarks = it },
-                    label = { Text(stringResource(R.string.selector_editor_remarks)) },
+                    label = { Text(stringResource(R.string.common_remarks)) },
                     isError = normalizedRemarks.isEmpty(),
                     supportingText = if (normalizedRemarks.isEmpty()) {
-                        { Text(stringResource(R.string.selector_editor_remarks_required)) }
+                        { Text(stringResource(R.string.common_error_required)) }
                     } else {
                         null
                     },
@@ -1082,7 +1082,7 @@ internal fun SelectorEditorScaffold(
                                     {
                                         Text(
                                             stringResource(
-                                                R.string.selector_editor_urltest_url_invalid,
+                                                R.string.common_error_invalid_url,
                                             ),
                                         )
                                     }
@@ -1172,7 +1172,7 @@ internal fun SelectorEditorScaffold(
                     items = defaultOptionTags.map { member ->
                         member?.let { tag ->
                             targetsByTag[tag]?.displayLabel()
-                        } ?: stringResource(R.string.selector_target_unavailable)
+                        } ?: stringResource(R.string.common_unavailable)
                     },
                     selectedIndex = if (effectiveMembers.isEmpty()) {
                         0
@@ -1219,9 +1219,9 @@ internal fun SelectorEditorScaffold(
                         Text(
                             when {
                                 nodeNameRegex.isEmpty() ->
-                                    stringResource(R.string.selector_editor_node_name_regex_required)
+                                    stringResource(R.string.common_error_required)
                                 nodeNameRegexInvalid ->
-                                    stringResource(R.string.selector_editor_regex_invalid)
+                                    stringResource(R.string.common_error_invalid_regex)
                                 else -> pluralStringResource(
                                     R.plurals.selector_editor_node_name_matches,
                                     regexMemberTags.size,
@@ -1294,7 +1294,7 @@ internal fun SelectorEditorScaffold(
                     isError = searchInvalid,
                     supportingText = if (searchInvalid) {
                         {
-                            Text(stringResource(R.string.selector_editor_regex_invalid))
+                            Text(stringResource(R.string.common_error_invalid_regex))
                         }
                     } else {
                         null
@@ -1631,23 +1631,24 @@ private fun SelectorTargetRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    stringResource(
-                        when (target.kind) {
-                            SelectorTargetKind.Group -> R.string.selector_target_group
-                            SelectorTargetKind.GroupSelector -> R.string.selector_target_group_selector
-                            SelectorTargetKind.Selector -> R.string.selector_type_selector
-                            SelectorTargetKind.UrlTest -> R.string.selector_type_urltest
-                            SelectorTargetKind.Outbound -> R.string.selector_target_outbound
-                            SelectorTargetKind.Endpoint -> R.string.selector_target_endpoint
-                            SelectorTargetKind.Direct -> R.string.selector_target_direct
-                            SelectorTargetKind.GlobalSelector -> R.string.selector_type_selector
-                            SelectorTargetKind.Unavailable -> R.string.selector_target_unavailable
-                        },
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                val typeLabel = when (target.kind) {
+                    SelectorTargetKind.Group -> R.string.selector_target_group
+                    SelectorTargetKind.GroupSelector -> R.string.selector_target_group_selector
+                    SelectorTargetKind.Selector -> R.string.selector_type_selector
+                    SelectorTargetKind.UrlTest -> R.string.selector_type_urltest
+                    SelectorTargetKind.Outbound -> R.string.selector_target_outbound
+                    SelectorTargetKind.Endpoint -> R.string.selector_target_endpoint
+                    SelectorTargetKind.Direct -> R.string.selector_target_direct
+                    SelectorTargetKind.GlobalSelector -> R.string.selector_type_selector
+                    SelectorTargetKind.Unavailable -> null
+                }
+                if (typeLabel != null) {
+                    Text(
+                        stringResource(typeLabel),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             Checkbox(
                 checked = selected,
@@ -1662,7 +1663,7 @@ private fun SelectorTargetRow(
 private fun SelectorTarget.displayLabel(): String = when (kind) {
     SelectorTargetKind.Direct -> stringResource(R.string.routing_direct)
     SelectorTargetKind.GlobalSelector -> stringResource(R.string.routing_global)
-    SelectorTargetKind.Unavailable -> stringResource(R.string.selector_target_unavailable)
+    SelectorTargetKind.Unavailable -> stringResource(R.string.common_unavailable)
     else -> groupName?.let { group ->
         stringResource(R.string.outbound_choice_with_group, label, group)
     } ?: label

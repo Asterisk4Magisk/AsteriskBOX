@@ -95,7 +95,7 @@ internal fun OutboundPage(
                     )
                     Text(
                         text = stringResource(
-                            if (hasQuery) R.string.outbound_search_empty else R.string.outbound_empty,
+                            if (hasQuery) R.string.common_no_matches else R.string.outbound_empty,
                         ),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

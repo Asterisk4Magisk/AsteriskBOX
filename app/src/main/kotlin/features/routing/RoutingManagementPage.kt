@@ -168,7 +168,7 @@ internal fun RoutingManagementPage(
             AsteriskTopAppBar(
                 title = {
                     Column {
-                        Text(stringResource(R.string.routing_title))
+                        Text(stringResource(R.string.settings_routing_management))
                         val countMotion = AsteriskMotion.fastEffects<Float>()
                         AnimatedContent(
                             targetState = appState.routeRules.size,
@@ -557,7 +557,7 @@ internal fun RouteRuleEditorScaffold(
                             if (nested) {
                                 R.string.routing_condition_name
                             } else {
-                                R.string.routing_rule_remarks
+                                R.string.common_remarks
                             },
                         ),
                         errorText = null,
@@ -1310,7 +1310,6 @@ private fun RouteStringList(
         values = values,
         description = description,
         onValuesChange = onChange,
-        emptyText = stringResource(R.string.routing_list_empty),
         validateInput = validate,
         onPendingChange = onPendingChange,
         horizontalPadding = 0.dp,

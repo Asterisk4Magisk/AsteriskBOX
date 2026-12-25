@@ -443,7 +443,7 @@ internal fun OutboundListPage(
                     placeholder = stringResource(R.string.outbound_search),
                     title = {
                         Column {
-                            Text(stringResource(R.string.outbound_management))
+                            Text(stringResource(R.string.settings_outbound_management))
                             val countEffectsMotion = AsteriskMotion.fastEffects<Float>()
                             AnimatedContent(
                                 targetState = visibleCount,

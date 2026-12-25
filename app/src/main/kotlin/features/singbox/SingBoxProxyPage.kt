@@ -963,7 +963,7 @@ private fun SingBoxProxyGroupCard(
     pulseHighlightId: Long = 0L,
 ) {
     val expansionState = stringResource(
-        if (expanded) R.string.sing_box_proxies_group_expanded else R.string.sing_box_proxies_group_collapsed,
+        if (expanded) R.string.common_expanded else R.string.common_collapsed,
     )
     AsteriskExpressiveCard(
         selected = expanded,
@@ -1231,10 +1231,10 @@ private fun SingBoxProxyOptionsMenu(
     }
     val layoutLabel = stringResource(
         when (layout) {
-            SingBoxProxyLayoutSingle -> R.string.sing_box_proxies_option_layout_single
-            SingBoxProxyLayoutDouble -> R.string.sing_box_proxies_option_layout_double
-            SingBoxProxyLayoutMultiple -> R.string.sing_box_proxies_option_layout_multiple
-            else -> R.string.sing_box_proxies_option_layout_auto
+            SingBoxProxyLayoutSingle -> R.string.outbound_option_layout_single
+            SingBoxProxyLayoutDouble -> R.string.outbound_option_layout_double
+            SingBoxProxyLayoutMultiple -> R.string.outbound_option_layout_multiple
+            else -> R.string.outbound_option_layout_auto
         },
     )
     val sortLabel = stringResource(
@@ -1359,22 +1359,22 @@ private fun SingBoxProxyOptionsMenu(
                     listOf(
                         Triple(
                             SingBoxProxyLayoutAuto,
-                            R.string.sing_box_proxies_option_layout_auto,
+                            R.string.outbound_option_layout_auto,
                             Icons.Rounded.AutoAwesome,
                         ),
                         Triple(
                             SingBoxProxyLayoutSingle,
-                            R.string.sing_box_proxies_option_layout_single,
+                            R.string.outbound_option_layout_single,
                             Icons.Rounded.ViewAgenda,
                         ),
                         Triple(
                             SingBoxProxyLayoutDouble,
-                            R.string.sing_box_proxies_option_layout_double,
+                            R.string.outbound_option_layout_double,
                             Icons.Rounded.ViewColumn,
                         ),
                         Triple(
                             SingBoxProxyLayoutMultiple,
-                            R.string.sing_box_proxies_option_layout_multiple,
+                            R.string.outbound_option_layout_multiple,
                             Icons.Rounded.GridView,
                         ),
                     ).forEach { [value, label, _] ->
@@ -1542,7 +1542,7 @@ private fun delayText(delayStatus: SingBoxProxyDelayStatus, delay: Int?): String
             stringResource(R.string.monitor_milliseconds, measuredDelay)
         } ?: stringResource(R.string.sing_box_proxies_delay_not_tested)
         SingBoxProxyDelayStatus.Failed ->
-            stringResource(R.string.sing_box_proxies_delay_status_failed)
+            stringResource(R.string.common_failed)
     }.trim()
 }
 

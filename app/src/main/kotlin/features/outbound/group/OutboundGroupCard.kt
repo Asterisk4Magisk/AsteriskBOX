@@ -184,7 +184,7 @@ internal fun OutboundGroupCard(
                                 else -> MaterialTheme.colorScheme.onSurfaceVariant
                             }
                             val statusLabel = stringResource(when (status.status) {
-                                OutboundGroupUpdateStatus.FAILED -> R.string.outbound_group_status_failed
+                                OutboundGroupUpdateStatus.FAILED -> R.string.common_failed
                                 OutboundGroupUpdateStatus.PARTIAL -> R.string.outbound_group_status_partial
                                 OutboundGroupUpdateStatus.NOT_MODIFIED -> R.string.outbound_group_status_not_modified
                                 OutboundGroupUpdateStatus.NEVER -> R.string.outbound_group_subscription_info
@@ -321,7 +321,7 @@ internal fun OutboundGroupCard(
                                 )
                                 if (group.url.isNotBlank() || outboundCount > 0) {
                                     DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.outbound_group_share)) },
+                                        text = { Text(stringResource(R.string.common_share)) },
                                         leadingIcon = { Icon(Icons.Rounded.Share, contentDescription = null) },
                                         trailingIcon = {
                                             Icon(Icons.Rounded.ChevronRight, contentDescription = null)
@@ -346,7 +346,7 @@ internal fun OutboundGroupCard(
 
                             OutboundGroupCardMenuLevel.SHARE -> {
                                 DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.outbound_group_share)) },
+                                    text = { Text(stringResource(R.string.common_share)) },
                                     leadingIcon = {
                                         Icon(Icons.Rounded.ChevronLeft, contentDescription = null)
                                     },

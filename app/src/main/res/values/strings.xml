@@ -7,7 +7,6 @@
     <string name="code_editor_format_content_changed">Content changed. Format again.</string>
     <string name="code_editor_format_failed">Formatting failed. Check the syntax.</string>
     <string name="code_editor_format_javascript">Format JavaScript</string>
-    <string name="code_editor_replace">Replace</string>
     <string name="code_editor_replace_all">Replace all</string>
     <string name="code_editor_replace_changed">Content changed during replacement. Try again.</string>
     <string name="code_editor_replace_hide">Hide replacement</string>
@@ -16,9 +15,7 @@
     <string name="code_editor_search_case">Match case</string>
     <string name="code_editor_search_close">Close search</string>
     <string name="code_editor_search_count">%1$d/%2$d</string>
-    <string name="code_editor_search_empty">No matches</string>
     <string name="code_editor_search_hint">Find</string>
-    <string name="code_editor_search_invalid">Invalid regular expression</string>
     <string name="code_editor_search_move">Drag to move search</string>
     <string name="code_editor_search_next">Next match</string>
     <string name="code_editor_search_previous">Previous match</string>
@@ -31,6 +28,7 @@
     <string name="common_clipboard_empty">Clipboard is empty</string>
     <string name="common_clipboard_unsupported_format">Unsupported clipboard format</string>
     <string name="common_close">Close</string>
+    <string name="common_collapsed">Collapsed</string>
     <string name="common_copied">Copied</string>
     <string name="common_copy">Copy</string>
     <string name="common_default">Default</string>
@@ -39,18 +37,25 @@
     <string name="common_edit_all">Edit all</string>
     <string name="common_empty">Nothing here yet~~~</string>
     <string name="common_error_details">%1$s: %2$s</string>
+    <string name="common_error_invalid_cidr">Invalid CIDR</string>
+    <string name="common_error_invalid_regex">Invalid regular expression</string>
+    <string name="common_error_invalid_url">Enter a valid HTTP or HTTPS URL</string>
     <string name="common_error_positive_number">Must be greater than zero</string>
     <string name="common_error_required">Required</string>
     <string name="common_error_update_interval">Enter at least 0.25 hours</string>
+    <string name="common_expanded">Expanded</string>
     <string name="common_export_to_clipboard">Export to clipboard</string>
+    <string name="common_failed">Failed</string>
     <string name="common_import_from_clipboard">Import from clipboard</string>
     <string name="common_ipv4">IPv4</string>
     <string name="common_ipv6">IPv6</string>
     <string name="common_merge_import">Merge import</string>
     <string name="common_more">More</string>
     <string name="common_more_actions">More actions</string>
+    <string name="common_no_matches">No matches</string>
     <string name="common_not_specified">Not specified</string>
     <string name="common_ok">OK</string>
+    <string name="common_remarks">Remarks</string>
     <string name="common_replace">Replace</string>
     <string name="common_replace_existing">Replace existing</string>
     <string name="common_restore">Restore</string>
@@ -64,10 +69,12 @@
     <string name="common_search">Search</string>
     <string name="common_share">Share</string>
     <string name="common_tcp">TCP</string>
+    <string name="common_timeout">Timeout</string>
     <string name="common_udp">UDP</string>
     <string name="common_unavailable">Unavailable</string>
     <string name="common_unknown">Unknown</string>
     <string name="common_update">Update</string>
+    <string name="string_list_empty">No entries added</string>
     <string name="string_list_item_empty">Entry cannot be empty</string>
     <string name="string_list_line_error">Line %1$d: %2$s</string>
     <string name="string_list_pending_value">Finish adding or editing this value before saving</string>
@@ -114,13 +121,12 @@
     <!-- Monitoring - Overview -->
     <string name="monitor_copy_value">Copy value</string>
     <string name="monitor_data_stale">Data may be out of date</string>
-    <string name="monitor_data_unavailable">Data unavailable</string>
     <string name="monitor_filter_app">Apps</string>
     <string name="monitor_filter_direct">Direct</string>
     <string name="monitor_filter_dns">DNS</string>
     <string name="monitor_filter_proxy">Proxy</string>
     <string name="monitor_loading">Loading live data…</string>
-    <string name="monitor_milliseconds">%1$d ms</string>
+    <string name="monitor_milliseconds" translatable="false">%1$d ms</string>
     <string name="monitor_no_samples">No samples yet. Paused intervals remain as gaps.</string>
     <string name="monitor_rate_pair">↑ %1$s · ↓ %2$s</string>
     <string name="monitor_refresh">Refresh</string>
@@ -158,7 +164,6 @@
     <string name="monitor_connections_focus_routes">Proxy %1$d · Direct %2$d</string>
     <string name="monitor_connections_network">Network</string>
     <string name="monitor_connections_protocol">Detected protocol</string>
-    <string name="monitor_connections_no_match">No matching connections</string>
     <string name="monitor_connections_pause">Pause connection monitoring</string>
     <string name="monitor_connections_process">Process</string>
     <string name="monitor_connections_resume">Resume connection monitoring</string>
@@ -179,9 +184,7 @@
     <string name="monitor_connections_unknown_source">Unknown source</string>
     <string name="monitor_dns_cached">Cached</string>
     <string name="monitor_dns_empty">No DNS lookups</string>
-    <string name="monitor_dns_elapsed">%1$d ms</string>
     <string name="monitor_dns_answered">Answered</string>
-    <string name="monitor_dns_failed">Failed</string>
     <string name="monitor_dns_filter">Filter</string>
     <string name="monitor_dns_filter_clear">Clear filters</string>
     <string name="monitor_dns_filter_upstream">Filter by upstream</string>
@@ -198,13 +201,11 @@
     <string name="monitor_dns_detail_rcode">Response code</string>
     <string name="monitor_dns_detail_delay">Delay</string>
     <string name="monitor_dns_detail_answers">Answers</string>
-    <string name="monitor_dns_no_match">No matching lookups</string>
     <string name="monitor_dns_pause">Pause DNS monitoring</string>
     <string name="monitor_dns_resume">Resume DNS monitoring</string>
     <string name="monitor_dns_search">Search DNS lookups</string>
     <string name="monitor_dns_count">Recent lookups</string>
     <string name="monitor_dns_unsupported">DNS events are unavailable with this core</string>
-    <string name="monitor_dns_timeout">Timed out</string>
     <string name="monitor_dns_detail_answer_source">Answer source</string>
     <string name="monitor_dns_detail_outbound">Outbound</string>
     <string name="monitor_dns_detail_uid">Android UID</string>
@@ -288,7 +289,6 @@
     <string name="monitor_network_probe_exit">Exit IP</string>
     <string name="monitor_network_probe_entry_empty">No entry address</string>
     <string name="monitor_network_probe_unsupported">The running core does not support this test.</string>
-    <string name="monitor_network_probe_group_missing">This group is no longer available.</string>
     <string name="monitor_network_probe_runtime_changed">The proxy service changed. Run the test again.</string>
     <string name="monitor_network_probe_blocked">The group blocked the request.</string>
     <string name="monitor_network_probe_general">General Exit</string>
@@ -342,14 +342,11 @@
     <string name="sing_box_option_with_value">%1$s (%2$s)</string>
     <string name="sing_box_proxies_delay_failed">Delay test failed</string>
     <string name="sing_box_proxies_delay_not_tested">Not tested</string>
-    <string name="sing_box_proxies_delay_status_failed">Failed</string>
     <string name="sing_box_proxies_delay_testing">Testing</string>
     <string name="sing_box_proxies_delay_testing_progress">%1$d/%2$d</string>
     <string name="sing_box_proxies_groups">Proxy groups</string>
     <string name="sing_box_proxies_expand_groups">Show all proxy groups</string>
     <string name="sing_box_proxies_group_test">Test group</string>
-    <string name="sing_box_proxies_group_expanded">Expanded</string>
-    <string name="sing_box_proxies_group_collapsed">Collapsed</string>
     <string name="sing_box_proxies_loading">Loading proxies…</string>
     <string name="sing_box_proxies_jump_to_group">Jump to proxy group</string>
     <string name="sing_box_proxies_locate_selected">Locate current proxy</string>
@@ -357,10 +354,6 @@
     <string name="sing_box_proxies_option_group_layout_expandable">Expandable list</string>
     <string name="sing_box_proxies_option_group_layout_tabs">Top tabs</string>
     <string name="sing_box_proxies_option_layout">Proxy layout</string>
-    <string name="sing_box_proxies_option_layout_auto">Automatic</string>
-    <string name="sing_box_proxies_option_layout_double">Double</string>
-    <string name="sing_box_proxies_option_layout_multiple">Multiple</string>
-    <string name="sing_box_proxies_option_layout_single">Single</string>
     <string name="sing_box_proxies_option_sort">Proxy sorting</string>
     <string name="sing_box_proxies_option_sort_delay">Delay</string>
     <string name="sing_box_proxies_option_sort_name">Name</string>
@@ -383,7 +376,6 @@
     <string name="connection_test_unified_delay">Unified delay</string>
     <string name="connection_test_unified_delay_summary">Measure the second request on a kept session, hiding the one-off handshake cost</string>
     <string name="connection_test_url">Test URL</string>
-    <string name="connection_test_url_invalid">Enter a valid HTTP or HTTPS URL</string>
 
     <!-- Outbound groups -->
     <string name="error_outbound_group_share_file_creator_missing">Group export file creator is not registered</string>
@@ -427,14 +419,12 @@
     <string name="outbound_group_name_duplicate">%1$s(%2$d)</string>
     <string name="outbound_group_name_placeholder">Leave blank to auto-assign on first sync</string>
     <string name="outbound_group_required">Select a group</string>
-    <string name="outbound_group_share">Share</string>
     <string name="outbound_group_share_export_failed">Unable to export the group</string>
     <string name="outbound_group_share_exported">Group exported</string>
     <string name="outbound_group_share_file">Export links to file</string>
     <string name="outbound_group_share_subscription_qr">Subscription QR code</string>
     <string name="outbound_group_share_subscription_url">Copy subscription link</string>
     <string name="outbound_group_status_checked_at">Checked %1$s</string>
-    <string name="outbound_group_status_failed">Failed</string>
     <string name="outbound_group_status_import_counts">Imported %1$d, skipped %2$d, duplicate %3$d</string>
     <string name="outbound_group_status_not_modified">Not modified</string>
     <string name="outbound_group_status_partial">Partial</string>
@@ -462,10 +452,8 @@
     <string name="outbound_group_update_interval">Update interval (hours, optional)</string>
     <string name="outbound_group_update_interval_value">Every %1$s h</string>
     <string name="outbound_group_update_via_proxy">Update through the running proxy</string>
-    <string name="outbound_group_url_invalid">Enter a valid HTTP or HTTPS URL</string>
     <string name="outbound_group_url_optional">Subscription URL (optional)</string>
     <string name="subscription_alias_filter">Alias regex filter</string>
-    <string name="subscription_alias_filter_invalid">Invalid regular expression.</string>
     <string name="outbound_group_user_agent">User-Agent</string>
     <string name="outbound_group_user_agent_clash_meta">Clash Meta</string>
     <string name="outbound_group_user_agent_custom">Custom</string>
@@ -510,7 +498,6 @@
         <item quantity="one">Imported %1$d outbound</item>
         <item quantity="other">Imported %1$d outbounds</item>
     </plurals>
-    <string name="outbound_management">Outbound management</string>
     <string name="outbound_manual_add">Add outbound</string>
     <string name="outbound_manual_edit">Edit outbound</string>
     <string name="outbound_no_duplicates">No duplicate proxy servers found</string>
@@ -524,9 +511,7 @@
     <string name="outbound_option_layout_single">Single</string>
     <string name="outbound_options">Outbound options</string>
     <string name="outbound_ping">PING</string>
-    <string name="outbound_ping_failed">Failed</string>
     <string name="outbound_ping_group">PING this group</string>
-    <string name="outbound_ping_latency">%1$d ms</string>
     <string name="outbound_ping_no_targets">No outbound in this group has a server host to PING</string>
     <string name="outbound_ping_running">PING in progress</string>
     <plurals name="outbound_proxy_servers_deleted">
@@ -534,9 +519,7 @@
         <item quantity="other">Deleted %1$d proxy servers</item>
     </plurals>
     <string name="outbound_qr_generate_failed">Unable to generate QR code</string>
-    <string name="outbound_remarks">Remarks</string>
     <string name="outbound_search">Search remarks, protocol, or server</string>
-    <string name="outbound_search_empty">No matching outbounds</string>
     <string name="outbound_search_empty_summary">Try other remarks, protocol, or server.</string>
     <string name="outbound_share_json">Copy JSON</string>
     <string name="outbound_share_json_failed">Unable to copy the outbound JSON</string>
@@ -548,7 +531,6 @@
     <string name="outbound_sort">Sort</string>
     <string name="outbound_sort_latency">PING latency</string>
     <string name="outbound_sort_original">Manual order</string>
-    <string name="outbound_sort_remarks">Remarks</string>
     <string name="outbound_sort_type">Protocol</string>
     <string name="settings_outbound_management">Outbound management</string>
     <string name="settings_outbound_management_summary">Import, add, and edit core outbound proxy servers</string>
@@ -558,7 +540,6 @@
     <string name="outbound_choice_with_group">%1$s (%2$s)</string>
     <string name="outbound_choice_with_type">%1$s (%2$s)</string>
     <string name="outbound_editor_field_invalid">Invalid value for %1$s</string>
-    <string name="outbound_editor_field_required">%1$s is required</string>
     <string name="outbound_editor_http_path_host_conflict">Set either a request path or a Host header.</string>
     <string name="outbound_editor_http_version_auto">Automatic</string>
     <string name="outbound_editor_http_version_path_or_host_conflict">A request path or Host header requires HTTP/1.1.</string>
@@ -571,7 +552,6 @@
     <string name="outbound_editor_list_hint">One item per line; commas are also accepted</string>
     <string name="outbound_editor_port_invalid">Port must be between 1 and 65535</string>
     <string name="outbound_editor_reality_ech_conflict">REALITY and ECH cannot be enabled together.</string>
-    <string name="outbound_editor_reference_unavailable">The selected %1$s is unavailable</string>
     <string name="outbound_editor_section_dial">Dial</string>
     <string name="outbound_editor_section_dial_summary">Optional interface, resolver, timeout, and network strategy</string>
     <string name="outbound_editor_section_identity">Identity</string>
@@ -818,7 +798,6 @@
     <string name="selector_editor_match_groups">Matching groups</string>
     <string name="selector_editor_match_all_groups">All groups</string>
     <string name="selector_editor_node_name_regex">Node name regex</string>
-    <string name="selector_editor_node_name_regex_required">Enter a regular expression</string>
     <plurals name="selector_editor_node_name_matches">
         <item quantity="one">%1$d matching node</item>
         <item quantity="other">%1$d matching nodes</item>
@@ -830,9 +809,6 @@
     <string name="selector_editor_nodes_only">Nodes only</string>
     <string name="selector_editor_regex_disable">Disable regular expression search</string>
     <string name="selector_editor_regex_enable">Enable regular expression search</string>
-    <string name="selector_editor_regex_invalid">Invalid regular expression</string>
-    <string name="selector_editor_remarks">Remarks</string>
-    <string name="selector_editor_remarks_required">Enter remarks</string>
     <string name="selector_editor_search_targets">Search available outbounds</string>
     <string name="selector_editor_select_all_matches">Select all matching outbounds</string>
     <string name="selector_editor_type">Selector type</string>
@@ -857,13 +833,11 @@
     <string name="selector_editor_urltest_tolerance_summary">Required latency improvement to switch. Empty or 0 uses 50ms</string>
     <string name="selector_editor_urltest_tolerance_invalid">Enter an integer from 0 to 65535</string>
     <string name="selector_editor_urltest_url">Test URL</string>
-    <string name="selector_editor_urltest_url_invalid">Enter a valid HTTP or HTTPS URL</string>
     <string name="selector_empty">No custom selectors</string>
     <string name="selector_empty_summary">Create a Selector or URLTest from any available managed outbounds.</string>
     <string name="selector_group_disabled">Group disabled</string>
     <string name="selector_managed_section">Managed group selectors</string>
     <string name="selector_managed_summary">Membership follows this application outbound group.</string>
-    <string name="selector_management">Selector management</string>
     <plurals name="selector_member_count">
         <item quantity="one">%1$d outbound</item>
         <item quantity="other">%1$d outbounds</item>
@@ -872,7 +846,6 @@
     <string name="selector_save_failed">Unable to save selector</string>
     <string name="selector_saved">Selector saved</string>
     <string name="selector_search">Search selector, URLTest, or outbound</string>
-    <string name="selector_search_empty">No matching selectors</string>
     <string name="selector_search_empty_summary">Try another selector, URLTest, or outbound name.</string>
     <string name="selector_target_direct">Direct connection</string>
     <string name="selector_target_endpoint">Managed endpoint</string>
@@ -880,7 +853,6 @@
     <string name="selector_target_group_selector">Group Selector</string>
     <string name="selector_target_locked_by_group">Selected and locked by an application group</string>
     <string name="selector_target_outbound">Managed outbound</string>
-    <string name="selector_target_unavailable">Unavailable outbound</string>
     <string name="selector_type_selector">Selector</string>
     <string name="selector_type_urltest">URLTest</string>
     <string name="settings_selector_management">Selector management</string>
@@ -904,7 +876,6 @@
     <string name="endpoint_editor_json_invalid">Enter a valid endpoint JSON object</string>
     <string name="endpoint_editor_json_summary">Configure fields defined by the current sing-box endpoint schema. Identity is managed by the app.</string>
     <string name="endpoint_editor_missing">This endpoint no longer exists.</string>
-    <string name="endpoint_editor_remarks">Remarks</string>
     <string name="endpoint_editor_type">Endpoint type</string>
     <string name="endpoint_empty">No managed endpoints</string>
     <string name="endpoint_empty_summary">Add a supported sing-box endpoint or import endpoint JSON.</string>
@@ -917,9 +888,7 @@
         <item quantity="one">Imported %1$d endpoint</item>
         <item quantity="other">Imported %1$d endpoints</item>
     </plurals>
-    <string name="endpoint_management">Endpoint management</string>
     <string name="endpoint_search">Search remarks or endpoint type</string>
-    <string name="endpoint_search_empty">No matching endpoints</string>
     <string name="endpoint_search_empty_summary">Try other remarks or an endpoint type.</string>
     <string name="endpoint_type_masque_client">MASQUE Client</string>
     <string name="endpoint_type_masque_client_summary">Connect using IP proxying over HTTP (CONNECT-IP)</string>
@@ -1003,7 +972,6 @@
     <string name="rule_section_source">Source</string>
 
     <!-- DNS -->
-    <string name="dns_management_title">DNS management</string>
     <plurals name="dns_rule_count">
         <item quantity="one">%1$d rule</item>
         <item quantity="other">%1$d rules</item>
@@ -1012,9 +980,7 @@
     <string name="dns_rule_delete_title">Delete DNS rule?</string>
     <string name="dns_rule_enable_failed">Unable to enable the DNS rule. Check the error log for details.</string>
     <string name="dns_rule_evaluation_fallback">Evaluation %1$d</string>
-    <string name="dns_rule_remarks">Remarks</string>
     <string name="dns_rule_save_failed">Unable to save the DNS rule. Check the error log for details.</string>
-    <string name="dns_rule_unnamed">Unnamed rule</string>
     <string name="dns_rules_empty">No DNS rules</string>
     <string name="dns_rules_empty_summary">Add a rule to control DNS request matching and actions.</string>
     <string name="dns_settings_entry_summary">Configure DNS servers, cache, and resolution behavior</string>
@@ -1033,7 +999,6 @@
     <string name="settings_dns_any">Any</string>
     <string name="settings_dns_cache_capacity">LRU cache capacity</string>
     <string name="settings_dns_cache_capacity_invalid">Enter an integer from 0 to 4294967295, or leave empty</string>
-    <string name="settings_dns_cidr_invalid">Invalid CIDR</string>
     <string name="settings_dns_client_subnet">Client subnet (optional)</string>
     <string name="settings_dns_configuration_servers_empty">No DNS servers support this condition</string>
     <string name="settings_dns_configuration_values_required">Add a matching value or deselect this server</string>
@@ -1050,10 +1015,8 @@
     <string name="settings_dns_edit_server">Edit DNS server</string>
     <string name="settings_dns_endpoint">Endpoint</string>
     <string name="settings_dns_endpoint_fallback">Unnamed endpoint</string>
-    <string name="settings_dns_endpoint_unavailable">The selected endpoint is unavailable</string>
     <string name="settings_dns_extra_records">Extra records</string>
     <string name="settings_dns_fake_ip_range">FakeIP pool</string>
-    <string name="settings_dns_field_required">This field is required</string>
     <string name="settings_dns_final">Default DNS server</string>
     <string name="settings_dns_final_required">Select a default DNS server</string>
     <string name="settings_dns_final_summary">Handles ordinary DNS queries</string>
@@ -1067,7 +1030,6 @@
     <string name="settings_dns_interface">Interface (optional)</string>
     <string name="settings_dns_interfaces">Interfaces</string>
     <string name="settings_dns_invert">Invert match</string>
-    <string name="settings_dns_list_empty">No entries added</string>
     <string name="settings_dns_logical_enabled_condition_required">At least one condition must be enabled.</string>
     <string name="settings_dns_logical_invalid_condition">Every condition must contain a valid matcher.</string>
     <string name="settings_dns_management">DNS management</string>
@@ -1090,18 +1052,14 @@
     <string name="settings_dns_optimistic_cache">Optimistic DNS cache</string>
     <string name="settings_dns_optimistic_cache_summary">Return stale results immediately and refresh them in the background</string>
     <string name="settings_dns_outbound_proxy">Outbound proxy</string>
-    <string name="settings_dns_outbound_proxy_unavailable">The selected outbound proxy is unavailable</string>
     <string name="settings_dns_port_invalid">Port must be between 0 and 65535</string>
     <string name="settings_dns_predefined_hosts">Predefined hosts</string>
     <string name="settings_dns_predefined_hosts_format">Format: domain=address1,address2,…</string>
     <string name="settings_dns_prefer_go">Prefer Go resolver</string>
-    <string name="settings_dns_reject_method">Reject method</string>
-    <string name="settings_dns_reject_method_drop">Drop</string>
     <string name="settings_dns_resolved_service">Resolved service</string>
     <string name="settings_dns_response_code">Response code</string>
     <string name="settings_dns_response_ip_match_summary">Select an evaluated response to match its addresses.</string>
     <string name="settings_dns_rewrite_ttl">Rewrite TTL (optional)</string>
-    <string name="settings_dns_rule_action">Action</string>
     <string name="settings_dns_rule_map_values_summary">Add entries as name=address,address</string>
     <string name="settings_dns_rule_match">Match</string>
     <string name="settings_dns_rule_match_all">Matches all requests</string>
@@ -1110,7 +1068,6 @@
     <string name="settings_dns_rule_section_response">Response</string>
     <string name="settings_dns_rule_timeout">Rule timeout (optional)</string>
     <string name="settings_dns_rule_value_invalid">Invalid match value</string>
-    <string name="settings_dns_rule_values_empty">No match values</string>
     <string name="settings_dns_search_domain_match_summary">Enter full search domains. Case and trailing dots are ignored. Each selected server must match at least one value.</string>
     <string name="settings_dns_section_basic">Basic</string>
     <string name="settings_dns_section_servers">DNS servers</string>
@@ -1121,7 +1078,6 @@
     <string name="settings_dns_server_identity_invalid">DNS server identity is invalid</string>
     <string name="settings_dns_server_path">Request path (optional)</string>
     <string name="settings_dns_server_port">Server port (optional)</string>
-    <string name="settings_dns_server_remarks">Remarks</string>
     <string name="settings_dns_server_required">At least one valid DNS server is required</string>
     <string name="settings_dns_server_type">Server type</string>
     <string name="settings_dns_server_type_dhcp">DHCP</string>
@@ -1137,7 +1093,6 @@
     <string name="settings_dns_server_type_resolved">Resolved</string>
     <string name="settings_dns_server_type_tailscale">Tailscale</string>
     <string name="settings_dns_server_type_tls">TLS</string>
-    <string name="settings_dns_servers_empty">No DNS servers added</string>
     <string name="settings_dns_store_dns">Persist DNS cache</string>
     <string name="settings_dns_store_dns_summary">Save DNS cache to disk so it survives restarts</string>
     <string name="settings_dns_store_fake_ip">Persist FakeIP mappings</string>
@@ -1185,7 +1140,6 @@
     <string name="routing_ip_cidr">Destination IP CIDRs</string>
     <string name="routing_ip_is_private">Destination is a private IP</string>
     <string name="routing_ip_version_any">Any</string>
-    <string name="routing_list_empty">No values</string>
     <string name="routing_logical_mode">Match mode</string>
     <string name="routing_logical_mode_and">Match all</string>
     <string name="routing_logical_mode_and_short">AND</string>
@@ -1224,7 +1178,6 @@
         <item quantity="other">%1$d rules</item>
     </plurals>
     <string name="routing_rule_enable_failed">Unable to enable the route rule. Check the error log for details.</string>
-    <string name="routing_rule_remarks">Remarks</string>
     <string name="routing_rule_sets_empty">No local .srs or .json rule sets are managed yet</string>
     <string name="routing_rule_type">Rule type</string>
     <string name="routing_rule_type_default">Match fields</string>
@@ -1254,7 +1207,6 @@
     <string name="routing_settings_strategy_hybrid">Hybrid</string>
     <string name="routing_settings_summary">Configure interface detection, network selection, and process lookup</string>
     <string name="routing_settings_title">Route settings</string>
-    <string name="routing_title">Routing management</string>
     <string name="routing_unnamed_condition">Unnamed condition</string>
     <string name="routing_unnamed_rule">Unnamed rule</string>
     <string name="settings_routing_management">Routing management</string>
@@ -1269,7 +1221,6 @@
     <string name="routing_preferred_by_empty">No endpoints provide preferred routes</string>
 
     <!-- Run mode and proxy service -->
-    <string name="proxy_error_dialog_copied">Copied to clipboard</string>
     <string name="proxy_error_dialog_copy">Copy log</string>
     <string name="proxy_error_dialog_details">Error details</string>
     <string name="proxy_error_dialog_device_info">Device &amp; system</string>
@@ -1425,17 +1376,13 @@
     <string name="settings_external_interfaces_summary">Select which tethering types accept external inbound traffic</string>
     <string name="settings_external_interfaces_usb">USB tethering</string>
     <string name="settings_external_interfaces_wifi">Wi-Fi hotspot sharing</string>
-    <string name="settings_tun_shared_network">Tethering sharing</string>
     <string name="settings_tun_shared_network_description">Enter one exact downstream interface name per item (for example ap0, rndis0, rmnet0, or ppp0). Wildcards and loopback are not supported.</string>
-    <string name="settings_tun_shared_network_empty">No downstream interfaces configured</string>
     <string name="settings_tun_shared_network_input">Downstream interface names</string>
     <string name="settings_tun_shared_network_invalid">Invalid interface name</string>
-    <string name="settings_tun_shared_network_none">Not enabled</string>
     <string name="settings_tun_shared_network_selected">Configured interfaces: {count}</string>
 
     <!-- Interface exclusions -->
     <string name="settings_ignored_interfaces">Ignored interfaces</string>
-    <string name="settings_ignored_interfaces_empty">No ignored interfaces configured</string>
     <string name="settings_ignored_interfaces_input">Interface selectors</string>
     <string name="settings_ignored_interfaces_invalid">Use 1–15 UTF-8 bytes. Avoid spaces, control characters, slashes, quotes and backslashes. Enter a name before +.</string>
     <string name="settings_ignored_interfaces_none">Not selected</string>
@@ -1444,9 +1391,7 @@
 
     <!-- Private addresses -->
     <string name="settings_private_addresses">Private addresses</string>
-    <string name="settings_private_addresses_empty">No CIDR ranges added</string>
     <string name="settings_private_addresses_input">CIDR range</string>
-    <string name="settings_private_addresses_invalid">Invalid CIDR</string>
     <string name="settings_private_addresses_none">Not configured</string>
     <string name="settings_private_addresses_selected">{count} entries</string>
     <string name="settings_private_addresses_summary">Private addresses do not enter the proxy core. Add them below if needed</string>
@@ -1606,7 +1551,6 @@
     <string name="settings_resource_files_catalog_existing">Existing</string>
     <string name="settings_resource_files_catalog_load_failed">Unable to load the file list</string>
     <string name="settings_resource_files_catalog_loading">Loading the latest file list…</string>
-    <string name="settings_resource_files_catalog_no_results">No matching files</string>
     <string name="settings_resource_files_catalog_partial">Downloaded {success} resource files; {failed} failed and can be retried from the list</string>
     <string name="settings_resource_files_catalog_search">Search file names</string>
     <plurals name="settings_resource_files_catalog_status">
@@ -1626,7 +1570,6 @@
     <string name="settings_resource_files_deleted">{name} deleted</string>
     <string name="settings_resource_files_files">Resource files</string>
     <string name="settings_resource_cidr_editor_hint">Enter one CIDR of the matching address family per line. Use # for comments.</string>
-    <string name="settings_resource_cidr_editor_unavailable">This resource file is unavailable</string>
     <string name="settings_resource_cidr_editor_empty">The resource file cannot be blank</string>
     <string name="settings_resource_cidr_editor_invalid_line">Invalid CIDR or wrong address family on line %1$d</string>
     <string name="settings_resource_cidr_editor_save_failed">Could not save this resource file</string>
@@ -1659,7 +1602,6 @@
     <string name="settings_resource_hosts_editor_content_summary">One IP address followed by host names per line; # starts a comment.</string>
     <string name="settings_resource_hosts_editor_invalid">Invalid Hosts entry at line %1$d. Use an IP address followed by host names.</string>
     <string name="settings_resource_hosts_editor_loading">Loading Hosts file…</string>
-    <string name="settings_resource_hosts_editor_missing">This Hosts resource is unavailable</string>
     <string name="settings_resource_hosts_editor_save_failed">Could not save this Hosts file</string>
     <string name="settings_resource_hosts_editor_title">Modify Hosts file</string>
     <string name="settings_resource_editor_changed">The file changed after it was opened. Reopen it before saving.</string>
@@ -1674,7 +1616,6 @@
     <string name="settings_resource_json_editor_invalid_rules">rules must be an array containing rule objects</string>
     <string name="settings_resource_json_editor_invalid_version">version must be an integer from 1 to 5</string>
     <string name="settings_resource_json_editor_loading">Loading rule set…</string>
-    <string name="settings_resource_json_editor_missing">This JSON rule set is unavailable</string>
     <string name="settings_resource_json_editor_save_failed">Could not save this JSON rule set</string>
     <string name="settings_resource_json_editor_saved">%1$s saved</string>
     <string name="settings_resource_json_editor_summary">sing-box source rule set</string>
@@ -1732,7 +1673,6 @@
         <item quantity="one">%1$d matching setting</item>
         <item quantity="other">%1$d matching settings</item>
     </plurals>
-    <string name="settings_search_no_results">No matching settings</string>
     <string name="settings_search_results">Search results</string>
     <string name="settings_title">Settings</string>
     <string name="settings_tools">Tools</string>
