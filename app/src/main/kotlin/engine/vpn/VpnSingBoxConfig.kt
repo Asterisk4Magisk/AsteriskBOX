@@ -96,21 +96,17 @@ internal object VpnSingBoxConfigFactory {
                 dataDir = resourceFilePaths.dataDir,
                 coreLogPaths = coreLogPaths,
                 localProxyOptions = compiled.flowMetadata ?: localProxyOptions,
-                tunOptions = tunOptions,
-                enableIpv6 = runtimeIpv6,
                 useHevTun = appState.enableVpnHevTun,
             ),
         )
     }
 }
 
-internal fun buildVpnHevSocks5TunnelConfig(
+private fun buildVpnHevSocks5TunnelConfig(
     dataDir: String,
     coreLogPaths: SingBoxCoreLogPaths,
     localProxyOptions: LocalProxyOptions,
-    tunOptions: TunOptions,
-    enableIpv6: Boolean,
-    useHevTun: Boolean = true,
+    useHevTun: Boolean,
 ): HevSocks5TunnelConfig? {
     if (!useHevTun) return null
     return HevSocks5TunnelConfig(
@@ -120,11 +116,5 @@ internal fun buildVpnHevSocks5TunnelConfig(
         socksPort = localProxyOptions.port,
         socksUsername = localProxyOptions.username,
         socksPassword = localProxyOptions.password,
-        mtu = tunOptions.mtu,
-        ipv4Address = tunOptions.ipv4Address.address,
-        ipv6Address = tunOptions.ipv6Address.address.takeIf { enableIpv6 },
-        tunnelName = "asterisk0",
-        enableMultiQueue = true,
-        enableTcpFastOpen = true,
     )
 }

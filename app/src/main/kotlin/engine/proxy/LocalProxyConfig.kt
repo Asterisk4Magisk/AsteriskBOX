@@ -4,6 +4,7 @@
 package engine.proxy
 
 import app.AppState
+import engine.singbox.withResolvedSingBoxControlPort
 import app.modes.RunModeBpf2Socks
 import app.modes.RunModeTproxy
 import engine.network.findAvailableTcpPort
@@ -53,22 +54,31 @@ internal object LocalProxyRuntime {
     }
 }
 
-internal fun AppState.withResolvedDynamicLocalProxyPort(): AppState {
-    if (!enableDynamicLocalProxyPort) return this
+internal fun AppState.withResolvedProxyPorts(verifyAvailability: Boolean): AppState =
+    withResolvedDynamicLocalProxyPort(verifyAvailability)
+        .withResolvedSingBoxControlPort(verifyAvailability)
 
+private fun AppState.withResolvedDynamicLocalProxyPort(verifyAvailability: Boolean): AppState {
     val configuredPort = localProxyPort.toPortOrNull()
-    val listenAddress = localProxyListenAddress()
     val excludedPorts = localProxyExcludedPorts()
+    if (!enableDynamicLocalProxyPort) {
+        check((configuredPort ?: VpnDefaults.LOCAL_PROXY_PORT) !in excludedPorts) {
+            "Local proxy port conflicts with another configured port"
+        }
+        return this
+    }
+
+    val listenAddress = localProxyListenAddress()
     val currentOptions = LocalProxyRuntime.current()
     val canKeepConfiguredPort = configuredPort != null &&
         configuredPort !in excludedPorts &&
         (
-            isPortAvailable(listenAddress, configuredPort) ||
+            !verifyAvailability || isTcpPortAvailable(listenAddress, configuredPort) ||
                 currentOptions?.matches(listenAddress, configuredPort) == true
             )
     val resolvedPort = when {
         canKeepConfiguredPort -> configuredPort
-        else -> availablePort(listenAddress, excludedPorts) ?: configuredPort ?: VpnDefaults.LOCAL_PROXY_PORT
+        else -> findAvailableTcpPort(listenAddress, excludedPorts) ?: error("No free local proxy port")
     }
     val resolvedPortText = resolvedPort.toString()
     return if (localProxyPort == resolvedPortText) this else copy(localProxyPort = resolvedPortText)
@@ -91,7 +101,7 @@ private fun AppState.localProxyListenAddress(): String {
     }
 }
 
-internal fun AppState.localProxyExcludedPorts(): Set<Int> {
+private fun AppState.localProxyExcludedPorts(): Set<Int> {
     return buildSet {
         if (runMode == RunModeTproxy) {
             add(transparentProxyPort.toPortOrNull() ?: RootModeEngine.DefaultTproxyPort)
@@ -110,18 +120,4 @@ private fun LocalProxyOptions.matches(listenAddress: String, port: Int): Boolean
                 this.listenAddress == LocalProxyAllInterfacesAddress &&
                 listenAddress == LocalProxyLoopbackAddress
             )
-}
-
-internal fun availablePort(
-    listenAddress: String,
-    excludedPorts: Set<Int> = emptySet(),
-): Int? {
-    return findAvailableTcpPort(listenAddress, excludedPorts)
-}
-
-private fun isPortAvailable(
-    listenAddress: String,
-    port: Int,
-): Boolean {
-    return isTcpPortAvailable(listenAddress, port)
 }

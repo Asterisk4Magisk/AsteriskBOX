@@ -50,41 +50,22 @@ internal class RootModeEngine(
     override val runMode: Int
         get() = definition.runMode
 
-    override suspend fun start(request: ProxyEngineStartRequest): ProxyEngineStatus {
-        return start(request, explicitRestart = false, resumeAlreadyChecked = false)
-    }
-
-    suspend fun startAfterResumeCheck(request: ProxyEngineStartRequest): ProxyEngineStatus {
-        return start(request, explicitRestart = false, resumeAlreadyChecked = true)
-    }
-
-    suspend fun restart(request: ProxyEngineStartRequest): ProxyEngineStatus {
-        return start(request, explicitRestart = true, resumeAlreadyChecked = false)
-    }
-
-    suspend fun resumeIfRunning(request: ProxyEngineStartRequest): ProxyEngineStatus? {
+    private suspend fun requireRootAccess() {
         if (!rootAccess.hasRootAccess()) throw ProxyStartRequirementException(context, definition.rootRequiredErrorResId)
-        controller.preflightStart(definition.daemonMode, explicitRestart = false) ?: return null
-        val restored = LocalProxyRuntime.current() ?: request.appState.toLocalProxyOptions()
+    }
+
+    override suspend fun resumeIfRunning(request: ProxyEngineStartRequest): ProxyEngineStatus? {
+        requireRootAccess()
         val confirmed = controller.preflightStart(definition.daemonMode, explicitRestart = false) ?: return null
+        val restored = LocalProxyRuntime.current() ?: request.appState.toLocalProxyOptions()
         restoreRootSingBoxMode(request.appState)
         LocalProxyRuntime.update(restored)
         return controller.proxyStatus(confirmed, runMode, definition.daemonMode)
     }
 
-    private suspend fun start(
-        request: ProxyEngineStartRequest,
-        explicitRestart: Boolean,
-        resumeAlreadyChecked: Boolean,
-    ): ProxyEngineStatus {
-        if (!resumeAlreadyChecked && !rootAccess.hasRootAccess()) {
-            throw ProxyStartRequirementException(context, definition.rootRequiredErrorResId)
-        }
-        if (!explicitRestart) {
-            if (!resumeAlreadyChecked) resumeIfRunning(request)?.let { return it }
-        } else {
-            controller.preflightStart(definition.daemonMode, explicitRestart = true)
-        }
+    override suspend fun start(request: ProxyEngineStartRequest, explicitRestart: Boolean): ProxyEngineStatus {
+        if (explicitRestart) requireRootAccess()
+        if (explicitRestart) controller.preflightStart(definition.daemonMode, explicitRestart = true)
 
         LocalProxyRuntime.clear()
         val rootContext = context.prepareRootConfigBuildContext(request)

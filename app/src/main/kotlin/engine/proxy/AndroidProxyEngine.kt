@@ -11,7 +11,6 @@ import engine.root.runtime.model.RootRuntimeMode
 import engine.root.runtime.model.RootRuntimeOwner
 import engine.stats.SingBoxTrafficStatsNotificationService
 import engine.stats.toSingBoxTrafficStatsRuntime
-import engine.singbox.withResolvedSingBoxControlPort
 import engine.vpn.VpnSingBoxEngine
 import features.logs.AndroidAppLogger
 import kotlinx.coroutines.CancellationException
@@ -167,7 +166,7 @@ internal class AndroidProxyEngine(
     suspend fun reconfigureServiceControl(nextState: app.AppState): app.AppState {
         val appliedState = operationMutex.withLock {
             val rootEngine = rootEnginesByRunMode[nextState.runMode] ?: return@withLock nextState
-            val resolvedState = nextState.withResolvedDynamicLocalProxyPort()
+            val resolvedState = nextState.withResolvedProxyPorts(verifyAvailability = false)
             val wasRunning = withContext(Dispatchers.Default) {
                 rootEngine.reconfigureServiceControl(ProxyEngineStartRequest(resolvedState))
             }
@@ -201,18 +200,12 @@ internal class AndroidProxyEngine(
         request: ProxyEngineStartRequest,
         explicitRestart: Boolean = false,
     ): ProxyEngineStatus = withContext(Dispatchers.Default) {
-        val requestedEngine = request.appState.runMode.engine()
-        val hasOtherActiveEngine = activeEngine.let { active -> active != null && active !== requestedEngine }
-        var rootResumeChecked = false
-        // A start that reaches an already running engine does not relaunch the core, so the
-        // ports it is running with must be kept instead of being resolved again. The VPN tunnel
-        // outlives this process, so a fresh process (no active engine yet) checks it as well.
-        if (!explicitRestart && requestedEngine is VpnSingBoxEngine &&
-            (activeEngine == null || activeEngine === requestedEngine)
-        ) {
-            val status = requestedEngine.status()
-            if (status.running) {
-                activeEngine = requestedEngine
+        val nextEngine = request.appState.runMode.engine()
+        val switching = activeEngine?.let { it !== nextEngine } == true
+        // Reuse a live engine before resolving ports that it may already own.
+        if (!explicitRestart && !switching) {
+            nextEngine.resumeIfRunning(request)?.let { status ->
+                activeEngine = nextEngine
                 SingBoxTrafficStatsNotificationService.reconcile(
                     appContext,
                     request.appState.toSingBoxTrafficStatsRuntime(status.runMode ?: request.appState.runMode),
@@ -220,28 +213,12 @@ internal class AndroidProxyEngine(
                 return@withContext status.copy(appState = request.appState)
             }
         }
-        if (shouldResumeRootBeforeResolvingPorts(explicitRestart, hasOtherActiveEngine, requestedEngine is RootModeEngine)) {
-            requestedEngine as RootModeEngine
-            requestedEngine.resumeIfRunning(request)?.let { status ->
-                activeEngine = requestedEngine
-                val resumed = status.copy(appState = request.appState)
-                SingBoxTrafficStatsNotificationService.reconcile(
-                    appContext,
-                    request.appState.toSingBoxTrafficStatsRuntime(status.runMode ?: request.appState.runMode),
-                )
-                return@withContext resumed
-            }
-            rootResumeChecked = true
-        }
         SingBoxTrafficStatsNotificationService.reconcile(appContext, null)
         // A known active engine may still hold the controller port until it is replaced below.
         val ownRuntimeMayHoldPorts = activeEngine != null
         val resolvedRequest = request.copy(
-            appState = request.appState
-                .withResolvedDynamicLocalProxyPort()
-                .withResolvedSingBoxControlPort(verifyAvailability = !ownRuntimeMayHoldPorts),
+            appState = request.appState.withResolvedProxyPorts(verifyAvailability = !ownRuntimeMayHoldPorts),
         )
-        val nextEngine = resolvedRequest.appState.runMode.engine()
         val currentEngine = activeEngine ?: findEngineToStop(resolvedRequest.appState.runMode)
         val rootToRootRestart = explicitRestart && currentEngine is RootModeEngine && nextEngine is RootModeEngine
         if (currentEngine != null && currentEngine !== nextEngine && !rootToRootRestart) {
@@ -249,16 +226,11 @@ internal class AndroidProxyEngine(
         }
         activeEngine = nextEngine
         try {
-            val status = when {
-                explicitRestart && nextEngine is RootModeEngine -> nextEngine.restart(resolvedRequest)
-                explicitRestart && nextEngine is VpnSingBoxEngine -> nextEngine.restart(resolvedRequest)
-                shouldUsePreResolvedRootStart(
-                    explicitRestart = explicitRestart,
-                    resumeChecked = rootResumeChecked,
-                    nextEngineIsRoot = nextEngine is RootModeEngine,
-                ) -> (nextEngine as RootModeEngine).startAfterResumeCheck(resolvedRequest)
-                else -> nextEngine.start(resolvedRequest)
-            }
+            // During a mode switch the previous owner must stop before ROOT preflight.
+            val resumed = if (switching && !explicitRestart && nextEngine is RootModeEngine) {
+                nextEngine.resumeIfRunning(resolvedRequest)
+            } else null
+            val status = (resumed ?: nextEngine.start(resolvedRequest, explicitRestart))
                 .copy(
                     appState = resolvedRequest.appState,
                 )
@@ -426,17 +398,5 @@ internal suspend fun <T> withRootRuntimeProbe(
     preferredRunMode: Int?,
     probe: suspend () -> T,
 ): T? = if (preferredRunMode == RunModeVpnService) null else probe()
-
-internal fun shouldResumeRootBeforeResolvingPorts(
-    explicitRestart: Boolean,
-    hasOtherActiveEngine: Boolean,
-    requestedIsRoot: Boolean,
-): Boolean = !explicitRestart && !hasOtherActiveEngine && requestedIsRoot
-
-internal fun shouldUsePreResolvedRootStart(
-    explicitRestart: Boolean,
-    resumeChecked: Boolean,
-    nextEngineIsRoot: Boolean,
-): Boolean = !explicitRestart && resumeChecked && nextEngineIsRoot
 
 private const val LogTag = "AndroidProxyEngine"

@@ -215,6 +215,7 @@ internal fun SettingsBottomSheetsHost(
                                 serviceControl = applied.serviceControl,
                                 proxyRunning = applied.proxyRunning,
                                 localProxyPort = applied.localProxyPort,
+                                singBoxControlPort = applied.singBoxControlPort,
                             )
                             if (applied.runMode.isRootRunMode()) updated.copy(pendingConfigRestart = false) else updated
                         }

@@ -116,6 +116,7 @@ internal data class AppBackupSettings(
     val enableFakeIp: Boolean = BackupDefaults.enableFakeIp,
     val dnsFakeIpRange: String = BackupDefaults.dnsFakeIpRange,
     val storeFakeIp: Boolean = BackupDefaults.storeFakeIp,
+    val storeDns: Boolean = BackupDefaults.storeDns,
     val dnsFinal: String = BackupDefaults.dnsFinal,
     val routeDefaultDomainResolver: String = BackupDefaults.routeDefaultDomainResolver,
     val dnsCacheCapacity: String = BackupDefaults.dnsCacheCapacity,

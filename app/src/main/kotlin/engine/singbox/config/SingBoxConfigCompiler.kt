@@ -26,6 +26,8 @@ import engine.proxy.FlowMetadataInboundTag
 import engine.proxy.LocalProxyOptions
 import engine.proxy.flowMetadataOptions
 import engine.proxy.flowMetadataPort
+import app.modes.RunModeBpf2Socks
+import engine.root.config.bpf2SocksBridgePortValue
 import engine.singbox.plugin.PluginOutboundPlan
 import engine.singbox.plugin.PluginTarget
 import engine.singbox.plugin.compilePluginOutbounds
@@ -88,8 +90,13 @@ internal object SingBoxConfigCompiler {
         }
         // Plugin outbounds are compiled after the script so it can add them like any other outbound.
         val pluginTarget = context.pluginTarget(runMode)
-        val compiled = compilePluginOutbounds(root, appState.pluginProtocols, pluginTarget)
         val bridge = if (exposePorts) appState.flowMetadataPort(runMode)?.let(context::flowMetadataOptions) else null
+        val reservedPorts = buildSet {
+            bridge?.port?.let(::add)
+            if (runMode == RunModeBpf2Socks) add(appState.bpf2SocksBridgePortValue())
+            add(appState.singBoxControlConfig().port)
+        }
+        val compiled = compilePluginOutbounds(root, appState.pluginProtocols, pluginTarget, reservedPorts)
         val runtime = if (bridge == null) compiled.root else compiled.root.withFlowMetadata(bridge)
         val encoded = if (bridge == null) encodeSingBoxJson(runtime) else runtime.toString()
         if (!context.skipsBundledCoreConfigCheck(runMode)) SingBoxConfigChecker.check(runtime, encoded)

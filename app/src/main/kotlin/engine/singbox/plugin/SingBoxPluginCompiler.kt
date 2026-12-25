@@ -65,10 +65,14 @@ internal fun compilePluginOutbounds(
     root: JsonObject,
     pluginProtocols: Collection<String>,
     target: PluginTarget?,
+    reservedPorts: Set<Int> = emptySet(),
 ): PluginCompiledConfig {
     val outbounds = root["outbounds"] as? JsonArray ?: return PluginCompiledConfig(root, emptyList())
     val plans = mutableListOf<PluginOutboundPlan>()
-    val usedPorts = mutableSetOf<Int>()
+    val usedPorts = reservedPorts.toMutableSet()
+    (root["inbounds"] as? JsonArray)?.forEach { inbound ->
+        ((inbound as? JsonObject)?.get("listen_port") as? JsonPrimitive)?.intOrNull?.let(usedPorts::add)
+    }
     val inbounds = (root["inbounds"] as? JsonArray).orEmptyArray().toMutableList()
     val mappingRules = mutableListOf<JsonObject>()
 
