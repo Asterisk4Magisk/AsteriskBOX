@@ -99,6 +99,7 @@ import ui.components.AsteriskExpansionIndicator
 import ui.components.AsteriskFilterChip
 import ui.components.AsteriskSelectionCard
 import ui.components.AsteriskTopBarControls
+import ui.components.singBoxProtocolLabel
 import ui.layout.LocalAdaptiveWindow
 import ui.layout.rememberPageGutter
 import ui.theme.AsteriskMotion
@@ -803,6 +804,7 @@ private fun ConnectionDetails(
     DetailRow(stringResource(R.string.monitor_connections_target), connection.destinationAddress)
     DetailRow(stringResource(R.string.monitor_connections_process), connection.process)
     DetailRow(stringResource(R.string.monitor_connections_network), connection.network.uppercase())
+    DetailRow(stringResource(R.string.monitor_connections_protocol), singBoxProtocolLabel(connection.protocol))
     DetailRow(
         stringResource(R.string.monitor_connections_rule),
         connection.rule,

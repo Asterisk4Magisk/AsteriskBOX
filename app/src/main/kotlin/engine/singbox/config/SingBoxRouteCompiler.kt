@@ -6,6 +6,7 @@ package engine.singbox.config
 import app.AppState
 import app.SingBoxRouteNetworkStrategies
 import app.SingBoxRouteRuleActionReject
+import app.SingBoxRouteRuleActionResolve
 import app.SingBoxRouteRuleLogicalModeOr
 import app.SingBoxRouteRuleState
 import app.SingBoxRouteRuleTypeLogical
@@ -23,6 +24,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
+import utils.putIfNotBlank
 
 internal data class SingBoxManagedRuleSet(
     val tag: String,
@@ -57,6 +59,10 @@ internal object SingBoxRouteCompiler {
         val fallbackDelay = appState.routeDefaultFallbackDelay.trim()
         val managedRules = appState.routeRules
             .filter { it.enabled && !it.hasLegacyRouteModeMatcher() }
+            // A named server is absent when local DNS is off. Never substitute another resolver.
+            .filterNot { rule ->
+                !dnsEnabled && rule.action == SingBoxRouteRuleActionResolve && rule.resolveOptions.server.isNotBlank()
+            }
             .map(::compileManagedRouteRule)
         val injectedRules = buildList {
             if (appState.enableSniffer) {
@@ -177,6 +183,14 @@ private fun compileManagedRouteAction(rule: SingBoxRouteRuleState): JsonObject =
             put("action", SingBoxRouteRuleActionReject)
             put("method", method)
             if (rule.rejectNoDrop && method != "drop") put("no_drop", true)
+        } else if (rule.action == SingBoxRouteRuleActionResolve) {
+            val options = rule.resolveOptions
+            put("action", SingBoxRouteRuleActionResolve)
+            putIfNotBlank("server", options.server.trim())
+            putIfNotBlank("strategy", options.strategy.trim())
+            if (options.routeOnly) put("route_only", true)
+            if (options.disableCache) put("disable_cache", true)
+            putIfNotBlank("timeout", options.timeout.trim())
         } else {
             put("action", "route")
             put("outbound", rule.outbound.trim().ifBlank { APP_GLOBAL_SELECTOR })

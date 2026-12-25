@@ -51,6 +51,7 @@ internal fun outboundFieldLabelResource(label: String): Int = when (label) {
     "Congestion control" -> R.string.outbound_field_congestion_control
     "Connect timeout" -> R.string.outbound_field_connect_timeout
     "Connection receive window" -> R.string.outbound_field_connection_receive_window
+    "Connection rotation interval" -> R.string.outbound_field_connection_rotation_interval
     "Connection reuse" -> R.string.outbound_field_connection_reuse
     "Curve preferences" -> R.string.outbound_field_curve_preferences
     "Custom tables" -> R.string.outbound_field_custom_tables
@@ -152,7 +153,6 @@ internal fun outboundFieldLabelResource(label: String): Int = when (label) {
     "Pure downlink" -> R.string.outbound_field_pure_downlink
     "QUIC congestion control" -> R.string.outbound_field_quic_congestion_control
     "QUIC keep-alive period" -> R.string.outbound_field_quic_keep_alive_period
-    "QUIC session receive window" -> R.string.outbound_field_quic_session_receive_window
     "Reality" -> R.string.outbound_field_reality
     "Reality public key" -> R.string.outbound_field_reality_public_key
     "Reality short ID" -> R.string.outbound_field_reality_short_id

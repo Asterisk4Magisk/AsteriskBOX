@@ -39,7 +39,7 @@ import app.R
 import app.collectAppState
 import app.selectableDetourOutbounds
 import engine.singbox.config.SingBoxJson
-import engine.singbox.config.normalizedOutboundTlsFragment
+import engine.singbox.config.normalizedOutboundOptions
 import features.dns.dnsServerTypeLabel
 import features.logs.FailureLogContext
 import features.outbound.usecase.OutboundCommandResult
@@ -82,7 +82,7 @@ internal fun OutboundEditorPage(
     val initialDocument = remember(editing?.json, type) {
         editing?.json
             ?.let { json -> runCatching { SingBoxJson.parseToJsonElement(json) as JsonObject }.getOrNull() }
-            ?.let { root -> runCatching { root.normalizedOutboundTlsFragment() }.getOrDefault(root) }
+            ?.let { root -> runCatching { root.normalizedOutboundOptions() }.getOrDefault(root) }
             ?.let(::OutboundEditorDocument)
             ?: OutboundEditorDocument.create(type, "outbound_draft")
     }

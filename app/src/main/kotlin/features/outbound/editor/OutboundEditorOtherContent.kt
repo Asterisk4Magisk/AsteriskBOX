@@ -11,6 +11,8 @@ internal fun naiveOutboundFields() = listOf(
     outboundField("insecure_concurrency", "Insecure concurrency", OutboundFieldKind.INTEGER),
     outboundField("extra_headers", "Extra headers", OutboundFieldKind.KEY_VALUE),
     outboundField("stream_receive_window", "Stream receive window"),
+    outboundField("connection_receive_window", "Connection receive window"),
+    outboundField("connection_rotation_interval", "Connection rotation interval"),
     outboundField("udp_over_tcp.enabled", "UDP over TCP", OutboundFieldKind.BOOLEAN),
     outboundField(
         "udp_over_tcp.version",
@@ -23,11 +25,6 @@ internal fun naiveOutboundFields() = listOf(
         "quic_congestion_control",
         "QUIC congestion control",
         NaiveQuicCongestionControls,
-        conditions = listOf(OutboundFieldCondition("quic")),
-    ),
-    outboundField(
-        "quic_session_receive_window",
-        "QUIC session receive window",
         conditions = listOf(OutboundFieldCondition("quic")),
     ),
 )

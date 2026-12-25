@@ -357,6 +357,7 @@ internal class SingBoxCommandClient(
                 values += SingBoxConnection(
                     id = connection.id,
                     network = connection.network.lowercase(),
+                    protocol = connection.protocol,
                     inboundType = connection.inboundType,
                     sourceAddress = connection.source,
                     destinationAddress = connection.displayDestination,

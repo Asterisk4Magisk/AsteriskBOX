@@ -3,7 +3,6 @@
 
 package features.settings.sheets
 
-import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,7 +26,7 @@ import features.settings.SnifferSettingsDraft
 import ui.components.AsteriskCancelButton
 import ui.components.AsteriskFilterChip
 import ui.components.AsteriskSaveButton
-import ui.components.singBoxOptionLabel
+import ui.components.singBoxProtocolChoices
 import ui.theme.AsteriskMotion
 import ui.icons.AsteriskIcons as Icons
 
@@ -129,15 +128,15 @@ internal fun SnifferSettingsBottomSheet(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
-                                SnifferProtocolOptions.forEach { option ->
-                                    val selected = option.value in selectedProtocols
+                                singBoxProtocolChoices().forEach { [protocol, label] ->
+                                    val selected = protocol in selectedProtocols
                                     AsteriskFilterChip(
                                         selected = selected,
                                         onClick = {
                                             val updated = if (selected) {
-                                                selectedProtocols - option.value
+                                                selectedProtocols - protocol
                                             } else {
-                                                selectedProtocols + option.value
+                                                selectedProtocols + protocol
                                             }
                                             onDraftChange(
                                                 draft.copy(
@@ -146,10 +145,7 @@ internal fun SnifferSettingsBottomSheet(
                                                 ),
                                             )
                                         },
-                                        label = singBoxOptionLabel(
-                                            stringResource(option.label),
-                                            option.value,
-                                        ),
+                                        label = label,
                                     )
                                 }
                             }
@@ -218,21 +214,3 @@ private fun List<String>.normalizedSnifferProtocols(): List<String> =
     map { value -> value.trim().lowercase() }
         .distinct()
         .filter(SingBoxSnifferProtocols::contains)
-
-private data class SnifferProtocolOption(
-    val value: String,
-    @param:StringRes val label: Int,
-)
-
-private val SnifferProtocolOptions = listOf(
-    SnifferProtocolOption("http", R.string.settings_sniffer_protocol_http),
-    SnifferProtocolOption("tls", R.string.settings_sniffer_protocol_tls),
-    SnifferProtocolOption("quic", R.string.settings_sniffer_protocol_quic),
-    SnifferProtocolOption("stun", R.string.settings_sniffer_protocol_stun),
-    SnifferProtocolOption("dns", R.string.settings_sniffer_protocol_dns),
-    SnifferProtocolOption("bittorrent", R.string.settings_sniffer_protocol_bittorrent),
-    SnifferProtocolOption("dtls", R.string.settings_sniffer_protocol_dtls),
-    SnifferProtocolOption("ssh", R.string.settings_sniffer_protocol_ssh),
-    SnifferProtocolOption("rdp", R.string.settings_sniffer_protocol_rdp),
-    SnifferProtocolOption("ntp", R.string.settings_sniffer_protocol_ntp),
-)

@@ -6,6 +6,7 @@ package engine.singbox.runtime
 internal data class SingBoxConnection(
     val id: String,
     val network: String = "",
+    val protocol: String = "",
     val inboundType: String = "",
     val sourceAddress: String = "",
     val destinationAddress: String = "",

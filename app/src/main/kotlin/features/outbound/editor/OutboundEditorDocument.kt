@@ -5,6 +5,7 @@ package features.outbound.editor
 
 import engine.singbox.config.SingBoxDeprecatedConfigValidator
 import engine.singbox.config.SingBoxJson
+import engine.singbox.isNonNegativeSingBoxDuration
 import engine.singbox.plugin.normalizedVlessTransport
 import engine.singbox.plugin.usesXdriveTransport
 import features.outbound.model.HYSTERIA2_DISABLE_CHROME_PARROT
@@ -181,6 +182,7 @@ internal data class OutboundEditorDocument(
                     .map(::JsonPrimitive)
                     .toList(),
             )
+            path == "connection_rotation_interval" -> JsonPrimitive(normalized)
             else -> JsonPrimitive(text)
         }
         if (path == "tls.fragment") {
@@ -306,6 +308,12 @@ internal data class OutboundEditorDocument(
                 }
             }
             if (type == "http") addAll(validateHttpOptions())
+            schema.fields.firstOrNull { it.path == "connection_rotation_interval" && isVisible(it) }?.let { field ->
+                val interval = text(field.path)
+                if (interval.isNotBlank() && !isNonNegativeSingBoxDuration(interval)) {
+                    add(OutboundEditorValidationError(field.path, OutboundEditorValidationReason.INVALID_VALUE))
+                }
+            }
         }
         if (errors.isEmpty()) {
             val root = buildJsonObject { put("outbounds", JsonArray(listOf(configurationForExport()))) }

@@ -164,6 +164,7 @@ data class SingBoxSelectorState(
 
 const val SingBoxRouteRuleActionRoute = "route"
 const val SingBoxRouteRuleActionReject = "reject"
+const val SingBoxRouteRuleActionResolve = "resolve"
 const val SingBoxRouteRuleTypeDefault = "default"
 const val SingBoxRouteRuleTypeLogical = "logical"
 const val SingBoxRouteRuleLogicalModeAnd = "and"
@@ -175,6 +176,16 @@ internal fun List<String>.sanitizedRouteNetworkTypes(): List<String> {
     val selected = map { value -> value.trim().lowercase() }.toSet()
     return SingBoxRouteNetworkTypes.filter(selected::contains)
 }
+
+@Stable
+@Serializable
+data class SingBoxRouteResolveOptions(
+    val server: String = "",
+    val strategy: String = "",
+    val routeOnly: Boolean = false,
+    val disableCache: Boolean = false,
+    val timeout: String = "",
+)
 
 @Stable
 @Serializable
@@ -215,6 +226,7 @@ data class SingBoxRouteRuleState(
     val outbound: String = "",
     val rejectMethod: String = "default",
     val rejectNoDrop: Boolean = false,
+    val resolveOptions: SingBoxRouteResolveOptions = SingBoxRouteResolveOptions(),
     val authUser: List<String> = emptyList(),
     val client: List<String> = emptyList(),
     val packageNameRegex: List<String> = emptyList(),

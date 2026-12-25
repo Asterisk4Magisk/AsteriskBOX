@@ -157,6 +157,7 @@
     <string name="monitor_connections_empty">No active connections</string>
     <string name="monitor_connections_focus_routes">Proxy %1$d · Direct %2$d</string>
     <string name="monitor_connections_network">Network</string>
+    <string name="monitor_connections_protocol">Detected protocol</string>
     <string name="monitor_connections_no_match">No matching connections</string>
     <string name="monitor_connections_pause">Pause connection monitoring</string>
     <string name="monitor_connections_process">Process</string>
@@ -565,6 +566,8 @@
     <string name="outbound_editor_integer_invalid">%1$s must be an integer</string>
     <string name="outbound_editor_key">Name</string>
     <string name="outbound_editor_key_value_empty">No entries</string>
+    <string name="outbound_editor_example">e.g. %1$s</string>
+    <string name="outbound_editor_receive_window_hint">KB, MB or GB (e.g. 4 MB)</string>
     <string name="outbound_editor_list_hint">One item per line; commas are also accepted</string>
     <string name="outbound_editor_port_invalid">Port must be between 1 and 65535</string>
     <string name="outbound_editor_reality_ech_conflict">REALITY and ECH cannot be enabled together.</string>
@@ -632,6 +635,7 @@
     <string name="outbound_field_congestion_control">Congestion control</string>
     <string name="outbound_field_connect_timeout">Connect timeout</string>
     <string name="outbound_field_connection_receive_window">Connection receive window</string>
+    <string name="outbound_field_connection_rotation_interval">Connection rotation interval</string>
     <string name="outbound_field_connection_reuse">Connection reuse</string>
     <string name="outbound_field_curve_preferences">Curve preferences</string>
     <string name="outbound_field_custom_tables">Custom tables</string>
@@ -720,7 +724,6 @@
     <string name="outbound_field_pure_downlink">Pure downlink</string>
     <string name="outbound_field_quic_congestion_control">QUIC congestion control</string>
     <string name="outbound_field_quic_keep_alive_period">QUIC keep-alive period</string>
-    <string name="outbound_field_quic_session_receive_window">QUIC session receive window</string>
     <string name="outbound_field_reality">Reality</string>
     <string name="outbound_field_reality_mldsa65_verify">Reality ML-DSA-65 verify</string>
     <string name="outbound_field_reality_public_key">Reality public key</string>
@@ -737,7 +740,7 @@
     <string name="outbound_field_shadowtls_version">ShadowTLS version</string>
     <string name="outbound_field_snell_version">Snell version</string>
     <string name="outbound_field_socks_version">SOCKS version</string>
-    <string name="outbound_field_stream_receive_window">Stream receive window</string>
+    <string name="outbound_field_stream_receive_window">Per-stream receive window</string>
     <string name="outbound_field_table_mode">Table mode</string>
     <string name="outbound_field_tcp_fast_open">TCP Fast Open</string>
     <string name="outbound_field_tcp_keep_alive">TCP keep-alive</string>
@@ -1152,6 +1155,7 @@
     <!-- Routing -->
     <string name="routing_action">Action</string>
     <string name="routing_action_reject">Reject connection</string>
+    <string name="routing_action_resolve">Resolve domain</string>
     <string name="routing_action_route">Route to outbound</string>
     <string name="routing_add_condition">Add condition</string>
     <string name="routing_add_rule">Add routing rule</string>
@@ -1208,6 +1212,13 @@
     <string name="routing_reject_method">Reject method</string>
     <string name="routing_reject_no_drop">Do not drop after repeated connections</string>
     <string name="routing_reject_reply">Reply</string>
+    <string name="routing_resolve_summary">Continue matching rules after DNS lookup</string>
+    <string name="routing_resolve_strategy">Address preference</string>
+    <string name="routing_resolve_prefer_ipv4">Prefer IPv4</string>
+    <string name="routing_resolve_prefer_ipv6">Prefer IPv6</string>
+    <string name="routing_resolve_ipv4_only">IPv4 only</string>
+    <string name="routing_resolve_ipv6_only">IPv6 only</string>
+    <string name="routing_resolve_route_only">Route only</string>
     <plurals name="routing_rule_count">
         <item quantity="one">%1$d rule</item>
         <item quantity="other">%1$d rules</item>
@@ -1459,6 +1470,7 @@
     <string name="settings_sniffer_protocol_rdp">RDP</string>
     <string name="settings_sniffer_protocol_ssh">SSH</string>
     <string name="settings_sniffer_protocol_stun">STUN</string>
+    <string name="settings_sniffer_protocol_tailscale_disco">Tailscale Disco</string>
     <string name="settings_sniffer_protocol_tls">TLS</string>
     <string name="settings_sniffer_protocols">Enabled sniffers</string>
     <string name="settings_sniffer_protocols_empty">Select at least one sniffer</string>

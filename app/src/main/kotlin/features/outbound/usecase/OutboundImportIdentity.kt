@@ -5,7 +5,7 @@ package features.outbound.usecase
 
 import app.OutboundState
 import engine.singbox.config.SingBoxJson
-import engine.singbox.config.normalizedOutboundTlsFragment
+import engine.singbox.config.normalizedOutboundOptions
 import features.importing.ImportFingerprint
 import features.importing.importFingerprint
 import features.outbound.model.ImportedSingBoxOutbound
@@ -63,7 +63,7 @@ internal fun outboundIdentityFingerprint(
     ignoreRewrittenReferences: Boolean = false,
 ): ImportFingerprint? = runCatching {
     val outbound = SingBoxJson.parseToJsonElement(json) as? JsonObject ?: return@runCatching null
-    val normalized = outbound.normalizedOutboundTlsFragment()
+    val normalized = outbound.normalizedOutboundOptions()
     val identity = if (ignoreRewrittenReferences) {
         JsonObject(normalized - "detour" - "domain_resolver")
     } else {

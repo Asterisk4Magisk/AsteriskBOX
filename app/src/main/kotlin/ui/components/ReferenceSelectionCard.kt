@@ -92,19 +92,25 @@ internal fun managedInboundChoices(tags: List<String>): List<Pair<String, String
 @Composable
 internal fun singBoxProtocolChoices(): List<Pair<String, String>> =
     SingBoxSnifferProtocols.map { protocol ->
-        val label = stringResource(
-            when (protocol) {
-                "http" -> R.string.settings_sniffer_protocol_http
-                "tls" -> R.string.settings_sniffer_protocol_tls
-                "quic" -> R.string.settings_sniffer_protocol_quic
-                "stun" -> R.string.settings_sniffer_protocol_stun
-                "dns" -> R.string.settings_sniffer_protocol_dns
-                "bittorrent" -> R.string.settings_sniffer_protocol_bittorrent
-                "dtls" -> R.string.settings_sniffer_protocol_dtls
-                "ssh" -> R.string.settings_sniffer_protocol_ssh
-                "rdp" -> R.string.settings_sniffer_protocol_rdp
-                else -> R.string.settings_sniffer_protocol_ntp
-            },
-        )
-        protocol to singBoxOptionLabel(label, protocol)
+        protocol to singBoxOptionLabel(singBoxProtocolLabel(protocol), protocol)
     }
+
+@Composable
+internal fun singBoxProtocolLabel(protocol: String): String {
+    val label = when (protocol) {
+        "http" -> R.string.settings_sniffer_protocol_http
+        "tls" -> R.string.settings_sniffer_protocol_tls
+        "quic" -> R.string.settings_sniffer_protocol_quic
+        "stun" -> R.string.settings_sniffer_protocol_stun
+        "wireguard" -> R.string.endpoint_type_wireguard
+        "tailscale-disco" -> R.string.settings_sniffer_protocol_tailscale_disco
+        "dns" -> R.string.settings_sniffer_protocol_dns
+        "bittorrent" -> R.string.settings_sniffer_protocol_bittorrent
+        "dtls" -> R.string.settings_sniffer_protocol_dtls
+        "ssh" -> R.string.settings_sniffer_protocol_ssh
+        "rdp" -> R.string.settings_sniffer_protocol_rdp
+        "ntp" -> R.string.settings_sniffer_protocol_ntp
+        else -> return protocol
+    }
+    return stringResource(label)
+}

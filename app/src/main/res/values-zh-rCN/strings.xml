@@ -150,6 +150,7 @@
     <string name="monitor_connections_empty">暂无活动连接</string>
     <string name="monitor_connections_focus_routes">代理 %1$d · 直连 %2$d</string>
     <string name="monitor_connections_network">网络协议</string>
+    <string name="monitor_connections_protocol">嗅探协议</string>
     <string name="monitor_connections_no_match">没有匹配的连接</string>
     <string name="monitor_connections_pause">暂停连接监控</string>
     <string name="monitor_connections_process">来源进程</string>
@@ -552,6 +553,8 @@
     <string name="outbound_editor_integer_invalid">%1$s必须是整数</string>
     <string name="outbound_editor_key">名称</string>
     <string name="outbound_editor_key_value_empty">暂无条目</string>
+    <string name="outbound_editor_example">例如 %1$s</string>
+    <string name="outbound_editor_receive_window_hint">KB、MB 或 GB，如 4 MB</string>
     <string name="outbound_editor_list_hint">每行一项，也可以使用逗号分隔</string>
     <string name="outbound_editor_port_invalid">端口必须在 1 到 65535 之间</string>
     <string name="outbound_editor_reality_ech_conflict">REALITY 与 ECH 不能同时启用。</string>
@@ -619,6 +622,7 @@
     <string name="outbound_field_congestion_control">拥塞控制</string>
     <string name="outbound_field_connect_timeout">连接超时</string>
     <string name="outbound_field_connection_receive_window">连接接收窗口</string>
+    <string name="outbound_field_connection_rotation_interval">连接轮换间隔</string>
     <string name="outbound_field_connection_reuse">连接复用</string>
     <string name="outbound_field_curve_preferences">椭圆曲线偏好</string>
     <string name="outbound_field_custom_tables">自定义编码表</string>
@@ -707,7 +711,6 @@
     <string name="outbound_field_pure_downlink">纯数独下行</string>
     <string name="outbound_field_quic_congestion_control">QUIC 拥塞控制</string>
     <string name="outbound_field_quic_keep_alive_period">QUIC 保活间隔</string>
-    <string name="outbound_field_quic_session_receive_window">QUIC 会话接收窗口</string>
     <string name="outbound_field_reality">启用 Reality</string>
     <string name="outbound_field_reality_mldsa65_verify">Reality ML-DSA-65 验证</string>
     <string name="outbound_field_reality_public_key">Reality 公钥</string>
@@ -724,7 +727,7 @@
     <string name="outbound_field_shadowtls_version">ShadowTLS 版本</string>
     <string name="outbound_field_snell_version">Snell 版本</string>
     <string name="outbound_field_socks_version">SOCKS 版本</string>
-    <string name="outbound_field_stream_receive_window">流接收窗口</string>
+    <string name="outbound_field_stream_receive_window">单流接收窗口</string>
     <string name="outbound_field_table_mode">编码表模式</string>
     <string name="outbound_field_tcp_fast_open">TCP Fast Open</string>
     <string name="outbound_field_tcp_keep_alive">TCP 保活</string>
@@ -1133,6 +1136,7 @@
     <!-- Routing -->
     <string name="routing_action">动作</string>
     <string name="routing_action_reject">拒绝连接</string>
+    <string name="routing_action_resolve">解析域名</string>
     <string name="routing_action_route">路由到出站</string>
     <string name="routing_add_condition">添加条件</string>
     <string name="routing_add_rule">添加路由规则</string>
@@ -1187,6 +1191,13 @@
     <string name="routing_reject_method">拒绝方式</string>
     <string name="routing_reject_no_drop">重复连接时也不丢弃</string>
     <string name="routing_reject_reply">回复</string>
+    <string name="routing_resolve_summary">解析后继续匹配规则</string>
+    <string name="routing_resolve_strategy">地址偏好</string>
+    <string name="routing_resolve_prefer_ipv4">优先 IPv4</string>
+    <string name="routing_resolve_prefer_ipv6">优先 IPv6</string>
+    <string name="routing_resolve_ipv4_only">仅 IPv4</string>
+    <string name="routing_resolve_ipv6_only">仅 IPv6</string>
+    <string name="routing_resolve_route_only">仅路由</string>
     <plurals name="routing_rule_count">
         <item quantity="other">%1$d 条规则</item>
     </plurals>
@@ -1437,6 +1448,7 @@
     <string name="settings_sniffer_protocol_rdp">RDP</string>
     <string name="settings_sniffer_protocol_ssh">SSH</string>
     <string name="settings_sniffer_protocol_stun">STUN</string>
+    <string name="settings_sniffer_protocol_tailscale_disco">Tailscale Disco</string>
     <string name="settings_sniffer_protocol_tls">TLS</string>
     <string name="settings_sniffer_protocols">启用的嗅探器</string>
     <string name="settings_sniffer_protocols_empty">至少选择一个嗅探器</string>

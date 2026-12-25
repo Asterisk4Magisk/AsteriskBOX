@@ -557,7 +557,9 @@ internal object OutboundEditorRegistry {
     )
 
     private fun httpVersionFields() =
-        http2AndQuicFields("Keep-alive period").map { field ->
+        http2AndQuicFields("Keep-alive period").plus(
+            field("connection_rotation_interval", "Connection rotation interval"),
+        ).map { field ->
             field.copy(conditions = listOf(OutboundFieldCondition("version", setOf("2", "3"))))
         } + quicOnlyFields().map { field ->
             field.copy(conditions = listOf(OutboundFieldCondition("version", setOf("3"))))

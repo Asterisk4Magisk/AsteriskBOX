@@ -5,7 +5,9 @@ package features.routing
 
 import engine.singbox.singBoxRuleMatcherValueError
 import app.AppState
+import app.SingBoxRouteResolveOptions
 import app.SingBoxRouteRuleActionReject
+import app.SingBoxRouteRuleActionResolve
 import app.SingBoxRouteRuleActionRoute
 import app.SingBoxRouteRuleLogicalModeAnd
 import app.SingBoxRouteRuleLogicalModeOr
@@ -16,6 +18,7 @@ import app.nextAvailableRouteRuleId
 import engine.singbox.config.APP_GLOBAL_SELECTOR
 import engine.singbox.config.withoutInactiveFields
 import engine.singbox.config.withoutLegacyRouteModeMatcher
+import engine.singbox.isNonNegativeSingBoxDuration
 
 internal fun AppState.withSavedRouteRule(
     rule: SingBoxRouteRuleState,
@@ -104,13 +107,30 @@ internal fun SingBoxRouteRuleState.sanitized(): SingBoxRouteRuleState {
         dnsServerAddress = dnsServerAddress.normalized(),
         dnsSearchDomain = dnsSearchDomain.normalized(),
         ruleSet = ruleSet.normalized(),
-        action = action.takeIf {
-            it == SingBoxRouteRuleActionRoute || it == SingBoxRouteRuleActionReject
-        } ?: SingBoxRouteRuleActionRoute,
+        action = when (action) {
+            SingBoxRouteRuleActionReject, SingBoxRouteRuleActionResolve -> action
+            else -> SingBoxRouteRuleActionRoute
+        },
         outbound = outbound.trim().ifBlank { APP_GLOBAL_SELECTOR },
         rejectMethod = sanitizedRejectMethod,
         rejectNoDrop = rejectNoDrop && sanitizedRejectMethod != "drop",
+        resolveOptions = resolveOptions.copy(
+            server = resolveOptions.server.trim(),
+            strategy = resolveOptions.strategy.trim(),
+            timeout = resolveOptions.timeout.trim(),
+        ),
     ).withoutInactiveFields()
+}
+
+internal fun SingBoxRouteResolveOptions.hasValidTimeout(): Boolean =
+    timeout.isBlank() || isNonNegativeSingBoxDuration(timeout)
+
+internal fun SingBoxRouteResolveOptions.hasAvailableServer(state: AppState): Boolean =
+    server.isBlank() || state.dnsServers.any { it.tag == server }
+
+internal fun SingBoxRouteRuleState.hasValidResolveOptions(state: AppState): Boolean {
+    if (action != SingBoxRouteRuleActionResolve) return true
+    return resolveOptions.hasValidTimeout() && resolveOptions.hasAvailableServer(state)
 }
 
 private fun List<String>.normalized(): List<String> =

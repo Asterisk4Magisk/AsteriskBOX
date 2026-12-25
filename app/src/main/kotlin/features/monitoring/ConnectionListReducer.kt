@@ -108,6 +108,11 @@ private fun SingBoxConnection.searchableText(): String {
         append(' ')
         append(chains.joinToString(" "))
         append(' ')
+        append(protocol)
+        if ('-' in protocol) {
+            append(' ')
+            append(protocol.replace('-', ' '))
+        }
         append(' ')
         append(rule)
     }.lowercase(Locale.ROOT)

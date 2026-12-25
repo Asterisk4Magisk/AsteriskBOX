@@ -11,7 +11,7 @@ import app.withRemovedManagedOutboundTags
 import engine.singbox.config.APP_DIRECT_OUTBOUND
 import engine.singbox.config.APP_GLOBAL_SELECTOR
 import engine.singbox.config.SingBoxJson
-import engine.singbox.config.normalizedOutboundTlsFragment
+import engine.singbox.config.normalizedOutboundOptions
 import features.importing.ImportIssue
 import features.importing.ImportIssueReason
 import features.importing.ImportIssueSeverity
@@ -32,7 +32,7 @@ internal fun outboundJsonWithoutManagedIdentity(json: String): String {
         ?: throw IllegalArgumentException("Stored outbound is not a JSON object")
     return SingBoxJson.encodeToString(
         JsonElement.serializer(),
-        JsonObject(outbound.normalizedOutboundTlsFragment() - "tag"),
+        JsonObject(outbound.normalizedOutboundOptions() - "tag"),
     )
 }
 

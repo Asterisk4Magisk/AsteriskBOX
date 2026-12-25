@@ -8,6 +8,7 @@ import features.dns.DnsConfigurationMatchEditor
 import engine.singbox.config.DnsConfigurationMatchFields
 import engine.singbox.config.mapDnsConfigurationTags
 import engine.singbox.config.DnsConfigurationServerTypes
+import features.dns.dnsServerTypeLabel
 import features.dns.hasValidDnsConfigurationMatchers
 
 import androidx.compose.animation.AnimatedContent
@@ -49,7 +50,9 @@ import app.LocalAppStateStore
 import app.LocalIsWideScreen
 import app.LocalNavigator
 import app.LocalUpdateAppState
+import app.SingBoxRouteResolveOptions
 import app.SingBoxRouteRuleActionReject
+import app.SingBoxRouteRuleActionResolve
 import app.SingBoxRouteRuleActionRoute
 import app.SingBoxRouteRuleLogicalModeAnd
 import app.SingBoxRouteRuleLogicalModeOr
@@ -90,6 +93,7 @@ import ui.components.reorderByIds
 import ui.components.managedInboundChoices
 import ui.components.singBoxOptionLabel
 import ui.components.singBoxProtocolChoices
+import ui.components.singBoxProtocolLabel
 import ui.layout.pageContentPaddingWithCutout
 import ui.layout.pageListPadding
 import ui.theme.AsteriskMotion
@@ -126,7 +130,9 @@ internal fun RoutingManagementPage(
         putAll(outboundLabels)
         putAll(inboundChoices)
         putAll(ruleSetChoices)
-        appState.dnsServers.forEach { server -> put(server.tag, server.remarks.ifBlank { server.tag }) }
+        appState.dnsServers.forEach { server ->
+            put(server.tag, server.remarks.ifBlank { dnsServerTypeLabel(server.type) })
+        }
     }
 
     fun validateAndCommitEnable(
@@ -144,9 +150,11 @@ internal fun RoutingManagementPage(
                 ) {
                     val tags = candidateState.dnsServers.filter { it.type in DnsConfigurationServerTypes }
                         .mapTo(mutableSetOf()) { it.tag }
-                    require(candidateState.routeRules.first { it.id == ruleId }.hasValidDnsConfigurationMatchers(tags)) {
+                    val rule = candidateState.routeRules.first { it.id == ruleId }
+                    require(rule.hasValidDnsConfigurationMatchers(tags)) {
                         "Invalid DNS configuration matcher reference"
                     }
+                    require(rule.hasValidResolveOptions(candidateState)) { "Invalid route resolve options" }
                 }
                 if (!committed) tipNotifier.show(enableFailedMessage)
             } finally {
@@ -409,10 +417,20 @@ private fun RouteRuleCard(
 ) {
     RuleManagementCard(
         title = rule.remarks.ifBlank { stringResource(R.string.routing_unnamed_rule) },
-        summary = if (rule.action == SingBoxRouteRuleActionReject) {
-            stringResource(R.string.routing_action_reject)
-        } else {
-            routeRuleOutboundLabel(
+        summary = when (rule.action) {
+            SingBoxRouteRuleActionReject -> stringResource(R.string.routing_action_reject)
+            SingBoxRouteRuleActionResolve -> {
+                val label = stringResource(R.string.routing_action_resolve)
+                val server = rule.resolveOptions.server
+                if (server.isBlank()) label else {
+                    stringResource(
+                        R.string.settings_dns_summary_pair,
+                        label,
+                        app.visibleManagedReference(server, referenceLabels, unavailableLabel),
+                    )
+                }
+            }
+            else -> routeRuleOutboundLabel(
                 rule = rule,
                 labels = referenceLabels,
                 unavailableLabel = unavailableLabel,
@@ -496,6 +514,7 @@ internal fun RouteRuleEditorScaffold(
         },
         saving = saving,
         saveEnabled = draft != null &&
+            (nested || draft?.hasValidResolveOptions(appState) == true) &&
             draft?.hasValidDnsConfigurationMatchers(configurationTags) == true &&
             draft?.hasValidAdditionalRouteMatchers(preferredByChoices.map { it.first }.toSet()) == true &&
             (draft?.type == SingBoxRouteRuleTypeLogical || activePendingDnsMatchers.values.none { it }),
@@ -578,21 +597,12 @@ internal fun RouteRuleEditorScaffold(
                             title = stringResource(R.string.routing_action),
                             summary = "",
                             choices = listOf(
-                                RuleEditorChoice(
-                                    SingBoxRouteRuleActionRoute,
-                                    singBoxOptionLabel(
-                                        stringResource(R.string.routing_action_route),
-                                        SingBoxRouteRuleActionRoute,
-                                    ),
-                                ),
-                                RuleEditorChoice(
-                                    SingBoxRouteRuleActionReject,
-                                    singBoxOptionLabel(
-                                        stringResource(R.string.routing_action_reject),
-                                        SingBoxRouteRuleActionReject,
-                                    ),
-                                ),
-                            ),
+                                SingBoxRouteRuleActionRoute to R.string.routing_action_route,
+                                SingBoxRouteRuleActionResolve to R.string.routing_action_resolve,
+                                SingBoxRouteRuleActionReject to R.string.routing_action_reject,
+                            ).map { [value, label] ->
+                                RuleEditorChoice(value, singBoxOptionLabel(stringResource(label), value))
+                            },
                             selectedValue = current.action,
                             onSelected = { value ->
                                 draft = current.copy(action = value).withoutInactiveFields()
@@ -633,6 +643,10 @@ internal fun RouteRuleEditorScaffold(
                                             )
                                         },
                                     )
+                                } else if (visibleAction == SingBoxRouteRuleActionResolve) {
+                                    RouteResolveFields(appState, current.resolveOptions) { options ->
+                                        draft = current.copy(resolveOptions = options)
+                                    }
                                 } else {
                                     RuleEditorChoiceCard(
                                         title = stringResource(R.string.routing_reject_method),
@@ -1188,6 +1202,60 @@ internal fun RouteRuleEditorScaffold(
 }
 
 @Composable
+private fun RouteResolveFields(
+    appState: AppState,
+    options: SingBoxRouteResolveOptions,
+    onChange: (SingBoxRouteResolveOptions) -> Unit,
+) {
+    val default = RuleEditorChoice("", stringResource(R.string.common_default))
+    val unavailable = stringResource(R.string.common_unavailable)
+    RuleEditorChoiceCard(
+        title = stringResource(R.string.settings_dns_domain_resolver),
+        summary = stringResource(R.string.routing_resolve_summary),
+        choices = listOf(default) + appState.dnsServers.map { server ->
+            RuleEditorChoice(server.tag, server.remarks.ifBlank { dnsServerTypeLabel(server.type) })
+        },
+        selectedValue = options.server,
+        onSelected = { onChange(options.copy(server = it)) },
+        missingLabel = { unavailable },
+    )
+    RuleEditorChoiceCard(
+        title = stringResource(R.string.routing_resolve_strategy),
+        summary = "",
+        choices = listOf(default) + listOf(
+            "prefer_ipv4" to R.string.routing_resolve_prefer_ipv4,
+            "prefer_ipv6" to R.string.routing_resolve_prefer_ipv6,
+            "ipv4_only" to R.string.routing_resolve_ipv4_only,
+            "ipv6_only" to R.string.routing_resolve_ipv6_only,
+        ).map { [value, label] ->
+            RuleEditorChoice(value, singBoxOptionLabel(stringResource(label), value))
+        },
+        selectedValue = options.strategy,
+        onSelected = { onChange(options.copy(strategy = it)) },
+    )
+    RuleEditorSwitchCard(
+        title = singBoxOptionLabel(stringResource(R.string.routing_resolve_route_only), "route_only"),
+        checked = options.routeOnly,
+        onCheckedChange = { onChange(options.copy(routeOnly = it)) },
+    )
+    RuleEditorSwitchCard(
+        title = stringResource(R.string.settings_dns_disable_cache),
+        checked = options.disableCache,
+        onCheckedChange = { onChange(options.copy(disableCache = it)) },
+    )
+    RuleEditorTextField(
+        value = options.timeout,
+        onValueChange = { onChange(options.copy(timeout = it)) },
+        label = stringResource(R.string.settings_dns_rule_timeout),
+        errorText = if (!options.hasValidTimeout()) {
+            stringResource(R.string.settings_dns_duration_invalid)
+        } else {
+            null
+        },
+    )
+}
+
+@Composable
 private fun RouteLogicalChildrenCard(
     rules: List<SingBoxRouteRuleState>,
     onAdd: () -> Unit,
@@ -1314,7 +1382,7 @@ private fun routeRuleMatchValueLabel(
     "rule_set",
     "preferred_by",
     -> app.visibleManagedReference(value, referenceLabels, unavailableLabel)
-    "protocol" -> singBoxProtocolChoices().toMap()[value] ?: value
+    "protocol" -> singBoxOptionLabel(singBoxProtocolLabel(value), value)
     "ip_version" -> singBoxOptionLabel(
         stringResource(
             if (value == "4") R.string.common_ipv4 else R.string.common_ipv6,

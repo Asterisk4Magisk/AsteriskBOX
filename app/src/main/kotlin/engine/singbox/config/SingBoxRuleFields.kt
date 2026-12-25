@@ -6,7 +6,9 @@ package engine.singbox.config
 import app.SingBoxDnsRuleLogicalModeAnd
 import app.SingBoxDnsRuleState
 import app.SingBoxDnsRuleTypeLogical
+import app.SingBoxRouteResolveOptions
 import app.SingBoxRouteRuleActionReject
+import app.SingBoxRouteRuleActionResolve
 import app.SingBoxRouteRuleActionRoute
 import app.SingBoxRouteRuleLogicalModeAnd
 import app.SingBoxRouteRuleState
@@ -130,5 +132,6 @@ internal fun SingBoxRouteRuleState.withoutInactiveFields(): SingBoxRouteRuleStat
         outbound = outbound.takeIf { action == SingBoxRouteRuleActionRoute }.orEmpty(),
         rejectMethod = if (action == SingBoxRouteRuleActionReject) rejectMethod else "default",
         rejectNoDrop = action == SingBoxRouteRuleActionReject && rejectMethod != "drop" && rejectNoDrop,
+        resolveOptions = if (action == SingBoxRouteRuleActionResolve) resolveOptions else SingBoxRouteResolveOptions(),
     )
 }

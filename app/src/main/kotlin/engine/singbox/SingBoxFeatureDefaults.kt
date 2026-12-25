@@ -106,6 +106,8 @@ val SingBoxSnifferProtocols = listOf(
     "tls",
     "quic",
     "stun",
+    "wireguard",
+    "tailscale-disco",
     "dns",
     "bittorrent",
     "dtls",

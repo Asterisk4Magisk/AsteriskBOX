@@ -136,7 +136,17 @@ internal fun OutboundEditorField(
             value = document.text(field.path),
             onValueChange = { value -> onDocumentChange(document.setText(field.path, value)) },
             label = { Text(field.localizedLabel()) },
-            supportingText = errorText?.let { message -> ({ Text(message) }) },
+            placeholder = if (field.path == "connection_rotation_interval") {
+                { Text(stringResource(R.string.outbound_editor_example, "15m")) }
+            } else {
+                null
+            },
+            supportingText = when {
+                errorText != null -> ({ Text(errorText) })
+                field.path == "stream_receive_window" || field.path == "connection_receive_window" ->
+                    ({ Text(stringResource(R.string.outbound_editor_receive_window_hint)) })
+                else -> null
+            },
             isError = error != null,
             singleLine = true,
             keyboardOptions = KeyboardOptions(

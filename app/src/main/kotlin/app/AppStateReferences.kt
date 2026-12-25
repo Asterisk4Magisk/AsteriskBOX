@@ -306,6 +306,7 @@ internal fun SingBoxRouteRuleState.withCanonicalManagedReferences(
     dnsServerAddress = mapDnsConfigurationTags(dnsServerAddress, resolve),
     dnsSearchDomain = mapDnsConfigurationTags(dnsSearchDomain, resolve),
     outbound = resolve(outbound),
+    resolveOptions = resolveOptions.copy(server = resolve(resolveOptions.server)),
 )
 
 internal fun SingBoxDnsRuleState.withCanonicalManagedReferences(
@@ -693,7 +694,15 @@ internal fun AppState.withPrunedDnsServerReferences(): AppState {
     val configurationTags = dnsServers.filter { it.type in DnsConfigurationServerTypes }
         .mapTo(mutableSetOf(), SingBoxDnsServerState::tag)
     return copy(
-        routeRules = routeRules.map { it.disableUnavailableDnsConfigurationReferences(configurationTags) },
+        routeRules = routeRules.map { rule ->
+            val server = rule.resolveOptions.server
+            val updated = rule.disableUnavailableDnsConfigurationReferences(configurationTags)
+            if (rule.action == SingBoxRouteRuleActionResolve && server.isNotBlank() && server !in availableTags) {
+                updated.copy(enabled = false)
+            } else {
+                updated
+            }
+        },
         routeDefaultDomainResolver = routeDefaultDomainResolver
             .takeIf { tag -> tag.isBlank() || tag in availableTags }
             .orEmpty(),

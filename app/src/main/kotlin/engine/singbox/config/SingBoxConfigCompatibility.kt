@@ -11,19 +11,36 @@ import engine.network.DefaultFakeIpIpv4Pool
 import engine.network.withoutIpv6FakeIpPool
 import engine.singbox.DefaultSingBoxDnsServers
 import features.dns.ManagedFakeIpDnsTag
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import utils.stringOrEmpty
 
 // Retire each conversion once supported profiles, backups and imports no longer supply its old format.
 internal fun JsonObject.withCompatibleOutboundConfig(): JsonObject =
-    normalizedOutboundTlsFragment().withoutLegacyPacketEncoding()
+    normalizedOutboundOptions().withoutLegacyPacketEncoding()
+
+internal fun JsonObject.normalizedOutboundOptions(): JsonObject =
+    normalizedOutboundTlsFragment().normalizedNaiveReceiveWindow()
+
+private fun JsonObject.normalizedNaiveReceiveWindow(): JsonObject {
+    val legacy = this["quic_session_receive_window"] ?: return this
+    if (stringOrEmpty("type") != "naive") return this
+    val current = updated("quic_session_receive_window", null)
+    // Match sing-box: only QUIC used this alias, and an explicit connection window wins.
+    val connectionWindow = this["connection_receive_window"]
+    return if (this["quic"] == JsonPrimitive(true) && (connectionWindow == null || connectionWindow == JsonNull)) {
+        current.updated("connection_receive_window", legacy)
+    } else {
+        current
+    }
+}
 
 /**
  * sing-box 1.15.0-beta.2 replaced two TLS booleans with a single fragment method.
  * OpenVPN's top-level "fragment" is an unrelated integer.
  */
-internal fun JsonObject.normalizedOutboundTlsFragment(): JsonObject {
+private fun JsonObject.normalizedOutboundTlsFragment(): JsonObject {
     val tls = this["tls"] as? JsonObject ?: return this
     val fragment = tls["fragment"]
     val recordFragment = tls["record_fragment"]
