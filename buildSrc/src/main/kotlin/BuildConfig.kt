@@ -10,7 +10,7 @@ import org.gradle.api.tasks.TaskAction
 
 object ProjectConfig {
     const val PROJECT_NAME = "AsteriskBOX"
-    const val VERSION_NAME = "1.2.7-dev"
+    const val VERSION_NAME = "1.2.7"
     const val PACKAGE_NAME = "org.asterisk.zcc.abox"
     const val ASTERISKD_VERSION = "v2.5.8"
     const val BPF2SOCKS_VERSION = "v1.2.9"
