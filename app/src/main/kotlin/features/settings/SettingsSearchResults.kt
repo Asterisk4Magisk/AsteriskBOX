@@ -149,8 +149,8 @@ internal fun settingsTopLevelSearchItems(
         ),
         SettingsSearchItem(
             SettingsSectionId.Advanced,
-            stringResource(R.string.singbox_override_script_title),
-            stringResource(R.string.singbox_override_script_summary),
+            stringResource(R.string.sing_box_override_script_title),
+            stringResource(R.string.sing_box_override_script_summary),
         ),
         SettingsSearchItem(
             SettingsSectionId.Advanced,

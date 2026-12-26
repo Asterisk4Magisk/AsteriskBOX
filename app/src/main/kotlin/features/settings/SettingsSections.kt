@@ -328,9 +328,9 @@ internal fun SettingsAdvancedSection(
             accent = IconAccent.MaskCyan,
         )
         ArrowPreference(
-            title = stringResource(R.string.singbox_override_script_title),
+            title = stringResource(R.string.sing_box_override_script_title),
             icon = Icons.Rounded.Code,
-            summary = stringResource(R.string.singbox_override_script_summary),
+            summary = stringResource(R.string.sing_box_override_script_summary),
             onClick = onOpenConfigOverrideScript,
             accent = IconAccent.MaskPurple,
         )

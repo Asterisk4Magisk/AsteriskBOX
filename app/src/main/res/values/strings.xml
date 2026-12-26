@@ -3,7 +3,7 @@
          Keep section and resource order aligned across translations and sibling apps. -->
 
     <!-- Common -->
-    <string name="app_name">AsteriskBOX</string>
+    <string name="app_name" translatable="false">AsteriskBOX</string>
     <string name="code_editor_format_content_changed">Content changed. Format again.</string>
     <string name="code_editor_format_failed">Formatting failed. Check the syntax.</string>
     <string name="code_editor_format_javascript">Format JavaScript</string>
@@ -14,7 +14,6 @@
     <string name="code_editor_replace_show">Show replacement</string>
     <string name="code_editor_search_case">Match case</string>
     <string name="code_editor_search_close">Close search</string>
-    <string name="code_editor_search_count">%1$d/%2$d</string>
     <string name="code_editor_search_hint">Find</string>
     <string name="code_editor_search_move">Drag to move search</string>
     <string name="code_editor_search_next">Next match</string>
@@ -47,33 +46,34 @@
     <string name="common_export_to_clipboard">Export to clipboard</string>
     <string name="common_failed">Failed</string>
     <string name="common_import_from_clipboard">Import from clipboard</string>
-    <string name="common_ipv4">IPv4</string>
-    <string name="common_ipv6">IPv6</string>
+    <string name="common_ipv4" translatable="false">IPv4</string>
+    <string name="common_ipv6" translatable="false">IPv6</string>
     <string name="common_merge_import">Merge import</string>
     <string name="common_more">More</string>
     <string name="common_more_actions">More actions</string>
     <string name="common_no_matches">No matches</string>
     <string name="common_not_specified">Not specified</string>
     <string name="common_ok">OK</string>
+    <string name="common_progress_count" translatable="false">%1$d/%2$d</string>
     <string name="common_remarks">Remarks</string>
     <string name="common_replace">Replace</string>
     <string name="common_replace_existing">Replace existing</string>
     <string name="common_restore">Restore</string>
     <string name="common_retry">Retry</string>
     <string name="common_save">Save</string>
-    <string name="editor_switch_unsaved_title">Unsaved changes</string>
-    <string name="editor_switch_unsaved_message">Save or discard your changes before switching to another entry.</string>
-    <string name="editor_switch_save">Save and switch</string>
-    <string name="editor_switch_discard">Discard and switch</string>
-    <string name="editor_switch_cancel">Keep editing</string>
     <string name="common_search">Search</string>
     <string name="common_share">Share</string>
-    <string name="common_tcp">TCP</string>
+    <string name="common_tcp" translatable="false">TCP</string>
     <string name="common_timeout">Timeout</string>
-    <string name="common_udp">UDP</string>
+    <string name="common_udp" translatable="false">UDP</string>
     <string name="common_unavailable">Unavailable</string>
     <string name="common_unknown">Unknown</string>
     <string name="common_update">Update</string>
+    <string name="editor_switch_cancel">Keep editing</string>
+    <string name="editor_switch_discard">Discard and switch</string>
+    <string name="editor_switch_save">Save and switch</string>
+    <string name="editor_switch_unsaved_message">Save or discard your changes before switching to another entry.</string>
+    <string name="editor_switch_unsaved_title">Unsaved changes</string>
     <string name="string_list_empty">No entries added</string>
     <string name="string_list_item_empty">Entry cannot be empty</string>
     <string name="string_list_line_error">Line %1$d: %2$s</string>
@@ -96,22 +96,22 @@
     <string name="home_monitor_traffic">Traffic</string>
     <string name="home_network_activity">Network activity</string>
     <string name="home_no_network_activity">No activity yet</string>
-    <string name="home_waiting_for_network_samples">Waiting for traffic data</string>
     <string name="home_run_mode_bpf2socks" translatable="false">BPF2SOCKS</string>
     <string name="home_run_mode_ebpf" translatable="false">eBPF</string>
     <string name="home_run_mode_tproxy" translatable="false">TPROXY</string>
     <string name="home_run_mode_tun" translatable="false">TUN</string>
     <string name="home_run_mode_tun2socks" translatable="false">TUN2SOCKS</string>
+    <string name="home_service_applying">Applying…</string>
     <string name="home_service_disabled">Stopped</string>
     <string name="home_service_enabled">Running</string>
     <string name="home_service_start">Start service</string>
-    <string name="home_service_applying">Applying…</string>
     <string name="home_service_starting">Starting…</string>
     <string name="home_service_stop">Stop service</string>
     <string name="home_service_stopping">Stopping…</string>
     <string name="home_service_uptime">Run time: %1$s</string>
     <string name="home_traffic_today">Today</string>
-    <string name="home_value_unavailable">—</string>
+    <string name="home_value_unavailable" translatable="false">—</string>
+    <string name="home_waiting_for_network_samples">Waiting for traffic data</string>
     <string name="sing_box_dashboard_network_detection_checking">Checking…</string>
     <string name="sing_box_dashboard_stop_failed">Failed to stop proxy</string>
     <string name="sing_box_mode_direct">Direct</string>
@@ -136,7 +136,7 @@
     <string name="tailscale_last_seen">Last seen</string>
     <string name="tailscale_lock">Signature required</string>
     <string name="tailscale_login_needed">Signed out</string>
-    <string name="tailscale_magic">MagicDNS</string>
+    <string name="tailscale_magic" translatable="false">MagicDNS</string>
     <string name="tailscale_missing">No Tailscale endpoints available</string>
     <string name="tailscale_no_candidates">No exit nodes available</string>
     <string name="tailscale_no_devices">No other devices</string>
@@ -148,26 +148,26 @@
     <string name="tailscale_self_info">About this device</string>
     <string name="tailscale_stopped">Disconnected</string>
     <string name="tailscale_switching">Switching…</string>
-    <string name="tailscale_title">Tailscale</string>
+    <string name="tailscale_title" translatable="false">Tailscale</string>
     <string name="tailscale_unknown">Unable to get Tailscale status</string>
     <string name="tailscale_unreachable">Offline</string>
     <string name="tailscale_unsupported">The current core does not support Tailscale management</string>
 
     <!-- Monitoring - Overview -->
+    <string name="monitor_connections_menu_sort">Sort by</string>
+    <string name="monitor_connections_menu_state">Connection state</string>
     <string name="monitor_copy_value">Copy value</string>
     <string name="monitor_data_stale">Data may be out of date</string>
     <string name="monitor_filter_app">Apps</string>
     <string name="monitor_filter_direct">Direct</string>
-    <string name="monitor_filter_dns">DNS</string>
+    <string name="monitor_filter_dns" translatable="false">DNS</string>
     <string name="monitor_filter_proxy">Proxy</string>
     <string name="monitor_loading">Loading live data…</string>
     <string name="monitor_milliseconds" translatable="false">%1$d ms</string>
     <string name="monitor_no_samples">No samples yet. Paused intervals remain as gaps.</string>
-    <string name="monitor_rate_pair">↑ %1$s · ↓ %2$s</string>
+    <string name="monitor_rate_pair" translatable="false">↑ %1$s · ↓ %2$s</string>
     <string name="monitor_refresh">Refresh</string>
     <string name="monitor_service_not_enabled">Service not enabled</string>
-    <string name="monitor_connections_menu_state">Connection state</string>
-    <string name="monitor_connections_menu_sort">Sort by</string>
     <string name="monitor_sort_rate">Real-time rate</string>
     <string name="monitor_sort_started">Start time</string>
     <string name="monitor_sort_target">Target</string>
@@ -198,64 +198,66 @@
     <string name="monitor_connections_empty">No active connections</string>
     <string name="monitor_connections_focus_routes">Proxy %1$d · Direct %2$d</string>
     <string name="monitor_connections_network">Network</string>
-    <string name="monitor_connections_protocol">Detected protocol</string>
     <string name="monitor_connections_pause">Pause connection monitoring</string>
     <string name="monitor_connections_process">Process</string>
+    <string name="monitor_connections_protocol">Detected protocol</string>
+    <string name="monitor_connections_rate">Rate</string>
     <string name="monitor_connections_resume">Resume connection monitoring</string>
     <string name="monitor_connections_rule">Rule</string>
     <string name="monitor_connections_search">Search connections</string>
-    <string name="monitor_connections_rate">Rate</string>
     <string name="monitor_connections_source">Source</string>
     <string name="monitor_connections_target">Target</string>
     <string name="monitor_connections_title">Connections</string>
-    <string name="monitor_overlay_title">Connection monitor</string>
-    <string name="monitor_overlay_total_upload">Session upload</string>
-    <string name="monitor_overlay_total_download">Session download</string>
-    <string name="monitor_overlay_permission">Allow display over other apps to open the connection monitor.</string>
-    <string name="monitor_overlay_open_failed">Could not open the connection monitor overlay.</string>
-    <string name="monitor_overlay_minimize">Minimize to a floating icon</string>
-    <string name="monitor_overlay_restore">Restore connection monitor</string>
     <string name="monitor_connections_total">Total connections</string>
     <string name="monitor_connections_unknown_source">Unknown source</string>
-    <string name="monitor_dns_cached">Cached</string>
-    <string name="monitor_dns_empty">No DNS lookups</string>
+    <string name="monitor_connections_upload">Upload</string>
+    <string name="monitor_overlay_minimize">Minimize to a floating icon</string>
+    <string name="monitor_overlay_open_failed">Could not open the connection monitor overlay.</string>
+    <string name="monitor_overlay_permission">Allow display over other apps to open the connection monitor.</string>
+    <string name="monitor_overlay_restore">Restore connection monitor</string>
+    <string name="monitor_overlay_title">Connection monitor</string>
+    <string name="monitor_overlay_total_download">Session download</string>
+    <string name="monitor_overlay_total_upload">Session upload</string>
+
+    <!-- Monitoring - DNS -->
     <string name="monitor_dns_answered">Answered</string>
-    <string name="monitor_dns_filter">Filter</string>
-    <string name="monitor_dns_filter_clear">Clear filters</string>
-    <string name="monitor_dns_filter_upstream">Filter by upstream</string>
-    <string name="monitor_dns_filter_https">HTTPS/SVCB</string>
-    <string name="monitor_dns_filter_routes">Route</string>
-    <string name="monitor_dns_filter_types">Query type</string>
-    <string name="monitor_dns_detail_title">DNS details</string>
-    <string name="monitor_dns_detail_time">Time</string>
+    <string name="monitor_dns_cached">Cached</string>
+    <string name="monitor_dns_count">Recent lookups</string>
+    <string name="monitor_dns_detail_answer_source">Answer source</string>
+    <string name="monitor_dns_detail_answers">Answers</string>
+    <string name="monitor_dns_detail_delay">Delay</string>
     <string name="monitor_dns_detail_domain">Domain</string>
-    <string name="monitor_dns_detail_type">Query type</string>
+    <string name="monitor_dns_detail_outbound">Outbound</string>
+    <string name="monitor_dns_detail_rcode">Response code</string>
     <string name="monitor_dns_detail_route">Route</string>
     <string name="monitor_dns_detail_source">Source</string>
     <string name="monitor_dns_detail_status">Status</string>
-    <string name="monitor_dns_detail_rcode">Response code</string>
-    <string name="monitor_dns_detail_delay">Delay</string>
-    <string name="monitor_dns_detail_answers">Answers</string>
+    <string name="monitor_dns_detail_time">Time</string>
+    <string name="monitor_dns_detail_title">DNS details</string>
+    <string name="monitor_dns_detail_type">Query type</string>
+    <string name="monitor_dns_detail_uid" translatable="false">Android UID</string>
+    <string name="monitor_dns_empty">No DNS lookups</string>
+    <string name="monitor_dns_fake_ip">Fake IP</string>
+    <string name="monitor_dns_filter">Filter</string>
+    <string name="monitor_dns_filter_clear">Clear filters</string>
+    <string name="monitor_dns_filter_https" translatable="false">HTTPS/SVCB</string>
+    <string name="monitor_dns_filter_routes">Route</string>
+    <string name="monitor_dns_filter_types">Query type</string>
+    <string name="monitor_dns_filter_upstream">Filter by upstream</string>
+    <string name="monitor_dns_hosts">Hosts</string>
+    <string name="monitor_dns_local">Local response</string>
     <string name="monitor_dns_pause">Pause DNS monitoring</string>
     <string name="monitor_dns_resume">Resume DNS monitoring</string>
     <string name="monitor_dns_search">Search DNS lookups</string>
-    <string name="monitor_dns_count">Recent lookups</string>
+    <string name="monitor_dns_uid" translatable="false">UID %1$d</string>
     <string name="monitor_dns_unsupported">DNS events are unavailable with this core</string>
-    <string name="monitor_dns_detail_answer_source">Answer source</string>
-    <string name="monitor_dns_detail_outbound">Outbound</string>
-    <string name="monitor_dns_detail_uid">Android UID</string>
-    <string name="monitor_dns_uid">UID %1$d</string>
-    <string name="monitor_dns_hosts">Hosts</string>
-    <string name="monitor_dns_fake_ip">Fake IP</string>
-    <string name="monitor_dns_local">Local response</string>
     <string name="monitor_dns_upstream">Upstream</string>
-    <string name="monitor_connections_upload">Upload</string>
 
     <!-- Monitoring - Resources -->
     <string name="monitor_resource_15_minutes">15 minutes</string>
     <string name="monitor_resource_1_hour">1 hour</string>
     <string name="monitor_resource_active_connections">Active connections</string>
-    <string name="monitor_resource_card_cpu">CPU</string>
+    <string name="monitor_resource_card_cpu" translatable="false">CPU</string>
     <string name="monitor_resource_card_memory">Memory</string>
     <string name="monitor_resource_cpu">Process CPU</string>
     <string name="monitor_resource_cpu_average">CPU average</string>
@@ -309,8 +311,6 @@
     <string name="monitor_network_error_response">The service returned an invalid address</string>
     <string name="monitor_network_error_timeout">The request timed out</string>
     <string name="monitor_network_error_unavailable">Address not allocated</string>
-    <string name="monitor_network_probe_unallocated_ipv4">No IPv4 address allocated</string>
-    <string name="monitor_network_probe_unallocated_ipv6">No IPv6 address allocated</string>
     <string name="monitor_network_gateway">Default gateway</string>
     <string name="monitor_network_interface">Interface</string>
     <string name="monitor_network_local">Local network</string>
@@ -318,16 +318,18 @@
     <string name="monitor_network_local_ipv6">Local IPv6</string>
     <string name="monitor_network_privacy">Probe privacy</string>
     <string name="monitor_network_privacy_body">The app contacts %1$s through the selected target to check your exit IP. Selecting a proxy group also sends the node IP to GeoJS for an ownership lookup. Results stay in memory.</string>
-    <string name="monitor_network_probe_target">Measurement target</string>
+    <string name="monitor_network_probe_blocked">The group blocked the request.</string>
+    <string name="monitor_network_probe_cloudflare">Cloudflare Exit</string>
     <string name="monitor_network_probe_current">Current network</string>
     <string name="monitor_network_probe_entry">Entry IP</string>
-    <string name="monitor_network_probe_exit">Exit IP</string>
     <string name="monitor_network_probe_entry_empty">No entry address</string>
-    <string name="monitor_network_probe_unsupported">The running core does not support this test.</string>
-    <string name="monitor_network_probe_runtime_changed">The proxy service changed. Run the test again.</string>
-    <string name="monitor_network_probe_blocked">The group blocked the request.</string>
+    <string name="monitor_network_probe_exit">Exit IP</string>
     <string name="monitor_network_probe_general">General Exit</string>
-    <string name="monitor_network_probe_cloudflare">Cloudflare Exit</string>
+    <string name="monitor_network_probe_runtime_changed">The proxy service changed. Run the test again.</string>
+    <string name="monitor_network_probe_target">Measurement target</string>
+    <string name="monitor_network_probe_unallocated_ipv4">No IPv4 address allocated</string>
+    <string name="monitor_network_probe_unallocated_ipv6">No IPv6 address allocated</string>
+    <string name="monitor_network_probe_unsupported">The running core does not support this test.</string>
     <string name="monitor_network_public">Public addresses</string>
     <string name="monitor_network_request_duration_value">Request duration %1$d ms</string>
     <string name="monitor_network_title">Network status</string>
@@ -345,7 +347,7 @@
     <string name="monitor_network_quality_explanation_title">About these numbers</string>
     <string name="monitor_network_quality_fab_start">Start</string>
     <string name="monitor_network_quality_fab_stop">Stop</string>
-    <string name="monitor_network_quality_http3">HTTP/3</string>
+    <string name="monitor_network_quality_http3" translatable="false">HTTP/3</string>
     <string name="monitor_network_quality_http3_summary">Probe over QUIC / HTTP/3 when the server supports it.</string>
     <string name="monitor_network_quality_idle_latency">Idle latency</string>
     <string name="monitor_network_quality_idle_latency_explanation">How quickly the link responds when no traffic is flowing. Under 300 ms is good for real-time work; 300–700 ms is acceptable; over 700 ms feels sluggish.</string>
@@ -378,13 +380,13 @@
     <string name="sing_box_proxies_delay_failed">Delay test failed</string>
     <string name="sing_box_proxies_delay_not_tested">Not tested</string>
     <string name="sing_box_proxies_delay_testing">Testing</string>
-    <string name="sing_box_proxies_delay_testing_progress">%1$d/%2$d</string>
-    <string name="sing_box_proxies_groups">Proxy groups</string>
     <string name="sing_box_proxies_expand_groups">Show all proxy groups</string>
     <string name="sing_box_proxies_group_test">Test group</string>
-    <string name="sing_box_proxies_loading">Loading proxies…</string>
+    <string name="sing_box_proxies_groups">Proxy groups</string>
     <string name="sing_box_proxies_jump_to_group">Jump to proxy group</string>
+    <string name="sing_box_proxies_loading">Loading proxies…</string>
     <string name="sing_box_proxies_locate_selected">Locate current proxy</string>
+    <string name="sing_box_proxies_open_main">Open main screen</string>
     <string name="sing_box_proxies_option_group_layout">Group layout</string>
     <string name="sing_box_proxies_option_group_layout_expandable">Expandable list</string>
     <string name="sing_box_proxies_option_group_layout_tabs">Top tabs</string>
@@ -399,7 +401,6 @@
     <string name="sing_box_proxies_service_stopped_summary">Start the service from Home to view proxy selectors.</string>
     <string name="sing_box_proxies_service_stopped_title">Proxy service is not running</string>
     <string name="sing_box_proxies_title">Proxies</string>
-    <string name="sing_box_proxies_open_main">Open main screen</string>
 
     <!-- Connection test -->
     <string name="connection_test_concurrent">Test concurrency</string>
@@ -415,7 +416,24 @@
     <!-- Outbound groups -->
     <string name="error_outbound_group_share_file_creator_missing">Group export file creator is not registered</string>
     <string name="outbound_group_add">Add group</string>
+    <string name="outbound_group_add_existing">Subscription already added; group updated</string>
+    <string name="outbound_group_add_failed">Unable to add the group</string>
+    <string name="outbound_group_add_file_failed">Unable to import the file</string>
+    <string name="outbound_group_add_from_file">File</string>
+    <string name="outbound_group_add_from_file_summary">Import a local sing-box JSON, Mihomo YAML or link list file</string>
+    <string name="outbound_group_add_from_qr">QR code</string>
+    <string name="outbound_group_add_from_qr_summary">Scan a subscription link QR code and sync it now</string>
+    <string name="outbound_group_add_installed">Group added</string>
+    <string name="outbound_group_add_manually">Enter manually</string>
+    <string name="outbound_group_add_manually_summary">Add a remote subscription URL or create a local group</string>
+    <string name="outbound_group_add_method_title">Add group</string>
+    <string name="outbound_group_add_qr_invalid">The QR code does not contain a subscription link</string>
     <string name="outbound_group_age_secret_key">Mihomo Age secret key</string>
+    <string name="outbound_group_config_applied">Configuration applied</string>
+    <string name="outbound_group_config_apply_action">Apply now</string>
+    <string name="outbound_group_config_apply_failed">Unable to apply the configuration</string>
+    <string name="outbound_group_config_apply_summary">Groups or proxies changed. The running service keeps the previous configuration until the change is applied.</string>
+    <string name="outbound_group_config_apply_title">Changes not applied</string>
     <plurals name="outbound_group_count">
         <item quantity="one">%1$d group</item>
         <item quantity="other">%1$d groups</item>
@@ -424,34 +442,15 @@
     <string name="outbound_group_delete_message">The group “%1$s” and all of its outbounds will be permanently deleted.</string>
     <string name="outbound_group_delete_title">Delete group?</string>
     <string name="outbound_group_detour">Pre-proxy</string>
-    <string name="outbound_group_landing_proxy">Exit proxy</string>
     <string name="outbound_group_edit">Edit group</string>
     <string name="outbound_group_empty">No outbound groups</string>
     <string name="outbound_group_empty_summary">Create a group before importing or adding outbounds.</string>
     <string name="outbound_group_http_warning">This subscription uses unencrypted HTTP. HTTPS is recommended.</string>
-    <string name="subscription_request_headers">Custom request headers (JSON)</string>
-    <string name="subscription_request_headers_invalid">Enter a JSON object with unique, valid header names and string values.</string>
+    <string name="outbound_group_landing_proxy">Exit proxy</string>
     <string name="outbound_group_local">Local group</string>
     <string name="outbound_group_management">Group management</string>
-    <string name="outbound_group_config_apply_title">Changes not applied</string>
-    <string name="outbound_group_config_apply_summary">Groups or proxies changed. The running service keeps the previous configuration until the change is applied.</string>
-    <string name="outbound_group_config_apply_action">Apply now</string>
-    <string name="outbound_group_config_apply_failed">Unable to apply the configuration</string>
-    <string name="outbound_group_config_applied">Configuration applied</string>
-    <string name="outbound_group_add_method_title">Add group</string>
-    <string name="outbound_group_add_from_qr">QR code</string>
-    <string name="outbound_group_add_from_qr_summary">Scan a subscription link QR code and sync it now</string>
-    <string name="outbound_group_add_manually">Enter manually</string>
-    <string name="outbound_group_add_manually_summary">Add a remote subscription URL or create a local group</string>
-    <string name="outbound_group_add_from_file">File</string>
-    <string name="outbound_group_add_from_file_summary">Import a local sing-box JSON, Mihomo YAML or link list file</string>
-    <string name="outbound_group_add_file_failed">Unable to import the file</string>
-    <string name="outbound_group_add_qr_invalid">The QR code does not contain a subscription link</string>
-    <string name="outbound_group_add_installed">Group added</string>
-    <string name="outbound_group_add_failed">Unable to add the group</string>
-    <string name="outbound_group_add_existing">Subscription already added; group updated</string>
     <string name="outbound_group_name">Name</string>
-    <string name="outbound_group_name_duplicate">%1$s(%2$d)</string>
+    <string name="outbound_group_name_duplicate" translatable="false">%1$s(%2$d)</string>
     <string name="outbound_group_name_placeholder">Leave blank to auto-assign on first sync</string>
     <string name="outbound_group_required">Select a group</string>
     <string name="outbound_group_share_export_failed">Unable to export the group</string>
@@ -488,12 +487,11 @@
     <string name="outbound_group_update_interval_value">Every %1$s h</string>
     <string name="outbound_group_update_via_proxy">Update through the running proxy</string>
     <string name="outbound_group_url_optional">Subscription URL (optional)</string>
-    <string name="subscription_alias_filter">Alias regex filter</string>
-    <string name="outbound_group_user_agent">User-Agent</string>
-    <string name="outbound_group_user_agent_clash_meta">Clash Meta</string>
+    <string name="outbound_group_user_agent" translatable="false">User-Agent</string>
+    <string name="outbound_group_user_agent_clash_meta" translatable="false">Clash Meta</string>
     <string name="outbound_group_user_agent_custom">Custom</string>
-    <string name="outbound_group_user_agent_sing_box">sing-box</string>
-    <string name="outbound_group_user_agent_v2rayng">v2rayNG</string>
+    <string name="outbound_group_user_agent_sing_box" translatable="false">sing-box</string>
+    <string name="outbound_group_user_agent_v2rayng" translatable="false">v2rayNG</string>
 
     <!-- Outbound management -->
     <string name="import_result_details_title">Import complete with details</string>
@@ -574,6 +572,7 @@
     <string name="outbound_choice_type_endpoint">Endpoint</string>
     <string name="outbound_choice_with_group">%1$s (%2$s)</string>
     <string name="outbound_choice_with_type">%1$s (%2$s)</string>
+    <string name="outbound_editor_example">e.g. %1$s</string>
     <string name="outbound_editor_field_invalid">Invalid value for %1$s</string>
     <string name="outbound_editor_http_path_host_conflict">Set either a request path or a Host header.</string>
     <string name="outbound_editor_http_version_auto">Automatic</string>
@@ -582,50 +581,33 @@
     <string name="outbound_editor_integer_invalid">%1$s must be an integer</string>
     <string name="outbound_editor_key">Name</string>
     <string name="outbound_editor_key_value_empty">No entries</string>
-    <string name="outbound_editor_example">e.g. %1$s</string>
-    <string name="outbound_editor_receive_window_hint">KB, MB or GB (e.g. 4 MB)</string>
     <string name="outbound_editor_list_hint">One item per line; commas are also accepted</string>
     <string name="outbound_editor_port_invalid">Port must be between 1 and 65535</string>
     <string name="outbound_editor_reality_ech_conflict">REALITY and ECH cannot be enabled together.</string>
+    <string name="outbound_editor_receive_window_hint">KB, MB or GB (e.g. 4 MB)</string>
     <string name="outbound_editor_section_dial">Dial</string>
     <string name="outbound_editor_section_dial_summary">Optional interface, resolver, timeout, and network strategy</string>
+    <string name="outbound_editor_section_http2_summary">HTTP/2 timeouts, keep-alive, and stream limits</string>
     <string name="outbound_editor_section_identity">Identity</string>
     <string name="outbound_editor_section_identity_summary">User-visible remarks and application group; identity is managed by the app</string>
     <string name="outbound_editor_section_multiplex">Multiplex</string>
     <string name="outbound_editor_section_multiplex_summary">Share a physical connection across multiple streams</string>
     <string name="outbound_editor_section_protocol">Protocol</string>
     <string name="outbound_editor_section_protocol_summary">Options specific to the selected proxy protocol</string>
-    <string name="outbound_editor_section_http2_summary">HTTP/2 timeouts, keep-alive, and stream limits</string>
-    <string name="outbound_editor_section_quic">QUIC</string>
+    <string name="outbound_editor_section_quic" translatable="false">QUIC</string>
     <string name="outbound_editor_section_quic_summary">Shared QUIC connection options</string>
     <string name="outbound_editor_section_server">Server</string>
     <string name="outbound_editor_section_server_summary">Remote endpoint used by this outbound</string>
-    <string name="outbound_editor_section_tls">TLS</string>
+    <string name="outbound_editor_section_tls" translatable="false">TLS</string>
     <string name="outbound_editor_section_tls_summary">sing-box TLS, uTLS, and Reality client options</string>
     <string name="outbound_editor_section_transport">V2Ray transport</string>
-    <string name="outbound_editor_section_transport_summary">Optional HTTP, WebSocket, QUIC, gRPC, or HTTPUpgrade transport</string>
     <string name="outbound_editor_section_transport_plugin_summary">Requires the VLESS (Xray) plugin.</string>
+    <string name="outbound_editor_section_transport_summary">Optional HTTP, WebSocket, QUIC, gRPC, or HTTPUpgrade transport</string>
     <string name="outbound_editor_section_xdrive_summary">Requires the VLESS (Xray) plugin and VLESS Encryption.</string>
     <string name="outbound_editor_tls_required">Required by this protocol</string>
     <string name="outbound_editor_value">Value</string>
     <string name="outbound_field_allow_insecure">Allow insecure</string>
     <string name="outbound_field_alpn">ALPN</string>
-    <string name="outbound_field_gso">GSO</string>
-    <string name="outbound_field_blackhole_detection">Blackhole detection</string>
-    <string name="outbound_field_certificates">Certificates</string>
-    <string name="outbound_field_extra_paths">Extra paths</string>
-    <string name="outbound_field_keep_alive_interval">Keep-alive interval</string>
-    <string name="outbound_field_max_paths">Max paths</string>
-    <string name="outbound_field_min_mtu">Min MTU</string>
-    <string name="outbound_field_mtu_discovery">MTU discovery</string>
-    <string name="outbound_field_pinned_cert_sha256">Pinned certificate SHA-256</string>
-    <string name="outbound_field_sub_protocol">Sub-protocol</string>
-    <string name="outbound_field_zero_rtt">Zero-RTT</string>
-    <string name="outbound_field_initial_mtu">Initial MTU</string>
-    <string name="outbound_field_mieru_transport">Mieru transport</string>
-    <string name="outbound_field_mtu">MTU</string>
-    <string name="outbound_field_multiplexing_level">Multiplexing level</string>
-    <string name="outbound_field_traffic_pattern">Traffic pattern (JSON)</string>
     <string name="outbound_field_alter_id">Alter ID</string>
     <string name="outbound_field_authenticated_length">Authenticated length</string>
     <string name="outbound_field_authentication_bytes">Authentication bytes</string>
@@ -633,12 +615,14 @@
     <string name="outbound_field_bbr_profile">BBR profile</string>
     <string name="outbound_field_bind_address_without_port">Bind address without port</string>
     <string name="outbound_field_bind_interface">Bind interface</string>
+    <string name="outbound_field_blackhole_detection">Blackhole detection</string>
     <string name="outbound_field_brutal">Brutal</string>
     <string name="outbound_field_brutal_download_mbps">Brutal download (Mbps)</string>
     <string name="outbound_field_brutal_upload_mbps">Brutal upload (Mbps)</string>
     <string name="outbound_field_ca_certificate">CA certificate</string>
     <string name="outbound_field_ca_certificate_path">CA certificate path</string>
     <string name="outbound_field_certificate_public_key_sha256">Certificate public key SHA-256</string>
+    <string name="outbound_field_certificates">Certificates</string>
     <string name="outbound_field_cipher_suites">Cipher suites</string>
     <string name="outbound_field_ciphers">Ciphers</string>
     <string name="outbound_field_client_certificate">Client certificate</string>
@@ -650,8 +634,8 @@
     <string name="outbound_field_congestion_control">Congestion control</string>
     <string name="outbound_field_connect_timeout">Connect timeout</string>
     <string name="outbound_field_connection_receive_window">Connection receive window</string>
-    <string name="outbound_field_connection_rotation_interval">Connection rotation interval</string>
     <string name="outbound_field_connection_reuse">Connection reuse</string>
+    <string name="outbound_field_connection_rotation_interval">Connection rotation interval</string>
     <string name="outbound_field_curve_preferences">Curve preferences</string>
     <string name="outbound_field_custom_tables">Custom tables</string>
     <string name="outbound_field_detour_outbound">Outbound proxy</string>
@@ -664,12 +648,14 @@
     <string name="outbound_field_download_bandwidth">Download bandwidth</string>
     <string name="outbound_field_download_bandwidth_mbps">Download bandwidth (Mbps)</string>
     <string name="outbound_field_early_data_header">Early data header</string>
-    <string name="outbound_field_ech">ECH</string>
+    <string name="outbound_field_ech" translatable="false">ECH</string>
     <string name="outbound_field_ech_config">ECH config</string>
     <string name="outbound_field_ech_config_path">ECH config path</string>
     <string name="outbound_field_ech_query_server_name">ECH query server name</string>
+    <string name="outbound_field_enable_httpht">Enable httpht</string>
     <string name="outbound_field_encryption_method">Encryption method</string>
     <string name="outbound_field_extra_headers">Extra headers</string>
+    <string name="outbound_field_extra_paths">Extra paths</string>
     <string name="outbound_field_fallback_delay">Fallback delay</string>
     <string name="outbound_field_fallback_network_types">Fallback network types</string>
     <string name="outbound_field_flow">Flow</string>
@@ -677,33 +663,33 @@
     <string name="outbound_field_grpc_authority">gRPC authority</string>
     <string name="outbound_field_grpc_multi_mode">gRPC multi mode</string>
     <string name="outbound_field_grpc_service_name">gRPC service name</string>
+    <string name="outbound_field_gso" translatable="false">GSO</string>
     <string name="outbound_field_header_type">Header type</string>
     <string name="outbound_field_headers">Headers</string>
     <string name="outbound_field_heartbeat_interval">Heartbeat interval</string>
     <string name="outbound_field_host">Host</string>
     <string name="outbound_field_host_key_algorithms">Host key algorithms</string>
     <string name="outbound_field_host_keys">Host keys</string>
+    <string name="outbound_field_http_disable_version_fallback">Disable version fallback</string>
     <string name="outbound_field_http_mask_mode">HTTP mask mode</string>
     <string name="outbound_field_http_mask_tls">HTTP mask TLS</string>
     <string name="outbound_field_http_method">HTTP method</string>
     <string name="outbound_field_http_version">HTTP version</string>
-    <string name="outbound_field_http_disable_version_fallback">Disable version fallback</string>
+    <string name="outbound_field_httpht_url">httpht URL</string>
     <string name="outbound_field_idle_session_check_interval">Idle session check interval</string>
     <string name="outbound_field_idle_session_timeout">Idle session timeout</string>
     <string name="outbound_field_idle_timeout">Idle timeout</string>
+    <string name="outbound_field_initial_mtu">Initial MTU</string>
     <string name="outbound_field_initial_packet_size">Initial packet size</string>
     <string name="outbound_field_insecure_concurrency">Insecure concurrency</string>
     <string name="outbound_field_ipv4_bind_address">IPv4 bind address</string>
     <string name="outbound_field_ipv6_bind_address">IPv6 bind address</string>
-    <string name="outbound_field_key">Key</string>
-    <string name="outbound_field_server_public_key">Server public key (v2)</string>
-    <string name="outbound_field_padding_rate">Padding rate (0–1)</string>
-    <string name="outbound_field_session_count">Session count</string>
-    <string name="outbound_field_enable_httpht">Enable httpht</string>
-    <string name="outbound_field_httpht_url">httpht URL</string>
+    <string name="outbound_field_keep_alive_interval">Keep-alive interval</string>
     <string name="outbound_field_keep_alive_period">Keep-alive period</string>
+    <string name="outbound_field_key">Key</string>
     <string name="outbound_field_key_exchange_algorithms">Key exchange algorithms</string>
     <string name="outbound_field_mac_algorithms">MAC algorithms</string>
+    <string name="outbound_field_max_paths">Max paths</string>
     <string name="outbound_field_maximum_concurrent_streams">Maximum concurrent streams</string>
     <string name="outbound_field_maximum_connections">Maximum connections</string>
     <string name="outbound_field_maximum_early_data">Maximum early data</string>
@@ -711,13 +697,18 @@
     <string name="outbound_field_maximum_port_hopping_interval">Maximum port hopping interval</string>
     <string name="outbound_field_maximum_streams">Maximum streams</string>
     <string name="outbound_field_maximum_tls_version">Maximum TLS version</string>
+    <string name="outbound_field_mieru_transport">Mieru transport</string>
+    <string name="outbound_field_min_mtu">Min MTU</string>
     <string name="outbound_field_minimum_idle_sessions">Minimum idle sessions</string>
     <string name="outbound_field_minimum_packet_size">Minimum packet size</string>
     <string name="outbound_field_minimum_streams">Minimum streams</string>
     <string name="outbound_field_minimum_tls_version">Minimum TLS version</string>
+    <string name="outbound_field_mtu" translatable="false">MTU</string>
+    <string name="outbound_field_mtu_discovery">MTU discovery</string>
     <string name="outbound_field_multiplex">Multiplex</string>
     <string name="outbound_field_multiplex_mode">Multiplex mode</string>
     <string name="outbound_field_multiplex_protocol">Multiplex protocol</string>
+    <string name="outbound_field_multiplexing_level">Multiplexing level</string>
     <string name="outbound_field_network">Network</string>
     <string name="outbound_field_network_strategy">Network strategy</string>
     <string name="outbound_field_network_types">Network types</string>
@@ -727,10 +718,12 @@
     <string name="outbound_field_obfuscation_password">Obfuscation password</string>
     <string name="outbound_field_packet_encoding">Packet encoding</string>
     <string name="outbound_field_padding">Padding</string>
+    <string name="outbound_field_padding_rate">Padding rate (0–1)</string>
     <string name="outbound_field_password">Password</string>
     <string name="outbound_field_path">Path</string>
     <string name="outbound_field_permit_without_stream">Permit without stream</string>
     <string name="outbound_field_ping_timeout">PING timeout</string>
+    <string name="outbound_field_pinned_cert_sha256">Pinned certificate SHA-256</string>
     <string name="outbound_field_pinned_peer_cert_sha256">Pinned peer certificate SHA-256</string>
     <string name="outbound_field_plugin">Plugin</string>
     <string name="outbound_field_plugin_options">Plugin options</string>
@@ -747,6 +740,7 @@
     <string name="outbound_field_reality_public_key">Reality public key</string>
     <string name="outbound_field_reality_short_id">Reality short ID</string>
     <string name="outbound_field_reality_spider_x">Reality spider X</string>
+    <string name="outbound_field_remote_folder">Remote folder</string>
     <string name="outbound_field_request_path">Request path</string>
     <string name="outbound_field_reuse_address">Reuse address</string>
     <string name="outbound_field_routing_mark">Routing mark</string>
@@ -755,10 +749,15 @@
     <string name="outbound_field_server_name">Server name</string>
     <string name="outbound_field_server_port">Server port</string>
     <string name="outbound_field_server_ports">Server ports</string>
+    <string name="outbound_field_server_public_key">Server public key (v2)</string>
+    <string name="outbound_field_session_count">Session count</string>
     <string name="outbound_field_shadowtls_version">ShadowTLS version</string>
     <string name="outbound_field_snell_version">Snell version</string>
     <string name="outbound_field_socks_version">SOCKS version</string>
+    <string name="outbound_field_storage_secrets">Storage secrets</string>
+    <string name="outbound_field_storage_service">Storage service</string>
     <string name="outbound_field_stream_receive_window">Per-stream receive window</string>
+    <string name="outbound_field_sub_protocol">Sub-protocol</string>
     <string name="outbound_field_table_mode">Table mode</string>
     <string name="outbound_field_tcp_fast_open">TCP Fast Open</string>
     <string name="outbound_field_tcp_keep_alive">TCP keep-alive</string>
@@ -766,16 +765,12 @@
     <string name="outbound_field_tcp_multipath">TCP MultiPath</string>
     <string name="outbound_field_tls">TLS</string>
     <string name="outbound_field_tls_fragment_fallback_delay">TLS fragment fallback delay</string>
-    <string name="outbound_field_tls_handshake_timeout">TLS handshake timeout</string>
     <string name="outbound_field_tls_fragmentation">TLS fragmentation</string>
-    <string name="outbound_tls_fragment_off">Off</string>
-    <string name="outbound_tls_fragment_segment">TCP segmentation</string>
-    <string name="outbound_tls_fragment_disorder">Out-of-order TCP segments</string>
-    <string name="outbound_tls_fragment_disorder_summary">Requires a direct TCP connection to the server.</string>
-    <string name="outbound_tls_fragment_record">TLS record fragmentation</string>
+    <string name="outbound_field_tls_handshake_timeout">TLS handshake timeout</string>
+    <string name="outbound_field_traffic_pattern">Traffic pattern (JSON)</string>
     <string name="outbound_field_traffic_shaping_mode">Traffic shaping mode</string>
     <string name="outbound_field_transport">Transport</string>
-    <string name="outbound_field_tti">TTI</string>
+    <string name="outbound_field_tti" translatable="false">TTI</string>
     <string name="outbound_field_udp_fragmentation">UDP fragmentation</string>
     <string name="outbound_field_udp_over_stream">UDP over stream</string>
     <string name="outbound_field_udp_over_tcp">UDP over TCP</string>
@@ -787,35 +782,38 @@
     <string name="outbound_field_user">User</string>
     <string name="outbound_field_user_key">User key</string>
     <string name="outbound_field_username">Username</string>
-    <string name="outbound_field_utls">uTLS</string>
+    <string name="outbound_field_utls" translatable="false">uTLS</string>
     <string name="outbound_field_utls_fingerprint">uTLS fingerprint</string>
-    <string name="outbound_field_uuid">UUID</string>
+    <string name="outbound_field_uuid" translatable="false">UUID</string>
     <string name="outbound_field_vless_encryption">VLESS Encryption</string>
     <string name="outbound_field_xdrive_extra">XDRIVE extra (JSON)</string>
     <string name="outbound_field_xhttp_extra">XHTTP extra (JSON)</string>
-    <string name="outbound_field_storage_service">Storage service</string>
-    <string name="outbound_field_remote_folder">Remote folder</string>
-    <string name="outbound_field_storage_secrets">Storage secrets</string>
     <string name="outbound_field_xhttp_mode">XHTTP mode</string>
     <string name="outbound_field_xray_finalmask">Xray finalmask (JSON)</string>
     <string name="outbound_field_xray_stream_settings">Xray stream settings (JSON)</string>
+    <string name="outbound_field_zero_rtt" translatable="false">Zero-RTT</string>
     <string name="outbound_field_zero_rtt_handshake">0-RTT handshake</string>
     <string name="outbound_group">Group</string>
+    <string name="outbound_tls_fragment_disorder">Out-of-order TCP segments</string>
+    <string name="outbound_tls_fragment_disorder_summary">Requires a direct TCP connection to the server.</string>
+    <string name="outbound_tls_fragment_off">Off</string>
+    <string name="outbound_tls_fragment_record">TLS record fragmentation</string>
+    <string name="outbound_tls_fragment_segment">TCP segmentation</string>
 
     <!-- Protocol plugins -->
-    <string name="settings_plugins">Plugins</string>
-    <string name="settings_plugins_summary">Run protocols shipped as separate APKs</string>
-    <string name="plugin_packages_title">Protocol plugins</string>
+    <string name="plugin_implementations_title">Protocol implementations</string>
     <string name="plugin_installed">Installed</string>
-    <string name="plugin_not_installed">Not installed</string>
     <string name="plugin_installed_summary">%1$s · %2$s</string>
     <string name="plugin_missing_summary">Tap to download</string>
+    <string name="plugin_not_installed">Not installed</string>
+    <string name="plugin_packages_title">Protocol plugins</string>
+    <string name="plugin_required_message">Install or update the %1$s plugin and try again.</string>
     <string name="plugin_trust_note">Plugins run as child processes of the core. Only plugins signed by AsteriskBOX, husi, SagerNet, Exclave or Matsuri are recognized.</string>
-    <string name="plugin_implementations_title">Protocol implementations</string>
-    <string name="plugin_use_plugin">Use the %1$s plugin</string>
     <string name="plugin_use_hysteria2_summary">Replaces the built-in implementation; port hopping is not supported</string>
     <string name="plugin_use_naive_summary">Replaces the built-in implementation; QUIC is not supported</string>
-    <string name="plugin_required_message">Install or update the %1$s plugin and try again.</string>
+    <string name="plugin_use_plugin">Use the %1$s plugin</string>
+    <string name="settings_plugins">Plugins</string>
+    <string name="settings_plugins_summary">Run protocols shipped as separate APKs</string>
 
     <!-- Selectors -->
     <string name="selector_add">Add selector</string>
@@ -830,20 +828,20 @@
     <string name="selector_editor_add">Add selector</string>
     <string name="selector_editor_clear_all_matches">Clear all matching outbounds</string>
     <string name="selector_editor_default">Default outbound</string>
-    <string name="selector_editor_edit">Edit selector</string>
     <string name="selector_editor_dynamic_members">Dynamic members</string>
     <string name="selector_editor_dynamic_members_summary">Build the member list from a node name rule</string>
-    <string name="selector_editor_match_groups">Matching groups</string>
+    <string name="selector_editor_edit">Edit selector</string>
+    <string name="selector_editor_interrupt">Interrupt existing connections</string>
+    <string name="selector_editor_interrupt_summary">Close existing connections when switching outbounds</string>
     <string name="selector_editor_match_all_groups">All groups</string>
-    <string name="selector_editor_node_name_regex">Node name regex</string>
+    <string name="selector_editor_match_groups">Matching groups</string>
+    <string name="selector_editor_members">Outbound members</string>
+    <string name="selector_editor_members_required">Select at least one outbound</string>
     <plurals name="selector_editor_node_name_matches">
         <item quantity="one">%1$d matching node</item>
         <item quantity="other">%1$d matching nodes</item>
     </plurals>
-    <string name="selector_editor_interrupt">Interrupt existing connections</string>
-    <string name="selector_editor_interrupt_summary">Close existing connections when switching outbounds</string>
-    <string name="selector_editor_members">Outbound members</string>
-    <string name="selector_editor_members_required">Select at least one outbound</string>
+    <string name="selector_editor_node_name_regex">Node name regex</string>
     <string name="selector_editor_nodes_only">Nodes only</string>
     <string name="selector_editor_regex_disable">Disable regular expression search</string>
     <string name="selector_editor_regex_enable">Enable regular expression search</string>
@@ -852,24 +850,24 @@
     <string name="selector_editor_type">Selector type</string>
     <string name="selector_editor_type_summary">Select proxy servers manually or automatically</string>
     <string name="selector_editor_urltest">URLTest settings</string>
-    <string name="selector_editor_urltest_selection">Selection method</string>
-    <string name="selector_editor_urltest_latency">Lowest latency</string>
-    <string name="selector_editor_urltest_latency_summary">Prefer proxy servers with lower latency</string>
-    <string name="selector_editor_urltest_fallback">Failover</string>
-    <string name="selector_editor_urltest_fallback_summary">Select available proxy servers in order</string>
-    <string name="selector_editor_urltest_fallback_max_delay">Maximum acceptable delay</string>
-    <string name="selector_editor_urltest_fallback_max_delay_placeholder">No limit</string>
-    <string name="selector_editor_urltest_fallback_max_delay_invalid">Enter a duration, e.g. 500ms</string>
-    <string name="selector_editor_urltest_fallback_max_delay_summary">Prefer proxy servers within the limit. Empty or 0 means unlimited</string>
     <string name="selector_editor_urltest_duration_invalid">Enter a duration, e.g. 30s or 3m</string>
+    <string name="selector_editor_urltest_fallback">Failover</string>
+    <string name="selector_editor_urltest_fallback_max_delay">Maximum acceptable delay</string>
+    <string name="selector_editor_urltest_fallback_max_delay_invalid">Enter a duration, e.g. 500ms</string>
+    <string name="selector_editor_urltest_fallback_max_delay_placeholder">No limit</string>
+    <string name="selector_editor_urltest_fallback_max_delay_summary">Prefer proxy servers within the limit. Empty or 0 means unlimited</string>
+    <string name="selector_editor_urltest_fallback_summary">Select available proxy servers in order</string>
     <string name="selector_editor_urltest_idle_timeout">Idle timeout</string>
     <string name="selector_editor_urltest_idle_timeout_summary">Pause tests when idle. Empty or 0 uses 30m</string>
     <string name="selector_editor_urltest_interval">Test interval</string>
-    <string name="selector_editor_urltest_interval_summary">Empty or 0 uses 3m</string>
     <string name="selector_editor_urltest_interval_exceeds_idle">Test interval must not exceed idle timeout</string>
+    <string name="selector_editor_urltest_interval_summary">Empty or 0 uses 3m</string>
+    <string name="selector_editor_urltest_latency">Lowest latency</string>
+    <string name="selector_editor_urltest_latency_summary">Prefer proxy servers with lower latency</string>
+    <string name="selector_editor_urltest_selection">Selection method</string>
     <string name="selector_editor_urltest_tolerance">Tolerance (ms)</string>
-    <string name="selector_editor_urltest_tolerance_summary">Required latency improvement to switch. Empty or 0 uses 50ms</string>
     <string name="selector_editor_urltest_tolerance_invalid">Enter an integer from 0 to 65535</string>
+    <string name="selector_editor_urltest_tolerance_summary">Required latency improvement to switch. Empty or 0 uses 50ms</string>
     <string name="selector_editor_urltest_url">Test URL</string>
     <string name="selector_empty">No custom selectors</string>
     <string name="selector_empty_summary">Create a Selector or URLTest from any available managed outbounds.</string>
@@ -930,20 +928,23 @@
     <string name="endpoint_search_empty_summary">Try other remarks or an endpoint type.</string>
     <string name="endpoint_type_masque_client">MASQUE Client</string>
     <string name="endpoint_type_masque_client_summary">Connect using IP proxying over HTTP (CONNECT-IP)</string>
-    <string name="endpoint_type_openconnect">OpenConnect</string>
+    <string name="endpoint_type_openconnect" translatable="false">OpenConnect</string>
     <string name="endpoint_type_openconnect_summary">Connect to an AnyConnect-compatible VPN server</string>
     <string name="endpoint_type_openvpn_client">OpenVPN Client</string>
     <string name="endpoint_type_openvpn_client_summary">Connect using an OpenVPN client profile</string>
-    <string name="endpoint_type_tailscale">Tailscale</string>
+    <string name="endpoint_type_tailscale" translatable="false">Tailscale</string>
     <string name="endpoint_type_tailscale_summary">Connect this device to a Tailscale network</string>
-    <string name="endpoint_type_wireguard">WireGuard</string>
+    <string name="endpoint_type_wireguard" translatable="false">WireGuard</string>
     <string name="endpoint_type_wireguard_summary">Layer 3 WireGuard tunnel endpoint</string>
     <string name="settings_endpoint_management">Endpoint management</string>
     <string name="settings_endpoint_management_summary">Edit core VPN endpoints and tunnels</string>
 
     <!-- Subscription groups -->
+    <string name="subscription_alias_filter">Alias regex filter</string>
     <string name="subscription_install_failed">Unable to import subscription</string>
     <string name="subscription_install_link_invalid">Invalid subscription link</string>
+    <string name="subscription_request_headers">Custom request headers (JSON)</string>
+    <string name="subscription_request_headers_invalid">Enter a JSON object with unique, valid header names and string values.</string>
 
     <!-- Configurations -->
     <string name="settings_config_preview">Configuration preview</string>
@@ -952,19 +953,19 @@
     <string name="settings_sing_box_validation_failed">sing-box rejected these settings. Check the fields and try again.</string>
 
     <!-- Override scripts -->
-    <string name="singbox_override_script_debug_copy">Copy report</string>
-    <string name="singbox_override_script_debug_error">Error</string>
-    <string name="singbox_override_script_debug_logs">Console</string>
-    <string name="singbox_override_script_debug_no_logs">No console output</string>
-    <string name="singbox_override_script_debug_no_output">No output JSON</string>
-    <string name="singbox_override_script_debug_output">Output JSON</string>
-    <string name="singbox_override_script_debug_run">Debug</string>
-    <string name="singbox_override_script_debug_running">Debugging…</string>
-    <string name="singbox_override_script_debug_warning">Warning</string>
-    <string name="singbox_override_script_debug_title">Debug results</string>
-    <string name="singbox_override_script_enable">Enable override script</string>
-    <string name="singbox_override_script_summary">Override the generated configuration with JavaScript</string>
-    <string name="singbox_override_script_title">Override script</string>
+    <string name="sing_box_override_script_debug_copy">Copy report</string>
+    <string name="sing_box_override_script_debug_error">Error</string>
+    <string name="sing_box_override_script_debug_logs">Console</string>
+    <string name="sing_box_override_script_debug_no_logs">No console output</string>
+    <string name="sing_box_override_script_debug_no_output">No output JSON</string>
+    <string name="sing_box_override_script_debug_output">Output JSON</string>
+    <string name="sing_box_override_script_debug_run">Debug</string>
+    <string name="sing_box_override_script_debug_running">Debugging…</string>
+    <string name="sing_box_override_script_debug_title">Debug results</string>
+    <string name="sing_box_override_script_debug_warning">Warning</string>
+    <string name="sing_box_override_script_enable">Enable override script</string>
+    <string name="sing_box_override_script_summary">Override the generated configuration with JavaScript</string>
+    <string name="sing_box_override_script_title">Override script</string>
 
     <!-- Rule editors -->
     <string name="rule_matcher_auth_user">Authenticated user</string>
@@ -1061,7 +1062,7 @@
     <string name="settings_dns_group_servers">Member servers</string>
     <string name="settings_dns_group_servers_empty">No member servers selected</string>
     <string name="settings_dns_group_servers_required">Select at least one server</string>
-    <string name="settings_dns_host_port">%1$s:%2$s</string>
+    <string name="settings_dns_host_port" translatable="false">%1$s:%2$s</string>
     <string name="settings_dns_hosts_invalid">Invalid DNS hosts entry</string>
     <string name="settings_dns_hosts_resources">Hosts resources</string>
     <string name="settings_dns_hosts_resources_empty">Add a .hosts file in Resource management first</string>
@@ -1118,19 +1119,19 @@
     <string name="settings_dns_server_port">Server port (optional)</string>
     <string name="settings_dns_server_required">At least one valid DNS server is required</string>
     <string name="settings_dns_server_type">Server type</string>
-    <string name="settings_dns_server_type_dhcp">DHCP</string>
+    <string name="settings_dns_server_type_dhcp" translatable="false">DHCP</string>
     <string name="settings_dns_server_type_group">Group</string>
-    <string name="settings_dns_server_type_h3">HTTP/3</string>
+    <string name="settings_dns_server_type_h3" translatable="false">HTTP/3</string>
     <string name="settings_dns_server_type_hosts">Hosts</string>
-    <string name="settings_dns_server_type_https">HTTPS</string>
+    <string name="settings_dns_server_type_https" translatable="false">HTTPS</string>
     <string name="settings_dns_server_type_local">Local resolver</string>
-    <string name="settings_dns_server_type_mdns">mDNS</string>
-    <string name="settings_dns_server_type_openconnect">OpenConnect</string>
-    <string name="settings_dns_server_type_openvpn">OpenVPN</string>
-    <string name="settings_dns_server_type_quic">QUIC</string>
+    <string name="settings_dns_server_type_mdns" translatable="false">mDNS</string>
+    <string name="settings_dns_server_type_openconnect" translatable="false">OpenConnect</string>
+    <string name="settings_dns_server_type_openvpn" translatable="false">OpenVPN</string>
+    <string name="settings_dns_server_type_quic" translatable="false">QUIC</string>
     <string name="settings_dns_server_type_resolved">Resolved</string>
-    <string name="settings_dns_server_type_tailscale">Tailscale</string>
-    <string name="settings_dns_server_type_tls">TLS</string>
+    <string name="settings_dns_server_type_tailscale" translatable="false">Tailscale</string>
+    <string name="settings_dns_server_type_tls" translatable="false">TLS</string>
     <string name="settings_dns_store_dns">Persist DNS cache</string>
     <string name="settings_dns_store_dns_summary">Save DNS cache to disk so it survives restarts</string>
     <string name="settings_dns_store_fake_ip">Persist FakeIP mappings</string>
@@ -1153,11 +1154,11 @@
     <string name="routing_add_condition">Add condition</string>
     <string name="routing_add_rule">Add routing rule</string>
     <string name="routing_cidr_invalid">Enter a valid IPv4 or IPv6 CIDR</string>
+    <string name="routing_client">Sniffed client</string>
     <plurals name="routing_condition_count">
         <item quantity="one">%1$d condition</item>
         <item quantity="other">%1$d conditions</item>
     </plurals>
-    <string name="routing_client">Sniffed client</string>
     <string name="routing_condition_name">Condition name</string>
     <string name="routing_condition_number">Condition %1$d</string>
     <string name="routing_conditions">Conditions</string>
@@ -1190,11 +1191,11 @@
         <item quantity="other">%1$d matchers</item>
     </plurals>
     <string name="routing_match_summary">%1$s: %2$s</string>
-    <string name="routing_network_icmp">ICMP</string>
+    <string name="routing_network_icmp" translatable="false">ICMP</string>
     <string name="routing_network_type_cellular">Cellular</string>
     <string name="routing_network_type_ethernet">Ethernet</string>
     <string name="routing_network_type_other">Other</string>
-    <string name="routing_network_type_wifi">Wi-Fi</string>
+    <string name="routing_network_type_wifi" translatable="false">Wi-Fi</string>
     <string name="routing_new_condition">New condition</string>
     <string name="routing_new_rule">New routing rule</string>
     <string name="routing_outbound">Outbound</string>
@@ -1204,13 +1205,13 @@
     <string name="routing_reject_method">Reject method</string>
     <string name="routing_reject_no_drop">Do not drop after repeated connections</string>
     <string name="routing_reject_reply">Reply</string>
-    <string name="routing_resolve_summary">Continue matching rules after DNS lookup</string>
-    <string name="routing_resolve_strategy">Address preference</string>
-    <string name="routing_resolve_prefer_ipv4">Prefer IPv4</string>
-    <string name="routing_resolve_prefer_ipv6">Prefer IPv6</string>
     <string name="routing_resolve_ipv4_only">IPv4 only</string>
     <string name="routing_resolve_ipv6_only">IPv6 only</string>
+    <string name="routing_resolve_prefer_ipv4">Prefer IPv4</string>
+    <string name="routing_resolve_prefer_ipv6">Prefer IPv6</string>
     <string name="routing_resolve_route_only">Route only</string>
+    <string name="routing_resolve_strategy">Address preference</string>
+    <string name="routing_resolve_summary">Continue matching rules after DNS lookup</string>
     <plurals name="routing_rule_count">
         <item quantity="one">%1$d rule</item>
         <item quantity="other">%1$d rules</item>
@@ -1254,7 +1255,7 @@
     <string name="managed_inbound_empty">No managed inbounds are available in the current run mode</string>
     <string name="managed_inbound_local">Local proxy</string>
     <string name="managed_inbound_root">ROOT forwarding</string>
-    <string name="managed_inbound_tun">TUN</string>
+    <string name="managed_inbound_tun" translatable="false">TUN</string>
     <string name="managed_preferred_by_empty">No DNS servers provide preferred domains</string>
     <string name="routing_preferred_by_empty">No endpoints provide preferred routes</string>
 
@@ -1266,7 +1267,6 @@
     <string name="proxy_error_dialog_mode_title">Mode: %1$s</string>
     <string name="proxy_error_dialog_occurred_at">Time: %1$s</string>
     <string name="proxy_error_dialog_service_log">Start log</string>
-    <string name="proxy_start_failed_open_app">Proxy failed to start. Open the app for details.</string>
     <string name="proxy_error_dialog_title">Failed to start proxy</string>
     <!-- Proxy error: eBPF socket_assign data plane unavailable (confirmed on kernel 4.19 + KernelSU Next) -->
     <string name="proxy_error_ebpf_tc_unsupported_explanation">The eBPF socket_assign data plane needs veth devices and TC attachment support. This kernel refuses to create a veth pair (EOPNOTSUPP).</string>
@@ -1276,6 +1276,7 @@
     <string name="proxy_service_auto_apply_failed">Unable to apply the update to the running service</string>
     <string name="proxy_service_started">Proxy service started</string>
     <string name="proxy_service_stopped">Proxy service stopped</string>
+    <string name="proxy_start_failed_open_app">Proxy failed to start. Open the app for details.</string>
     <string name="settings_proxy_bpf2socks">Proxy settings (BPF2SOCKS)</string>
     <string name="settings_proxy_ebpf">Proxy settings (eBPF)</string>
     <string name="settings_proxy_tproxy">Proxy settings (TPROXY)</string>
@@ -1288,27 +1289,28 @@
     <string name="settings_run_mode_tproxy">TPROXY (ROOT)</string>
     <string name="settings_run_mode_tun">TUN (ROOT)</string>
     <string name="settings_run_mode_tun2socks">TUN2SOCKS (ROOT)</string>
-    <string name="settings_run_mode_vpn_service">VPN Service</string>
+    <string name="settings_run_mode_vpn_service" translatable="false">VPN Service</string>
 
     <!-- VPN -->
+    <string name="auto_connect_permission_text">Tap to grant permission and start the VPN Service</string>
     <string name="error_vpn_permission_denied">VPN permission was not granted. VPN Service cannot be started</string>
     <string name="error_vpn_permission_launcher_missing">VPN permission launcher is not registered</string>
+    <string name="error_vpn_session_unavailable">Unable to publish the VPN session; the tunnel was not started</string>
     <string name="error_vpn_start_config_missing">VPN Service start configuration is missing</string>
     <string name="error_vpn_tun_fd_unavailable">VPN TUN file descriptor is unavailable</string>
     <string name="error_vpn_tunnel_establish_failed">Unable to establish VPN tunnel</string>
-    <string name="error_vpn_session_unavailable">Unable to publish the VPN session; the tunnel was not started</string>
-    <string name="settings_vpn_bypass_private_addresses">Bypass private addresses</string>
-    <string name="settings_vpn_bypass_private_addresses_summary">Exclude private addresses from the proxy core</string>
+    <string name="settings_auto_connect_summary">Start the VPN service on boot and restore its state after app updates</string>
     <string name="settings_vpn_append_http_proxy">Append HTTP proxy</string>
     <string name="settings_vpn_append_http_proxy_summary">Supported apps use HTTP proxy directly</string>
+    <string name="settings_vpn_bypass_private_addresses">Bypass private addresses</string>
+    <string name="settings_vpn_bypass_private_addresses_summary">Exclude private addresses from the proxy core</string>
     <string name="settings_vpn_hev_tun">Use Hev TUN</string>
     <string name="settings_vpn_hev_tun_summary">Use hev-socks5-tunnel to create the TUN device</string>
     <string name="settings_vpn_local_dns">Enable DNS hijacking</string>
     <string name="settings_vpn_local_dns_summary">Use the core to handle DNS requests</string>
-    <string name="settings_auto_connect_summary">Start the VPN service on boot and restore its state after app updates</string>
-    <string name="auto_connect_permission_text">Tap to grant permission and start the VPN Service</string>
 
     <!-- ROOT -->
+    <string name="error_app_list_enhancement_private_dns">Turn off Private DNS to use application list enhancement</string>
     <string name="error_bpf2socks_root_required">ROOT access is required for BPF2SOCKS mode</string>
     <string name="error_bpf2socks_start_failed">Failed to start BPF2SOCKS mode: %1$s</string>
     <string name="error_ebpf_root_required">ROOT access is required for eBPF mode</string>
@@ -1319,11 +1321,10 @@
     <string name="error_tun2socks_start_failed">Failed to start TUN2SOCKS mode: %1$s</string>
     <string name="error_tun_root_required">ROOT access is required for TUN mode</string>
     <string name="error_tun_start_failed">Failed to start TUN mode: %1$s</string>
-    <string name="root_runtime_busy">The ROOT proxy service is busy. Try again in a moment.</string>
     <string name="root_foreign_owner_conflict">The ROOT proxy service is being used by %1$s. Stop it in %1$s and try again.</string>
+    <string name="root_runtime_busy">The ROOT proxy service is busy. Try again in a moment.</string>
     <string name="settings_app_list_enhancement">Application list enhancement</string>
     <string name="settings_app_list_enhancement_summary">Route system DNS by app list; isolate caches</string>
-    <string name="error_app_list_enhancement_private_dns">Turn off Private DNS to use application list enhancement</string>
     <string name="settings_ebpf_data_plane">Data plane</string>
     <string name="settings_ebpf_dns_disabled">Local DNS is disabled; off is in effect.</string>
     <string name="settings_ebpf_dns_mode">DNS mode</string>
@@ -1331,15 +1332,14 @@
     <string name="settings_ebpf_local_dns_mode_summary">hijack: port 53; respect_policy: app list</string>
     <string name="settings_ebpf_shared_data_plane_summary">socket_assign uses transparent listeners; packet_rewrite rewrites Ethernet packets.</string>
     <string name="settings_ebpf_shared_dns_mode_summary">hijack captures port 53; respect_policy follows client selection.</string>
-    <string name="settings_start_on_boot">Start on boot</string>
     <string name="settings_root_boot_script_failed">Failed to update start on boot</string>
     <string name="settings_root_boot_script_summary">Generate service.d startup script</string>
+    <string name="settings_root_deep_sleep">Enable deep sleep</string>
+    <string name="settings_root_deep_sleep_summary">Pause the core when the system enters deep sleep (experimental)</string>
     <string name="settings_root_ebpf_bypass_direct_cidrs">Bypass direct addresses</string>
     <string name="settings_root_ebpf_bypass_direct_cidrs_summary">China lists by default; edit in Resource Management</string>
     <string name="settings_root_ebpf_bypass_private_addresses">Bypass private addresses</string>
     <string name="settings_root_ebpf_bypass_private_addresses_summary">Exclude private addresses from the proxy core</string>
-    <string name="settings_root_deep_sleep">Enable deep sleep</string>
-    <string name="settings_root_deep_sleep_summary">Pause the core when the system enters deep sleep (experimental)</string>
     <string name="settings_root_ebpf_matcher">Enable eBPF matcher</string>
     <string name="settings_root_ebpf_matcher_summary">Faster large app lists and address filtering</string>
     <string name="settings_root_fake_icmp">Enable ICMP interception</string>
@@ -1347,6 +1347,7 @@
     <string name="settings_root_ipv6_disabler">Disable system IPv6</string>
     <string name="settings_root_ipv6_disabler_summary">Prevent WebRTC IPv6 address leaks</string>
     <string name="settings_root_required">No ROOT access detected!</string>
+    <string name="settings_start_on_boot">Start on boot</string>
 
     <!-- Enhancement module -->
     <string name="enhancement_module_acknowledge">OK</string>
@@ -1375,20 +1376,18 @@
     <string name="settings_tun_bypass_rule_sets_summary_none">No rule sets selected</string>
     <string name="settings_tun_bypass_rule_sets_summary_selected">Selected: {ruleSets}</string>
     <string name="settings_tun_dns_invalid">VPN DNS must be a numeric IPv4 or IPv6 address</string>
-    <string name="settings_tun_ipv4_cidr">IPv4 CIDR</string>
+    <string name="settings_tun_ipv4_cidr" translatable="false">IPv4 CIDR</string>
     <string name="settings_tun_ipv4_cidr_invalid">Invalid IPv4 CIDR</string>
-    <string name="settings_tun_ipv6_cidr">IPv6 CIDR</string>
+    <string name="settings_tun_ipv6_cidr" translatable="false">IPv6 CIDR</string>
     <string name="settings_tun_ipv6_cidr_invalid">Invalid IPv6 CIDR</string>
-    <string name="settings_tun_mtu">MTU</string>
+    <string name="settings_tun_mtu" translatable="false">MTU</string>
     <string name="settings_tun_mtu_invalid">MTU must be 1280–65535</string>
     <string name="settings_tun_summary">MTU {mtu}, VPN DNS {vpnDns}, IPv4 {ipv4}, IPv6 {ipv6}</string>
     <string name="settings_tun_summary_without_dns">MTU {mtu}, IPv4 {ipv4}, IPv6 {ipv6}</string>
-    <string name="settings_tun_vpn_dns">VPN DNS</string>
+    <string name="settings_tun_vpn_dns" translatable="false">VPN DNS</string>
 
     <!-- Local proxy -->
     <string name="settings_bpf2socks_bridge_port">BPF2SOCKS bridge port</string>
-    <string name="settings_proxy_ports_conflict">The proxy ports must be different.</string>
-    <string name="settings_root_socks5_port">Internal SOCKS5 port</string>
     <string name="settings_local_proxy">Local proxy settings</string>
     <string name="settings_local_proxy_dynamic_port">Dynamic local proxy port</string>
     <string name="settings_local_proxy_dynamic_port_summary">Automatically choose an available port when starting the service</string>
@@ -1397,12 +1396,14 @@
     <string name="settings_local_proxy_password">Local proxy password</string>
     <string name="settings_local_proxy_port">Local proxy port</string>
     <string name="settings_local_proxy_port_invalid">Port must be 1–65535</string>
-    <string name="settings_local_proxy_summary_all_interfaces">0.0.0.0:{port}</string>
+    <string name="settings_local_proxy_summary_all_interfaces" translatable="false">0.0.0.0:{port}</string>
     <string name="settings_local_proxy_summary_bpf2socks">Bridge port {bridgePort}, SOCKS5 port {socksPort}</string>
-    <string name="settings_local_proxy_summary_fixed">127.0.0.1:{port}</string>
+    <string name="settings_local_proxy_summary_fixed" translatable="false">127.0.0.1:{port}</string>
     <string name="settings_local_proxy_summary_tproxy">Transparent proxy port {port}</string>
     <string name="settings_local_proxy_summary_tun2socks">TUN2SOCKS SOCKS5 port {port}</string>
     <string name="settings_local_proxy_username">Local proxy username</string>
+    <string name="settings_proxy_ports_conflict">The proxy ports must be different.</string>
+    <string name="settings_root_socks5_port">Internal SOCKS5 port</string>
     <string name="settings_transparent_proxy_port">Transparent proxy port</string>
 
     <!-- Tethering -->
@@ -1444,17 +1445,17 @@
     <string name="settings_sniffer_duration_invalid">Enter a valid duration, such as 300ms or 1s</string>
     <string name="settings_sniffer_enable">Enable protocol sniffing</string>
     <string name="settings_sniffer_enable_summary">Add a sing-box sniff action before routing rules</string>
-    <string name="settings_sniffer_protocol_bittorrent">BitTorrent</string>
-    <string name="settings_sniffer_protocol_dns">DNS</string>
-    <string name="settings_sniffer_protocol_dtls">DTLS</string>
-    <string name="settings_sniffer_protocol_http">HTTP</string>
-    <string name="settings_sniffer_protocol_ntp">NTP</string>
-    <string name="settings_sniffer_protocol_quic">QUIC</string>
-    <string name="settings_sniffer_protocol_rdp">RDP</string>
-    <string name="settings_sniffer_protocol_ssh">SSH</string>
-    <string name="settings_sniffer_protocol_stun">STUN</string>
-    <string name="settings_sniffer_protocol_tailscale_disco">Tailscale Disco</string>
-    <string name="settings_sniffer_protocol_tls">TLS</string>
+    <string name="settings_sniffer_protocol_bittorrent" translatable="false">BitTorrent</string>
+    <string name="settings_sniffer_protocol_dns" translatable="false">DNS</string>
+    <string name="settings_sniffer_protocol_dtls" translatable="false">DTLS</string>
+    <string name="settings_sniffer_protocol_http" translatable="false">HTTP</string>
+    <string name="settings_sniffer_protocol_ntp" translatable="false">NTP</string>
+    <string name="settings_sniffer_protocol_quic" translatable="false">QUIC</string>
+    <string name="settings_sniffer_protocol_rdp" translatable="false">RDP</string>
+    <string name="settings_sniffer_protocol_ssh" translatable="false">SSH</string>
+    <string name="settings_sniffer_protocol_stun" translatable="false">STUN</string>
+    <string name="settings_sniffer_protocol_tailscale_disco" translatable="false">Tailscale Disco</string>
+    <string name="settings_sniffer_protocol_tls" translatable="false">TLS</string>
     <string name="settings_sniffer_protocols">Enabled sniffers</string>
     <string name="settings_sniffer_protocols_empty">Select at least one sniffer</string>
     <string name="settings_sniffer_protocols_summary">HTTP, TLS, and QUIC can expose target domains; other sniffers improve protocol-based routing.</string>
@@ -1526,7 +1527,6 @@
     <!-- Proxy apps -->
     <string name="proxy_app_list_clear_done">Selection cleared</string>
     <string name="proxy_app_list_clear_selection">Clear selection</string>
-    <string name="proxy_app_list_entry_summary">{package}</string>
     <string name="proxy_app_list_fake_dns_requires_global">FakeIP in ROOT mode requires all-app mode</string>
     <string name="proxy_app_list_help">Help</string>
     <string name="proxy_app_list_help_blacklist">Blacklist mode: apps on the blacklist bypass the proxy; everything else uses it.</string>
@@ -1555,8 +1555,8 @@
     <string name="proxy_app_list_scan_china_progress">Scanned %1$d of %2$d, matched %3$d</string>
     <string name="proxy_app_list_scan_china_skipped_global">Skipped in all-app mode</string>
     <string name="proxy_app_list_search_label">Search apps</string>
-    <string name="proxy_app_list_show_system_apps">Show system apps</string>
     <string name="proxy_app_list_selected_apps">Selected apps (%1$d)</string>
+    <string name="proxy_app_list_show_system_apps">Show system apps</string>
     <string name="proxy_app_list_title">Proxy app list</string>
     <string name="proxy_app_list_user_space">User %1$d</string>
     <string name="proxy_app_list_user_space_with_count">%1$s (%2$d)</string>
@@ -1569,6 +1569,12 @@
     <string name="resource_file_download_notification_failed">Resource file update failed: %1$s</string>
     <string name="resource_file_download_notification_progress">Downloading %1$s</string>
     <string name="resource_file_download_notification_title">Updating resource files</string>
+    <string name="settings_resource_cidr_editor_empty">The resource file cannot be blank</string>
+    <string name="settings_resource_cidr_editor_hint">Enter one CIDR of the matching address family per line. Use # for comments.</string>
+    <string name="settings_resource_cidr_editor_invalid_line">Invalid CIDR or wrong address family on line %1$d</string>
+    <string name="settings_resource_cidr_editor_save_failed">Could not save this resource file</string>
+    <string name="settings_resource_cidr_editor_saved">%1$s saved</string>
+    <string name="settings_resource_editor_changed">The file changed after it was opened. Reopen it before saving.</string>
     <string name="settings_resource_file_update_queued">Queued for update</string>
     <string name="settings_resource_file_updated">{name} updated</string>
     <string name="settings_resource_file_updating">Updating resource file</string>
@@ -1580,8 +1586,6 @@
     <string name="settings_resource_files_auto_update_interval">Update interval (hours)</string>
     <string name="settings_resource_files_auto_update_summary">Periodically update resource files when connected</string>
     <string name="settings_resource_files_auto_update_title">Automatic resource updates</string>
-    <string name="settings_resource_files_core_auto_update_summary">Let sing-box update remote rule sets in the background at the configured interval without opening the app (applies to remote .srs/.json rule sets)</string>
-    <string name="settings_resource_files_core_auto_update_title">Core-managed rule-set updates</string>
     <string name="settings_resource_files_catalog_add_selected">Add %1$d</string>
     <string name="settings_resource_files_catalog_added">Added and downloaded {count} resource files</string>
     <string name="settings_resource_files_catalog_conflicts_skipped">Skipped {count} files whose names are already in use</string>
@@ -1596,6 +1600,8 @@
         <item quantity="other">%1$d files</item>
     </plurals>
     <string name="settings_resource_files_catalog_title">%1$s resources</string>
+    <string name="settings_resource_files_core_auto_update_summary">Let sing-box update remote rule sets in the background at the configured interval without opening the app (applies to remote .srs/.json rule sets)</string>
+    <string name="settings_resource_files_core_auto_update_title">Core-managed rule-set updates</string>
     <string name="settings_resource_files_core_files">Core files</string>
     <string name="settings_resource_files_custom_file">Custom resource file</string>
     <string name="settings_resource_files_custom_name">File name</string>
@@ -1607,11 +1613,6 @@
     <string name="settings_resource_files_custom_url_optional">URL (optional)</string>
     <string name="settings_resource_files_deleted">{name} deleted</string>
     <string name="settings_resource_files_files">Resource files</string>
-    <string name="settings_resource_cidr_editor_hint">Enter one CIDR of the matching address family per line. Use # for comments.</string>
-    <string name="settings_resource_cidr_editor_empty">The resource file cannot be blank</string>
-    <string name="settings_resource_cidr_editor_invalid_line">Invalid CIDR or wrong address family on line %1$d</string>
-    <string name="settings_resource_cidr_editor_save_failed">Could not save this resource file</string>
-    <string name="settings_resource_cidr_editor_saved">%1$s saved</string>
     <string name="settings_resource_files_last_check">Last check {time}</string>
     <string name="settings_resource_files_local_only">Local replacement only</string>
     <string name="settings_resource_files_missing">Missing</string>
@@ -1642,7 +1643,6 @@
     <string name="settings_resource_hosts_editor_loading">Loading Hosts file…</string>
     <string name="settings_resource_hosts_editor_save_failed">Could not save this Hosts file</string>
     <string name="settings_resource_hosts_editor_title">Modify Hosts file</string>
-    <string name="settings_resource_editor_changed">The file changed after it was opened. Reopen it before saving.</string>
     <string name="settings_resource_json_editor_content">JSON rule set</string>
     <string name="settings_resource_json_editor_content_summary">Edit the source rules directly. Saving checks the sing-box rule-set structure and runtime configuration.</string>
     <string name="settings_resource_json_editor_draft">This file has not been created. Save to create it.</string>
@@ -1719,29 +1719,29 @@
     <string name="option_chart_dots">Dots</string>
     <string name="option_chart_lines">Two lines</string>
     <string name="option_dark">Dark</string>
-    <string name="option_english">English</string>
+    <string name="option_english" translatable="false">English</string>
     <string name="option_follow_system">Follow system</string>
     <string name="option_light">Light</string>
+    <string name="option_main_switch_home_card">Home card</string>
+    <string name="option_main_switch_navigation_bar">Navigation bar</string>
     <string name="option_nav_bar_classic">Classic</string>
     <string name="option_nav_bar_compact">Compact</string>
-    <string name="option_simplified_chinese">中文（简体）</string>
+    <string name="option_quick_settings_tile_open_app">Open app</string>
+    <string name="option_quick_settings_tile_switch_proxy">Switch proxy</string>
+    <string name="option_simplified_chinese" translatable="false">中文（简体）</string>
     <string name="settings_app">Appearance</string>
+    <string name="settings_auto_hide_navigation_bar">Auto-hide navigation bar</string>
+    <string name="settings_auto_hide_navigation_bar_summary">Hide the bottom bar when scrolling up</string>
     <string name="settings_color_mode">Theme</string>
     <string name="settings_language">Language</string>
+    <string name="settings_main_switch_location">Main switch location</string>
+    <string name="settings_navigation_bar_style">Navigation bar style</string>
+    <string name="settings_network_activity_style">Network activity chart</string>
     <string name="settings_personalization">Personalization</string>
     <string name="settings_personalization_summary">Theme, accent color and interface behavior</string>
     <string name="settings_privacy">Privacy</string>
-    <string name="settings_theme_color">Accent color</string>
-    <string name="settings_network_activity_style">Network activity chart</string>
-    <string name="settings_navigation_bar_style">Navigation bar style</string>
-    <string name="settings_main_switch_location">Main switch location</string>
-    <string name="option_main_switch_navigation_bar">Navigation bar</string>
-    <string name="option_main_switch_home_card">Home card</string>
     <string name="settings_quick_settings_tile_long_press">Quick settings tile long press</string>
-    <string name="option_quick_settings_tile_open_app">Open app</string>
-    <string name="option_quick_settings_tile_switch_proxy">Switch proxy</string>
-    <string name="settings_auto_hide_navigation_bar">Auto-hide navigation bar</string>
-    <string name="settings_auto_hide_navigation_bar_summary">Hide the bottom bar when scrolling up</string>
+    <string name="settings_theme_color">Accent color</string>
     <string name="theme_color_blue">Default blue</string>
     <string name="theme_color_coffee">Coffee brown</string>
     <string name="theme_color_cyan">Cyan blue</string>
@@ -1762,8 +1762,8 @@
 
     <!-- Hide launcher icon -->
     <string name="settings_hide_launcher_icon">Hide launcher icon</string>
-    <string name="settings_hide_launcher_icon_summary">Open by dialing %1$s or long-pressing the QS tile</string>
     <string name="settings_hide_launcher_icon_confirm">The app will disappear from the launcher. Dial %1$s in the phone app to open it. Some OEM systems require the auto-start/background activity permission.</string>
+    <string name="settings_hide_launcher_icon_summary">Open by dialing %1$s or long-pressing the QS tile</string>
 
     <!-- Logs -->
     <string name="core_logs_title">Core logs</string>
@@ -1787,7 +1787,7 @@
         <item quantity="other">%1$d entries</item>
     </plurals>
     <string name="settings_log_level">Log level</string>
-    <string name="settings_logcat">Logcat</string>
+    <string name="settings_logcat" translatable="false">Logcat</string>
     <string name="settings_logs">Logs</string>
 
     <!-- About and licenses -->

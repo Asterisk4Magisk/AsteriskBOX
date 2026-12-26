@@ -3,7 +3,6 @@
          Keep section and resource order aligned across translations and sibling apps. -->
 
     <!-- Common -->
-    <string name="app_name">AsteriskBOX</string>
     <string name="code_editor_format_content_changed">内容已修改，请重新格式化</string>
     <string name="code_editor_format_failed">格式化失败，请检查语法</string>
     <string name="code_editor_format_javascript">格式化 JavaScript</string>
@@ -14,7 +13,6 @@
     <string name="code_editor_replace_show">展开替换</string>
     <string name="code_editor_search_case">区分大小写</string>
     <string name="code_editor_search_close">关闭搜索</string>
-    <string name="code_editor_search_count">%1$d/%2$d</string>
     <string name="code_editor_search_hint">查找</string>
     <string name="code_editor_search_move">拖动移动查找浮窗</string>
     <string name="code_editor_search_next">下一个匹配</string>
@@ -47,8 +45,6 @@
     <string name="common_export_to_clipboard">导出到剪贴板</string>
     <string name="common_failed">失败</string>
     <string name="common_import_from_clipboard">从剪贴板导入</string>
-    <string name="common_ipv4">IPv4</string>
-    <string name="common_ipv6">IPv6</string>
     <string name="common_merge_import">合并导入</string>
     <string name="common_more">更多</string>
     <string name="common_more_actions">更多操作</string>
@@ -61,19 +57,17 @@
     <string name="common_restore">恢复</string>
     <string name="common_retry">重试</string>
     <string name="common_save">保存</string>
-    <string name="editor_switch_unsaved_title">有未保存的修改</string>
-    <string name="editor_switch_unsaved_message">切换到其他条目前，请保存或放弃当前修改。</string>
-    <string name="editor_switch_save">保存并切换</string>
-    <string name="editor_switch_discard">放弃修改并切换</string>
-    <string name="editor_switch_cancel">继续编辑</string>
     <string name="common_search">搜索</string>
     <string name="common_share">分享</string>
-    <string name="common_tcp">TCP</string>
     <string name="common_timeout">超时</string>
-    <string name="common_udp">UDP</string>
     <string name="common_unavailable">不可用</string>
     <string name="common_unknown">未知</string>
     <string name="common_update">更新</string>
+    <string name="editor_switch_cancel">继续编辑</string>
+    <string name="editor_switch_discard">放弃修改并切换</string>
+    <string name="editor_switch_save">保存并切换</string>
+    <string name="editor_switch_unsaved_message">切换到其他条目前，请保存或放弃当前修改。</string>
+    <string name="editor_switch_unsaved_title">有未保存的修改</string>
     <string name="string_list_empty">还没有添加条目</string>
     <string name="string_list_item_empty">条目不能为空</string>
     <string name="string_list_line_error">第 %1$d 行：%2$s</string>
@@ -96,17 +90,16 @@
     <string name="home_monitor_traffic">流量</string>
     <string name="home_network_activity">网络活动</string>
     <string name="home_no_network_activity">暂无活动</string>
-    <string name="home_waiting_for_network_samples">正在等待流量数据</string>
+    <string name="home_service_applying">应用中…</string>
     <string name="home_service_disabled">已停止</string>
     <string name="home_service_enabled">运行中</string>
     <string name="home_service_start">启动服务</string>
-    <string name="home_service_applying">应用中…</string>
     <string name="home_service_starting">启动中…</string>
     <string name="home_service_stop">停止服务</string>
     <string name="home_service_stopping">停止中…</string>
     <string name="home_service_uptime">本次运行时长：%1$s</string>
     <string name="home_traffic_today">今日总量</string>
-    <string name="home_value_unavailable">—</string>
+    <string name="home_waiting_for_network_samples">正在等待流量数据</string>
     <string name="sing_box_dashboard_network_detection_checking">检测中…</string>
     <string name="sing_box_dashboard_stop_failed">停止代理失败</string>
     <string name="sing_box_mode_direct">直连</string>
@@ -131,7 +124,6 @@
     <string name="tailscale_last_seen">最后在线</string>
     <string name="tailscale_lock">等待设备签名</string>
     <string name="tailscale_login_needed">未登录</string>
-    <string name="tailscale_magic">MagicDNS</string>
     <string name="tailscale_missing">暂无可用的 Tailscale 端点</string>
     <string name="tailscale_no_candidates">暂无可用的出口节点</string>
     <string name="tailscale_no_devices">暂无其他设备</string>
@@ -143,25 +135,22 @@
     <string name="tailscale_self_info">本机信息</string>
     <string name="tailscale_stopped">未连接</string>
     <string name="tailscale_switching">切换中…</string>
-    <string name="tailscale_title">Tailscale</string>
     <string name="tailscale_unknown">无法获取 Tailscale 状态</string>
     <string name="tailscale_unreachable">离线</string>
     <string name="tailscale_unsupported">当前核心不支持 Tailscale 管理</string>
 
     <!-- Monitoring - Overview -->
+    <string name="monitor_connections_menu_sort">排序方式</string>
+    <string name="monitor_connections_menu_state">连接状态</string>
     <string name="monitor_copy_value">复制数值</string>
     <string name="monitor_data_stale">数据可能已过期</string>
     <string name="monitor_filter_app">应用</string>
     <string name="monitor_filter_direct">直连</string>
-    <string name="monitor_filter_dns">DNS</string>
     <string name="monitor_filter_proxy">代理</string>
     <string name="monitor_loading">正在读取实时数据…</string>
     <string name="monitor_no_samples">暂无采样；暂停期间留空。</string>
-    <string name="monitor_rate_pair">↑ %1$s · ↓ %2$s</string>
     <string name="monitor_refresh">刷新</string>
     <string name="monitor_service_not_enabled">服务未启用</string>
-    <string name="monitor_connections_menu_state">连接状态</string>
-    <string name="monitor_connections_menu_sort">排序方式</string>
     <string name="monitor_sort_rate">实时速率</string>
     <string name="monitor_sort_started">开始时间</string>
     <string name="monitor_sort_target">目标</string>
@@ -190,64 +179,62 @@
     <string name="monitor_connections_empty">暂无活动连接</string>
     <string name="monitor_connections_focus_routes">代理 %1$d · 直连 %2$d</string>
     <string name="monitor_connections_network">网络协议</string>
-    <string name="monitor_connections_protocol">嗅探协议</string>
     <string name="monitor_connections_pause">暂停连接监控</string>
     <string name="monitor_connections_process">来源进程</string>
+    <string name="monitor_connections_protocol">嗅探协议</string>
+    <string name="monitor_connections_rate">速率</string>
     <string name="monitor_connections_resume">继续连接监控</string>
     <string name="monitor_connections_rule">命中规则</string>
     <string name="monitor_connections_search">搜索连接</string>
-    <string name="monitor_connections_rate">速率</string>
     <string name="monitor_connections_source">来源地址</string>
     <string name="monitor_connections_target">目标地址</string>
     <string name="monitor_connections_title">连接监控</string>
-    <string name="monitor_overlay_title">连接监控</string>
-    <string name="monitor_overlay_total_upload">累计上传</string>
-    <string name="monitor_overlay_total_download">累计下载</string>
-    <string name="monitor_overlay_permission">请允许显示在其他应用上层，返回后即可开启悬浮监控。</string>
-    <string name="monitor_overlay_open_failed">无法打开连接监控悬浮窗。</string>
-    <string name="monitor_overlay_minimize">收起为悬浮图标</string>
-    <string name="monitor_overlay_restore">恢复连接监控面板</string>
     <string name="monitor_connections_total">连接总数</string>
     <string name="monitor_connections_unknown_source">未知来源</string>
-    <string name="monitor_dns_cached">缓存</string>
-    <string name="monitor_dns_empty">暂无 DNS 请求</string>
+    <string name="monitor_connections_upload">上传</string>
+    <string name="monitor_overlay_minimize">收起为悬浮图标</string>
+    <string name="monitor_overlay_open_failed">无法打开连接监控悬浮窗。</string>
+    <string name="monitor_overlay_permission">请允许显示在其他应用上层，返回后即可开启悬浮监控。</string>
+    <string name="monitor_overlay_restore">恢复连接监控面板</string>
+    <string name="monitor_overlay_title">连接监控</string>
+    <string name="monitor_overlay_total_download">累计下载</string>
+    <string name="monitor_overlay_total_upload">累计上传</string>
+
+    <!-- Monitoring - DNS -->
     <string name="monitor_dns_answered">已响应</string>
-    <string name="monitor_dns_filter">筛选</string>
-    <string name="monitor_dns_filter_clear">清除筛选</string>
-    <string name="monitor_dns_filter_upstream">按上游筛选</string>
-    <string name="monitor_dns_filter_https">HTTPS/SVCB</string>
-    <string name="monitor_dns_filter_routes">路由</string>
-    <string name="monitor_dns_filter_types">请求类型</string>
-    <string name="monitor_dns_detail_title">DNS详情</string>
-    <string name="monitor_dns_detail_time">时间</string>
+    <string name="monitor_dns_cached">缓存</string>
+    <string name="monitor_dns_count">近期查询</string>
+    <string name="monitor_dns_detail_answer_source">应答来源</string>
+    <string name="monitor_dns_detail_answers">应答</string>
+    <string name="monitor_dns_detail_delay">延迟</string>
     <string name="monitor_dns_detail_domain">域名</string>
-    <string name="monitor_dns_detail_type">请求类型</string>
+    <string name="monitor_dns_detail_outbound">出站</string>
+    <string name="monitor_dns_detail_rcode">响应码</string>
     <string name="monitor_dns_detail_route">路由</string>
     <string name="monitor_dns_detail_source">来源</string>
     <string name="monitor_dns_detail_status">状态</string>
-    <string name="monitor_dns_detail_rcode">响应码</string>
-    <string name="monitor_dns_detail_delay">延迟</string>
-    <string name="monitor_dns_detail_answers">应答</string>
+    <string name="monitor_dns_detail_time">时间</string>
+    <string name="monitor_dns_detail_title">DNS详情</string>
+    <string name="monitor_dns_detail_type">请求类型</string>
+    <string name="monitor_dns_empty">暂无 DNS 请求</string>
+    <string name="monitor_dns_fake_ip">虚拟 IP</string>
+    <string name="monitor_dns_filter">筛选</string>
+    <string name="monitor_dns_filter_clear">清除筛选</string>
+    <string name="monitor_dns_filter_routes">路由</string>
+    <string name="monitor_dns_filter_types">请求类型</string>
+    <string name="monitor_dns_filter_upstream">按上游筛选</string>
+    <string name="monitor_dns_hosts">Hosts</string>
+    <string name="monitor_dns_local">本地应答</string>
     <string name="monitor_dns_pause">暂停 DNS 监控</string>
     <string name="monitor_dns_resume">继续 DNS 监控</string>
     <string name="monitor_dns_search">搜索 DNS 请求</string>
-    <string name="monitor_dns_count">近期查询</string>
     <string name="monitor_dns_unsupported">当前核心不支持 DNS 事件</string>
-    <string name="monitor_dns_detail_answer_source">应答来源</string>
-    <string name="monitor_dns_detail_outbound">出站</string>
-    <string name="monitor_dns_detail_uid">Android UID</string>
-    <string name="monitor_dns_uid">UID %1$d</string>
-    <string name="monitor_dns_hosts">Hosts</string>
-    <string name="monitor_dns_fake_ip">虚拟 IP</string>
-    <string name="monitor_dns_local">本地应答</string>
     <string name="monitor_dns_upstream">上游</string>
-    <string name="monitor_connections_upload">上传</string>
 
     <!-- Monitoring - Resources -->
     <string name="monitor_resource_15_minutes">15 分钟</string>
     <string name="monitor_resource_1_hour">1 小时</string>
     <string name="monitor_resource_active_connections">活动连接</string>
-    <string name="monitor_resource_card_cpu">CPU</string>
     <string name="monitor_resource_card_memory">内存</string>
     <string name="monitor_resource_cpu">进程 CPU</string>
     <string name="monitor_resource_cpu_average">CPU 平均</string>
@@ -301,8 +288,6 @@
     <string name="monitor_network_error_response">探测服务返回了无效地址</string>
     <string name="monitor_network_error_timeout">请求超时</string>
     <string name="monitor_network_error_unavailable">地址未分配</string>
-    <string name="monitor_network_probe_unallocated_ipv4">未分配 IPv4 地址</string>
-    <string name="monitor_network_probe_unallocated_ipv6">未分配 IPv6 地址</string>
     <string name="monitor_network_gateway">默认网关</string>
     <string name="monitor_network_interface">网络接口</string>
     <string name="monitor_network_local">本地网络</string>
@@ -310,16 +295,18 @@
     <string name="monitor_network_local_ipv6">本地 IPv6</string>
     <string name="monitor_network_privacy">探测隐私说明</string>
     <string name="monitor_network_privacy_body">应用会按所选目标向 %1$s 查询出口 IP。选择策略组时，还会向 GeoJS 发送代理节点 IP 查询归属。结果仅保留在内存中。</string>
-    <string name="monitor_network_probe_target">测量目标</string>
+    <string name="monitor_network_probe_blocked">请求被策略组阻止。</string>
+    <string name="monitor_network_probe_cloudflare">Cloudflare 节点出口</string>
     <string name="monitor_network_probe_current">当前网络</string>
     <string name="monitor_network_probe_entry">入口 IP</string>
-    <string name="monitor_network_probe_exit">出口 IP</string>
     <string name="monitor_network_probe_entry_empty">无入口地址</string>
-    <string name="monitor_network_probe_unsupported">当前核心不支持此检测。</string>
-    <string name="monitor_network_probe_runtime_changed">代理服务已变化，请重新检测。</string>
-    <string name="monitor_network_probe_blocked">请求被策略组阻止。</string>
+    <string name="monitor_network_probe_exit">出口 IP</string>
     <string name="monitor_network_probe_general">通用出口</string>
-    <string name="monitor_network_probe_cloudflare">Cloudflare 节点出口</string>
+    <string name="monitor_network_probe_runtime_changed">代理服务已变化，请重新检测。</string>
+    <string name="monitor_network_probe_target">测量目标</string>
+    <string name="monitor_network_probe_unallocated_ipv4">未分配 IPv4 地址</string>
+    <string name="monitor_network_probe_unallocated_ipv6">未分配 IPv6 地址</string>
+    <string name="monitor_network_probe_unsupported">当前核心不支持此检测。</string>
     <string name="monitor_network_public">公网地址</string>
     <string name="monitor_network_request_duration_value">请求耗时 %1$d ms</string>
     <string name="monitor_network_title">网络状态</string>
@@ -337,7 +324,6 @@
     <string name="monitor_network_quality_explanation_title">关于这些数值</string>
     <string name="monitor_network_quality_fab_start">开始</string>
     <string name="monitor_network_quality_fab_stop">停止</string>
-    <string name="monitor_network_quality_http3">HTTP/3</string>
     <string name="monitor_network_quality_http3_summary">服务端支持时，使用 QUIC / HTTP/3 探测。</string>
     <string name="monitor_network_quality_idle_latency">空闲延迟</string>
     <string name="monitor_network_quality_idle_latency_explanation">链路空闲时的响应延迟。300 ms 以内足以满足实时交互，300–700 ms 可以接受，超过 700 ms 会明显卡顿。</string>
@@ -370,13 +356,13 @@
     <string name="sing_box_proxies_delay_failed">延迟测试失败</string>
     <string name="sing_box_proxies_delay_not_tested">未测试</string>
     <string name="sing_box_proxies_delay_testing">测试中</string>
-    <string name="sing_box_proxies_delay_testing_progress">%1$d/%2$d</string>
-    <string name="sing_box_proxies_groups">代理组</string>
     <string name="sing_box_proxies_expand_groups">展开代理组</string>
     <string name="sing_box_proxies_group_test">整组测试</string>
-    <string name="sing_box_proxies_loading">正在加载代理…</string>
+    <string name="sing_box_proxies_groups">代理组</string>
     <string name="sing_box_proxies_jump_to_group">跳转到对应代理组</string>
+    <string name="sing_box_proxies_loading">正在加载代理…</string>
     <string name="sing_box_proxies_locate_selected">定位当前选中节点</string>
+    <string name="sing_box_proxies_open_main">打开主界面</string>
     <string name="sing_box_proxies_option_group_layout">代理组布局</string>
     <string name="sing_box_proxies_option_group_layout_expandable">展开列表</string>
     <string name="sing_box_proxies_option_group_layout_tabs">顶栏标签页</string>
@@ -391,7 +377,6 @@
     <string name="sing_box_proxies_service_stopped_summary">请先在「首页」启动服务，启动后即可查看代理选择器。</string>
     <string name="sing_box_proxies_service_stopped_title">代理服务未启动</string>
     <string name="sing_box_proxies_title">代理</string>
-    <string name="sing_box_proxies_open_main">打开主界面</string>
 
     <!-- Connection test -->
     <string name="connection_test_concurrent">测试并发</string>
@@ -407,7 +392,24 @@
     <!-- Outbound groups -->
     <string name="error_outbound_group_share_file_creator_missing">分组导出文件创建请求器未注册</string>
     <string name="outbound_group_add">添加分组</string>
+    <string name="outbound_group_add_existing">订阅已存在，已更新该分组</string>
+    <string name="outbound_group_add_failed">添加分组失败</string>
+    <string name="outbound_group_add_file_failed">导入文件失败</string>
+    <string name="outbound_group_add_from_file">文件</string>
+    <string name="outbound_group_add_from_file_summary">导入本地 sing-box JSON、Mihomo YAML 或节点链接文件</string>
+    <string name="outbound_group_add_from_qr">二维码</string>
+    <string name="outbound_group_add_from_qr_summary">扫描订阅链接二维码并立即同步</string>
+    <string name="outbound_group_add_installed">已添加分组</string>
+    <string name="outbound_group_add_manually">手动填写</string>
+    <string name="outbound_group_add_manually_summary">添加远程订阅 URL，或新建本地分组</string>
+    <string name="outbound_group_add_method_title">添加分组</string>
+    <string name="outbound_group_add_qr_invalid">二维码内容不是订阅链接</string>
     <string name="outbound_group_age_secret_key">Mihomo Age 私钥</string>
+    <string name="outbound_group_config_applied">配置已应用</string>
+    <string name="outbound_group_config_apply_action">立即应用</string>
+    <string name="outbound_group_config_apply_failed">应用配置失败</string>
+    <string name="outbound_group_config_apply_summary">分组或节点已变更，运行中的服务仍在使用变更前的配置，应用后生效。</string>
+    <string name="outbound_group_config_apply_title">修改尚未生效</string>
     <plurals name="outbound_group_count">
         <item quantity="other">%1$d 个分组</item>
     </plurals>
@@ -415,34 +417,14 @@
     <string name="outbound_group_delete_message">分组“%1$s”及其中的所有出站将被永久删除。</string>
     <string name="outbound_group_delete_title">删除分组？</string>
     <string name="outbound_group_detour">前置代理</string>
-    <string name="outbound_group_landing_proxy">落地代理</string>
     <string name="outbound_group_edit">编辑分组</string>
     <string name="outbound_group_empty">暂无出站分组</string>
     <string name="outbound_group_empty_summary">请先创建分组，再导入或添加出站。</string>
     <string name="outbound_group_http_warning">该订阅使用未加密的 HTTP，建议改用 HTTPS。</string>
-    <string name="subscription_request_headers">自定义请求头（JSON）</string>
-    <string name="subscription_request_headers_invalid">请输入 JSON 对象，使用有效且不重复的请求头名称和字符串值。</string>
+    <string name="outbound_group_landing_proxy">落地代理</string>
     <string name="outbound_group_local">本地分组</string>
     <string name="outbound_group_management">分组管理</string>
-    <string name="outbound_group_config_apply_title">修改尚未生效</string>
-    <string name="outbound_group_config_apply_summary">分组或节点已变更，运行中的服务仍在使用变更前的配置，应用后生效。</string>
-    <string name="outbound_group_config_apply_action">立即应用</string>
-    <string name="outbound_group_config_apply_failed">应用配置失败</string>
-    <string name="outbound_group_config_applied">配置已应用</string>
-    <string name="outbound_group_add_method_title">添加分组</string>
-    <string name="outbound_group_add_from_qr">二维码</string>
-    <string name="outbound_group_add_from_qr_summary">扫描订阅链接二维码并立即同步</string>
-    <string name="outbound_group_add_manually">手动填写</string>
-    <string name="outbound_group_add_manually_summary">添加远程订阅 URL，或新建本地分组</string>
-    <string name="outbound_group_add_from_file">文件</string>
-    <string name="outbound_group_add_from_file_summary">导入本地 sing-box JSON、Mihomo YAML 或节点链接文件</string>
-    <string name="outbound_group_add_file_failed">导入文件失败</string>
-    <string name="outbound_group_add_qr_invalid">二维码内容不是订阅链接</string>
-    <string name="outbound_group_add_installed">已添加分组</string>
-    <string name="outbound_group_add_failed">添加分组失败</string>
-    <string name="outbound_group_add_existing">订阅已存在，已更新该分组</string>
     <string name="outbound_group_name">名称</string>
-    <string name="outbound_group_name_duplicate">%1$s(%2$d)</string>
     <string name="outbound_group_name_placeholder">留空则首次同步后自动命名</string>
     <string name="outbound_group_required">请选择分组</string>
     <string name="outbound_group_share_export_failed">分组导出失败</string>
@@ -479,12 +461,7 @@
     <string name="outbound_group_update_interval_value">每 %1$s 小时</string>
     <string name="outbound_group_update_via_proxy">通过当前运行的代理更新</string>
     <string name="outbound_group_url_optional">订阅地址（可选）</string>
-    <string name="subscription_alias_filter">别名正则过滤</string>
-    <string name="outbound_group_user_agent">User-Agent</string>
-    <string name="outbound_group_user_agent_clash_meta">Clash Meta</string>
     <string name="outbound_group_user_agent_custom">自定义</string>
-    <string name="outbound_group_user_agent_sing_box">sing-box</string>
-    <string name="outbound_group_user_agent_v2rayng">v2rayNG</string>
 
     <!-- Outbound management -->
     <string name="import_result_details_title">导入完成，请查看详情</string>
@@ -560,6 +537,7 @@
     <string name="outbound_choice_type_endpoint">Endpoint</string>
     <string name="outbound_choice_with_group">%1$s（%2$s）</string>
     <string name="outbound_choice_with_type">%1$s（%2$s）</string>
+    <string name="outbound_editor_example">例如 %1$s</string>
     <string name="outbound_editor_field_invalid">%1$s 的值无效</string>
     <string name="outbound_editor_http_path_host_conflict">请求路径与 Host 请求头只能设置其中一个。</string>
     <string name="outbound_editor_http_version_auto">自动</string>
@@ -568,50 +546,31 @@
     <string name="outbound_editor_integer_invalid">%1$s必须是整数</string>
     <string name="outbound_editor_key">名称</string>
     <string name="outbound_editor_key_value_empty">暂无条目</string>
-    <string name="outbound_editor_example">例如 %1$s</string>
-    <string name="outbound_editor_receive_window_hint">KB、MB 或 GB，如 4 MB</string>
     <string name="outbound_editor_list_hint">每行一项，也可以使用逗号分隔</string>
     <string name="outbound_editor_port_invalid">端口必须在 1 到 65535 之间</string>
     <string name="outbound_editor_reality_ech_conflict">REALITY 与 ECH 不能同时启用。</string>
+    <string name="outbound_editor_receive_window_hint">KB、MB 或 GB，如 4 MB</string>
     <string name="outbound_editor_section_dial">拨号</string>
     <string name="outbound_editor_section_dial_summary">可选的接口、解析器、超时和网络策略</string>
+    <string name="outbound_editor_section_http2_summary">HTTP/2 超时、保活与流量控制选项</string>
     <string name="outbound_editor_section_identity">标识</string>
     <string name="outbound_editor_section_identity_summary">显示别名与所属分组；内部标识由应用管理</string>
     <string name="outbound_editor_section_multiplex">多路复用</string>
     <string name="outbound_editor_section_multiplex_summary">让多个数据流复用同一条连接</string>
     <string name="outbound_editor_section_protocol">协议</string>
     <string name="outbound_editor_section_protocol_summary">所选代理协议的专属选项</string>
-    <string name="outbound_editor_section_http2_summary">HTTP/2 超时、保活与流量控制选项</string>
-    <string name="outbound_editor_section_quic">QUIC</string>
     <string name="outbound_editor_section_quic_summary">通用 QUIC 连接选项</string>
     <string name="outbound_editor_section_server">服务器</string>
     <string name="outbound_editor_section_server_summary">出站连接的远程服务器</string>
-    <string name="outbound_editor_section_tls">TLS</string>
     <string name="outbound_editor_section_tls_summary">sing-box TLS、uTLS 与 Reality 客户端选项</string>
     <string name="outbound_editor_section_transport">V2Ray 传输层</string>
-    <string name="outbound_editor_section_transport_summary">可选的 HTTP、WebSocket、QUIC、gRPC 或 HTTPUpgrade 传输</string>
     <string name="outbound_editor_section_transport_plugin_summary">需要 VLESS（Xray）插件。</string>
+    <string name="outbound_editor_section_transport_summary">可选的 HTTP、WebSocket、QUIC、gRPC 或 HTTPUpgrade 传输</string>
     <string name="outbound_editor_section_xdrive_summary">需要 VLESS（Xray）插件和 VLESS Encryption。</string>
     <string name="outbound_editor_tls_required">此协议必须启用</string>
     <string name="outbound_editor_value">值</string>
     <string name="outbound_field_allow_insecure">允许不安全连接</string>
     <string name="outbound_field_alpn">ALPN 协议</string>
-    <string name="outbound_field_gso">GSO</string>
-    <string name="outbound_field_blackhole_detection">黑洞检测</string>
-    <string name="outbound_field_certificates">证书</string>
-    <string name="outbound_field_extra_paths">额外路径</string>
-    <string name="outbound_field_keep_alive_interval">保活间隔</string>
-    <string name="outbound_field_max_paths">最大路径数</string>
-    <string name="outbound_field_min_mtu">最小 MTU</string>
-    <string name="outbound_field_mtu_discovery">MTU 探测</string>
-    <string name="outbound_field_pinned_cert_sha256">证书链 SHA-256 固定值</string>
-    <string name="outbound_field_sub_protocol">子协议</string>
-    <string name="outbound_field_zero_rtt">Zero-RTT</string>
-    <string name="outbound_field_initial_mtu">初始 MTU</string>
-    <string name="outbound_field_mieru_transport">Mieru 传输协议</string>
-    <string name="outbound_field_mtu">MTU</string>
-    <string name="outbound_field_multiplexing_level">多路复用级别</string>
-    <string name="outbound_field_traffic_pattern">流量特征（JSON）</string>
     <string name="outbound_field_alter_id">Alter ID</string>
     <string name="outbound_field_authenticated_length">认证长度</string>
     <string name="outbound_field_authentication_bytes">认证字节</string>
@@ -619,12 +578,14 @@
     <string name="outbound_field_bbr_profile">BBR 配置</string>
     <string name="outbound_field_bind_address_without_port">绑定地址时不占用端口</string>
     <string name="outbound_field_bind_interface">绑定网络接口</string>
+    <string name="outbound_field_blackhole_detection">黑洞检测</string>
     <string name="outbound_field_brutal">Brutal 拥塞控制</string>
     <string name="outbound_field_brutal_download_mbps">Brutal 下载带宽（Mbps）</string>
     <string name="outbound_field_brutal_upload_mbps">Brutal 上传带宽（Mbps）</string>
     <string name="outbound_field_ca_certificate">CA 证书</string>
     <string name="outbound_field_ca_certificate_path">CA 证书路径</string>
     <string name="outbound_field_certificate_public_key_sha256">证书公钥 SHA-256</string>
+    <string name="outbound_field_certificates">证书</string>
     <string name="outbound_field_cipher_suites">密码套件</string>
     <string name="outbound_field_ciphers">加密算法</string>
     <string name="outbound_field_client_certificate">客户端证书</string>
@@ -636,8 +597,8 @@
     <string name="outbound_field_congestion_control">拥塞控制</string>
     <string name="outbound_field_connect_timeout">连接超时</string>
     <string name="outbound_field_connection_receive_window">连接接收窗口</string>
-    <string name="outbound_field_connection_rotation_interval">连接轮换间隔</string>
     <string name="outbound_field_connection_reuse">连接复用</string>
+    <string name="outbound_field_connection_rotation_interval">连接轮换间隔</string>
     <string name="outbound_field_curve_preferences">椭圆曲线偏好</string>
     <string name="outbound_field_custom_tables">自定义编码表</string>
     <string name="outbound_field_detour_outbound">前置代理</string>
@@ -650,12 +611,13 @@
     <string name="outbound_field_download_bandwidth">下载带宽</string>
     <string name="outbound_field_download_bandwidth_mbps">下载带宽（Mbps）</string>
     <string name="outbound_field_early_data_header">Early Data 请求头</string>
-    <string name="outbound_field_ech">ECH</string>
     <string name="outbound_field_ech_config">ECH 配置</string>
     <string name="outbound_field_ech_config_path">ECH 配置路径</string>
     <string name="outbound_field_ech_query_server_name">ECH 查询服务器名称</string>
+    <string name="outbound_field_enable_httpht">启用 httpht</string>
     <string name="outbound_field_encryption_method">加密方法</string>
     <string name="outbound_field_extra_headers">额外请求头</string>
+    <string name="outbound_field_extra_paths">额外路径</string>
     <string name="outbound_field_fallback_delay">回退延迟</string>
     <string name="outbound_field_fallback_network_types">回退网络类型</string>
     <string name="outbound_field_flow">流控模式</string>
@@ -669,27 +631,26 @@
     <string name="outbound_field_host">主机名</string>
     <string name="outbound_field_host_key_algorithms">主机密钥算法</string>
     <string name="outbound_field_host_keys">主机密钥</string>
+    <string name="outbound_field_http_disable_version_fallback">禁用版本回退</string>
     <string name="outbound_field_http_mask_mode">HTTP 伪装模式</string>
     <string name="outbound_field_http_mask_tls">HTTP 伪装 TLS</string>
     <string name="outbound_field_http_method">HTTP 方法</string>
     <string name="outbound_field_http_version">HTTP 版本</string>
-    <string name="outbound_field_http_disable_version_fallback">禁用版本回退</string>
+    <string name="outbound_field_httpht_url">httpht 地址</string>
     <string name="outbound_field_idle_session_check_interval">空闲会话检查间隔</string>
     <string name="outbound_field_idle_session_timeout">空闲会话超时</string>
     <string name="outbound_field_idle_timeout">空闲超时</string>
+    <string name="outbound_field_initial_mtu">初始 MTU</string>
     <string name="outbound_field_initial_packet_size">初始数据包大小</string>
     <string name="outbound_field_insecure_concurrency">非安全并发连接数</string>
     <string name="outbound_field_ipv4_bind_address">IPv4 绑定地址</string>
     <string name="outbound_field_ipv6_bind_address">IPv6 绑定地址</string>
-    <string name="outbound_field_key">密钥</string>
-    <string name="outbound_field_server_public_key">服务端公钥（v2）</string>
-    <string name="outbound_field_padding_rate">填充率（0–1）</string>
-    <string name="outbound_field_session_count">会话数</string>
-    <string name="outbound_field_enable_httpht">启用 httpht</string>
-    <string name="outbound_field_httpht_url">httpht 地址</string>
+    <string name="outbound_field_keep_alive_interval">保活间隔</string>
     <string name="outbound_field_keep_alive_period">保活间隔</string>
+    <string name="outbound_field_key">密钥</string>
     <string name="outbound_field_key_exchange_algorithms">密钥交换算法</string>
     <string name="outbound_field_mac_algorithms">MAC 算法</string>
+    <string name="outbound_field_max_paths">最大路径数</string>
     <string name="outbound_field_maximum_concurrent_streams">最大并发流数</string>
     <string name="outbound_field_maximum_connections">最大连接数</string>
     <string name="outbound_field_maximum_early_data">最大 Early Data</string>
@@ -697,13 +658,17 @@
     <string name="outbound_field_maximum_port_hopping_interval">最大端口跳跃间隔</string>
     <string name="outbound_field_maximum_streams">最大数据流数</string>
     <string name="outbound_field_maximum_tls_version">最高 TLS 版本</string>
+    <string name="outbound_field_mieru_transport">Mieru 传输协议</string>
+    <string name="outbound_field_min_mtu">最小 MTU</string>
     <string name="outbound_field_minimum_idle_sessions">最少空闲会话数</string>
     <string name="outbound_field_minimum_packet_size">最小数据包大小</string>
     <string name="outbound_field_minimum_streams">最少数据流数</string>
     <string name="outbound_field_minimum_tls_version">最低 TLS 版本</string>
+    <string name="outbound_field_mtu_discovery">MTU 探测</string>
     <string name="outbound_field_multiplex">启用多路复用</string>
     <string name="outbound_field_multiplex_mode">多路复用模式</string>
     <string name="outbound_field_multiplex_protocol">多路复用协议</string>
+    <string name="outbound_field_multiplexing_level">多路复用级别</string>
     <string name="outbound_field_network">网络协议</string>
     <string name="outbound_field_network_strategy">网络策略</string>
     <string name="outbound_field_network_types">网络类型</string>
@@ -713,10 +678,12 @@
     <string name="outbound_field_obfuscation_password">混淆密码</string>
     <string name="outbound_field_packet_encoding">数据包编码</string>
     <string name="outbound_field_padding">填充</string>
+    <string name="outbound_field_padding_rate">填充率（0–1）</string>
     <string name="outbound_field_password">密码</string>
     <string name="outbound_field_path">路径</string>
     <string name="outbound_field_permit_without_stream">无活动流时允许保活</string>
     <string name="outbound_field_ping_timeout">PING 超时</string>
+    <string name="outbound_field_pinned_cert_sha256">证书链 SHA-256 固定值</string>
     <string name="outbound_field_pinned_peer_cert_sha256">固定对端证书 SHA-256</string>
     <string name="outbound_field_plugin">插件</string>
     <string name="outbound_field_plugin_options">插件选项</string>
@@ -733,6 +700,7 @@
     <string name="outbound_field_reality_public_key">Reality 公钥</string>
     <string name="outbound_field_reality_short_id">Reality Short ID</string>
     <string name="outbound_field_reality_spider_x">Reality SpiderX</string>
+    <string name="outbound_field_remote_folder">远程目录</string>
     <string name="outbound_field_request_path">请求路径</string>
     <string name="outbound_field_reuse_address">复用地址</string>
     <string name="outbound_field_routing_mark">路由标记</string>
@@ -741,10 +709,15 @@
     <string name="outbound_field_server_name">服务器名称</string>
     <string name="outbound_field_server_port">服务器端口</string>
     <string name="outbound_field_server_ports">服务器端口组</string>
+    <string name="outbound_field_server_public_key">服务端公钥（v2）</string>
+    <string name="outbound_field_session_count">会话数</string>
     <string name="outbound_field_shadowtls_version">ShadowTLS 版本</string>
     <string name="outbound_field_snell_version">Snell 版本</string>
     <string name="outbound_field_socks_version">SOCKS 版本</string>
+    <string name="outbound_field_storage_secrets">存储密钥</string>
+    <string name="outbound_field_storage_service">存储服务</string>
     <string name="outbound_field_stream_receive_window">单流接收窗口</string>
+    <string name="outbound_field_sub_protocol">子协议</string>
     <string name="outbound_field_table_mode">编码表模式</string>
     <string name="outbound_field_tcp_fast_open">TCP Fast Open</string>
     <string name="outbound_field_tcp_keep_alive">TCP 保活</string>
@@ -752,16 +725,11 @@
     <string name="outbound_field_tcp_multipath">TCP MultiPath</string>
     <string name="outbound_field_tls">启用 TLS</string>
     <string name="outbound_field_tls_fragment_fallback_delay">TLS 分片回退延迟</string>
-    <string name="outbound_field_tls_handshake_timeout">TLS 握手超时</string>
     <string name="outbound_field_tls_fragmentation">TLS 分片方式</string>
-    <string name="outbound_tls_fragment_off">关闭</string>
-    <string name="outbound_tls_fragment_segment">TCP 分段</string>
-    <string name="outbound_tls_fragment_disorder">TCP 乱序分段</string>
-    <string name="outbound_tls_fragment_disorder_summary">需要通过 TCP 直连服务器。</string>
-    <string name="outbound_tls_fragment_record">TLS 记录分片</string>
+    <string name="outbound_field_tls_handshake_timeout">TLS 握手超时</string>
+    <string name="outbound_field_traffic_pattern">流量特征（JSON）</string>
     <string name="outbound_field_traffic_shaping_mode">流量整形模式</string>
     <string name="outbound_field_transport">传输类型</string>
-    <string name="outbound_field_tti">TTI</string>
     <string name="outbound_field_udp_fragmentation">UDP 分片</string>
     <string name="outbound_field_udp_over_stream">UDP over Stream</string>
     <string name="outbound_field_udp_over_tcp">UDP over TCP</string>
@@ -773,35 +741,35 @@
     <string name="outbound_field_user">用户</string>
     <string name="outbound_field_user_key">用户密钥</string>
     <string name="outbound_field_username">用户名</string>
-    <string name="outbound_field_utls">uTLS</string>
     <string name="outbound_field_utls_fingerprint">uTLS 指纹</string>
-    <string name="outbound_field_uuid">UUID</string>
     <string name="outbound_field_vless_encryption">VLESS 加密</string>
     <string name="outbound_field_xdrive_extra">XDRIVE Extra（JSON）</string>
     <string name="outbound_field_xhttp_extra">XHTTP 额外配置（JSON）</string>
-    <string name="outbound_field_storage_service">存储服务</string>
-    <string name="outbound_field_remote_folder">远程目录</string>
-    <string name="outbound_field_storage_secrets">存储密钥</string>
     <string name="outbound_field_xhttp_mode">XHTTP 模式</string>
     <string name="outbound_field_xray_finalmask">Xray finalmask（JSON）</string>
     <string name="outbound_field_xray_stream_settings">Xray streamSettings（JSON）</string>
     <string name="outbound_field_zero_rtt_handshake">0-RTT 握手</string>
     <string name="outbound_group">分组</string>
+    <string name="outbound_tls_fragment_disorder">TCP 乱序分段</string>
+    <string name="outbound_tls_fragment_disorder_summary">需要通过 TCP 直连服务器。</string>
+    <string name="outbound_tls_fragment_off">关闭</string>
+    <string name="outbound_tls_fragment_record">TLS 记录分片</string>
+    <string name="outbound_tls_fragment_segment">TCP 分段</string>
 
     <!-- Protocol plugins -->
-    <string name="settings_plugins">插件</string>
-    <string name="settings_plugins_summary">运行以独立 APK 分发的协议</string>
-    <string name="plugin_packages_title">协议插件</string>
+    <string name="plugin_implementations_title">协议实现</string>
     <string name="plugin_installed">已安装</string>
-    <string name="plugin_not_installed">未安装</string>
     <string name="plugin_installed_summary">%1$s · %2$s</string>
     <string name="plugin_missing_summary">点击前往下载</string>
+    <string name="plugin_not_installed">未安装</string>
+    <string name="plugin_packages_title">协议插件</string>
+    <string name="plugin_required_message">请安装或更新 %1$s 插件后重试</string>
     <string name="plugin_trust_note">插件作为核心的子进程运行，仅识别由 AsteriskBOX、husi、SagerNet、Exclave 或 Matsuri 签名的插件。</string>
-    <string name="plugin_implementations_title">协议实现</string>
-    <string name="plugin_use_plugin">使用 %1$s 插件</string>
     <string name="plugin_use_hysteria2_summary">替代内置实现，不支持端口跳跃</string>
     <string name="plugin_use_naive_summary">替代内置实现，不支持 QUIC</string>
-    <string name="plugin_required_message">请安装或更新 %1$s 插件后重试</string>
+    <string name="plugin_use_plugin">使用 %1$s 插件</string>
+    <string name="settings_plugins">插件</string>
+    <string name="settings_plugins_summary">运行以独立 APK 分发的协议</string>
 
     <!-- Selectors -->
     <string name="selector_add">添加选择器</string>
@@ -815,19 +783,19 @@
     <string name="selector_editor_add">添加选择器</string>
     <string name="selector_editor_clear_all_matches">取消选择匹配的出站</string>
     <string name="selector_editor_default">默认出站</string>
-    <string name="selector_editor_edit">编辑选择器</string>
     <string name="selector_editor_dynamic_members">动态成员</string>
     <string name="selector_editor_dynamic_members_summary">根据节点名称规则生成成员</string>
-    <string name="selector_editor_match_groups">匹配分组</string>
+    <string name="selector_editor_edit">编辑选择器</string>
+    <string name="selector_editor_interrupt">中断现有连接</string>
+    <string name="selector_editor_interrupt_summary">切换出站时断开已有连接</string>
     <string name="selector_editor_match_all_groups">全部分组</string>
-    <string name="selector_editor_node_name_regex">节点名称正则表达式</string>
+    <string name="selector_editor_match_groups">匹配分组</string>
+    <string name="selector_editor_members">出站成员</string>
+    <string name="selector_editor_members_required">请至少选择一个出站</string>
     <plurals name="selector_editor_node_name_matches">
         <item quantity="other">匹配到 %1$d 个节点</item>
     </plurals>
-    <string name="selector_editor_interrupt">中断现有连接</string>
-    <string name="selector_editor_interrupt_summary">切换出站时断开已有连接</string>
-    <string name="selector_editor_members">出站成员</string>
-    <string name="selector_editor_members_required">请至少选择一个出站</string>
+    <string name="selector_editor_node_name_regex">节点名称正则表达式</string>
     <string name="selector_editor_nodes_only">仅节点</string>
     <string name="selector_editor_regex_disable">关闭正则表达式搜索</string>
     <string name="selector_editor_regex_enable">启用正则表达式搜索</string>
@@ -836,24 +804,24 @@
     <string name="selector_editor_type">选择器类型</string>
     <string name="selector_editor_type_summary">手动或自动选择节点</string>
     <string name="selector_editor_urltest">URLTest 设置</string>
-    <string name="selector_editor_urltest_selection">选择方式</string>
-    <string name="selector_editor_urltest_latency">延迟优选</string>
-    <string name="selector_editor_urltest_latency_summary">优先选择低延迟节点</string>
-    <string name="selector_editor_urltest_fallback">故障转移</string>
-    <string name="selector_editor_urltest_fallback_summary">按顺序选择可用节点</string>
-    <string name="selector_editor_urltest_fallback_max_delay">最大可接受延迟</string>
-    <string name="selector_editor_urltest_fallback_max_delay_placeholder">不限制</string>
-    <string name="selector_editor_urltest_fallback_max_delay_invalid">请输入时长，如 500ms</string>
-    <string name="selector_editor_urltest_fallback_max_delay_summary">优先选择延迟低于此值的节点；留空或 0 不限制</string>
     <string name="selector_editor_urltest_duration_invalid">请输入时长，如 30s 或 3m</string>
+    <string name="selector_editor_urltest_fallback">故障转移</string>
+    <string name="selector_editor_urltest_fallback_max_delay">最大可接受延迟</string>
+    <string name="selector_editor_urltest_fallback_max_delay_invalid">请输入时长，如 500ms</string>
+    <string name="selector_editor_urltest_fallback_max_delay_placeholder">不限制</string>
+    <string name="selector_editor_urltest_fallback_max_delay_summary">优先选择延迟低于此值的节点；留空或 0 不限制</string>
+    <string name="selector_editor_urltest_fallback_summary">按顺序选择可用节点</string>
     <string name="selector_editor_urltest_idle_timeout">空闲超时</string>
     <string name="selector_editor_urltest_idle_timeout_summary">空闲超过此时长后暂停测试；留空或 0 表示 30m</string>
     <string name="selector_editor_urltest_interval">测试间隔</string>
-    <string name="selector_editor_urltest_interval_summary">留空或 0 表示 3m</string>
     <string name="selector_editor_urltest_interval_exceeds_idle">测试间隔不能大于空闲超时</string>
+    <string name="selector_editor_urltest_interval_summary">留空或 0 表示 3m</string>
+    <string name="selector_editor_urltest_latency">延迟优选</string>
+    <string name="selector_editor_urltest_latency_summary">优先选择低延迟节点</string>
+    <string name="selector_editor_urltest_selection">选择方式</string>
     <string name="selector_editor_urltest_tolerance">容差（ms）</string>
-    <string name="selector_editor_urltest_tolerance_summary">延迟差超过此值才切换；留空或 0 表示 50ms</string>
     <string name="selector_editor_urltest_tolerance_invalid">请输入 0 到 65535 之间的整数</string>
+    <string name="selector_editor_urltest_tolerance_summary">延迟差超过此值才切换；留空或 0 表示 50ms</string>
     <string name="selector_editor_urltest_url">测试地址</string>
     <string name="selector_empty">暂无自定义选择器</string>
     <string name="selector_empty_summary">创建 Selector 或 URLTest，自由组合当前所有可用的托管出站。</string>
@@ -911,20 +879,20 @@
     <string name="endpoint_search_empty_summary">请尝试其他别名或端点类型。</string>
     <string name="endpoint_type_masque_client">MASQUE Client</string>
     <string name="endpoint_type_masque_client_summary">通过 HTTP 建立 IP 代理连接（CONNECT-IP）</string>
-    <string name="endpoint_type_openconnect">OpenConnect</string>
     <string name="endpoint_type_openconnect_summary">连接兼容 AnyConnect 的 VPN 服务器</string>
     <string name="endpoint_type_openvpn_client">OpenVPN Client</string>
     <string name="endpoint_type_openvpn_client_summary">使用 OpenVPN 客户端配置建立连接</string>
-    <string name="endpoint_type_tailscale">Tailscale</string>
     <string name="endpoint_type_tailscale_summary">将本设备接入 Tailscale 网络</string>
-    <string name="endpoint_type_wireguard">WireGuard</string>
     <string name="endpoint_type_wireguard_summary">三层 WireGuard 隧道端点</string>
     <string name="settings_endpoint_management">端点管理</string>
     <string name="settings_endpoint_management_summary">编辑核心 VPN 端点与隧道</string>
 
     <!-- Subscription groups -->
+    <string name="subscription_alias_filter">别名正则过滤</string>
     <string name="subscription_install_failed">无法导入订阅</string>
     <string name="subscription_install_link_invalid">无效的订阅链接</string>
+    <string name="subscription_request_headers">自定义请求头（JSON）</string>
+    <string name="subscription_request_headers_invalid">请输入 JSON 对象，使用有效且不重复的请求头名称和字符串值。</string>
 
     <!-- Configurations -->
     <string name="settings_config_preview">配置预览</string>
@@ -933,19 +901,19 @@
     <string name="settings_sing_box_validation_failed">sing-box 拒绝了这些设置，请检查字段后重试</string>
 
     <!-- Override scripts -->
-    <string name="singbox_override_script_debug_copy">复制报告</string>
-    <string name="singbox_override_script_debug_error">错误</string>
-    <string name="singbox_override_script_debug_logs">Console</string>
-    <string name="singbox_override_script_debug_no_logs">没有 console 输出</string>
-    <string name="singbox_override_script_debug_no_output">没有输出 JSON</string>
-    <string name="singbox_override_script_debug_output">输出 JSON</string>
-    <string name="singbox_override_script_debug_run">调试</string>
-    <string name="singbox_override_script_debug_running">调试中…</string>
-    <string name="singbox_override_script_debug_warning">警告</string>
-    <string name="singbox_override_script_debug_title">调试结果</string>
-    <string name="singbox_override_script_enable">启用覆写脚本</string>
-    <string name="singbox_override_script_summary">生成配置后使用 JavaScript 进行覆写</string>
-    <string name="singbox_override_script_title">覆写脚本</string>
+    <string name="sing_box_override_script_debug_copy">复制报告</string>
+    <string name="sing_box_override_script_debug_error">错误</string>
+    <string name="sing_box_override_script_debug_logs">Console</string>
+    <string name="sing_box_override_script_debug_no_logs">没有 console 输出</string>
+    <string name="sing_box_override_script_debug_no_output">没有输出 JSON</string>
+    <string name="sing_box_override_script_debug_output">输出 JSON</string>
+    <string name="sing_box_override_script_debug_run">调试</string>
+    <string name="sing_box_override_script_debug_running">调试中…</string>
+    <string name="sing_box_override_script_debug_title">调试结果</string>
+    <string name="sing_box_override_script_debug_warning">警告</string>
+    <string name="sing_box_override_script_enable">启用覆写脚本</string>
+    <string name="sing_box_override_script_summary">生成配置后使用 JavaScript 进行覆写</string>
+    <string name="sing_box_override_script_title">覆写脚本</string>
 
     <!-- Rule editors -->
     <string name="rule_matcher_auth_user">认证用户</string>
@@ -1041,7 +1009,6 @@
     <string name="settings_dns_group_servers">成员服务器</string>
     <string name="settings_dns_group_servers_empty">尚未选择成员服务器</string>
     <string name="settings_dns_group_servers_required">请至少选择一个服务器</string>
-    <string name="settings_dns_host_port">%1$s:%2$s</string>
     <string name="settings_dns_hosts_invalid">无效 DNS hosts 条目</string>
     <string name="settings_dns_hosts_resources">Hosts 资源文件</string>
     <string name="settings_dns_hosts_resources_empty">请先在「资源管理」中添加 .hosts 文件</string>
@@ -1098,19 +1065,10 @@
     <string name="settings_dns_server_port">服务器端口（可选）</string>
     <string name="settings_dns_server_required">至少需要一个有效的 DNS 服务器</string>
     <string name="settings_dns_server_type">服务器类型</string>
-    <string name="settings_dns_server_type_dhcp">DHCP</string>
     <string name="settings_dns_server_type_group">分组</string>
-    <string name="settings_dns_server_type_h3">HTTP/3</string>
     <string name="settings_dns_server_type_hosts">Hosts</string>
-    <string name="settings_dns_server_type_https">HTTPS</string>
     <string name="settings_dns_server_type_local">本地解析器</string>
-    <string name="settings_dns_server_type_mdns">mDNS</string>
-    <string name="settings_dns_server_type_openconnect">OpenConnect</string>
-    <string name="settings_dns_server_type_openvpn">OpenVPN</string>
-    <string name="settings_dns_server_type_quic">QUIC</string>
     <string name="settings_dns_server_type_resolved">Resolved</string>
-    <string name="settings_dns_server_type_tailscale">Tailscale</string>
-    <string name="settings_dns_server_type_tls">TLS</string>
     <string name="settings_dns_store_dns">持久化 DNS 缓存</string>
     <string name="settings_dns_store_dns_summary">将 DNS 缓存保存到磁盘，重启后仍然有效</string>
     <string name="settings_dns_store_fake_ip">持久化 FakeIP 映射</string>
@@ -1133,10 +1091,10 @@
     <string name="routing_add_condition">添加条件</string>
     <string name="routing_add_rule">添加路由规则</string>
     <string name="routing_cidr_invalid">请输入有效的 IPv4 或 IPv6 CIDR</string>
+    <string name="routing_client">嗅探客户端</string>
     <plurals name="routing_condition_count">
         <item quantity="other">%1$d 个条件</item>
     </plurals>
-    <string name="routing_client">嗅探客户端</string>
     <string name="routing_condition_name">条件名称</string>
     <string name="routing_condition_number">条件 %1$d</string>
     <string name="routing_conditions">条件</string>
@@ -1168,11 +1126,9 @@
         <item quantity="other">%1$d 个匹配项</item>
     </plurals>
     <string name="routing_match_summary">%1$s：%2$s</string>
-    <string name="routing_network_icmp">ICMP</string>
     <string name="routing_network_type_cellular">蜂窝网络</string>
     <string name="routing_network_type_ethernet">以太网</string>
     <string name="routing_network_type_other">其他</string>
-    <string name="routing_network_type_wifi">Wi-Fi</string>
     <string name="routing_new_condition">新建条件</string>
     <string name="routing_new_rule">新建路由规则</string>
     <string name="routing_outbound">出站</string>
@@ -1182,13 +1138,13 @@
     <string name="routing_reject_method">拒绝方式</string>
     <string name="routing_reject_no_drop">重复连接时也不丢弃</string>
     <string name="routing_reject_reply">回复</string>
-    <string name="routing_resolve_summary">解析后继续匹配规则</string>
-    <string name="routing_resolve_strategy">地址偏好</string>
-    <string name="routing_resolve_prefer_ipv4">优先 IPv4</string>
-    <string name="routing_resolve_prefer_ipv6">优先 IPv6</string>
     <string name="routing_resolve_ipv4_only">仅 IPv4</string>
     <string name="routing_resolve_ipv6_only">仅 IPv6</string>
+    <string name="routing_resolve_prefer_ipv4">优先 IPv4</string>
+    <string name="routing_resolve_prefer_ipv6">优先 IPv6</string>
     <string name="routing_resolve_route_only">仅路由</string>
+    <string name="routing_resolve_strategy">地址偏好</string>
+    <string name="routing_resolve_summary">解析后继续匹配规则</string>
     <plurals name="routing_rule_count">
         <item quantity="other">%1$d 条规则</item>
     </plurals>
@@ -1231,7 +1187,6 @@
     <string name="managed_inbound_empty">当前运行模式没有可用的托管入站</string>
     <string name="managed_inbound_local">本地代理</string>
     <string name="managed_inbound_root">ROOT 转发</string>
-    <string name="managed_inbound_tun">TUN</string>
     <string name="managed_preferred_by_empty">没有可提供首选域名的 DNS 服务器</string>
     <string name="routing_preferred_by_empty">没有可提供首选路由的端点</string>
 
@@ -1243,7 +1198,6 @@
     <string name="proxy_error_dialog_mode_title">模式：%1$s</string>
     <string name="proxy_error_dialog_occurred_at">时间：%1$s</string>
     <string name="proxy_error_dialog_service_log">启动日志</string>
-    <string name="proxy_start_failed_open_app">代理启动失败，请打开应用查看详情</string>
     <string name="proxy_error_dialog_title">代理启动失败</string>
     <!-- Proxy error: eBPF socket_assign data plane unavailable (confirmed on kernel 4.19 + KernelSU Next) -->
     <string name="proxy_error_ebpf_tc_unsupported_explanation">eBPF socket_assign 数据面需要内核支持 veth 设备与 TC 挂载。当前内核拒绝创建 veth pair（内核返回 EOPNOTSUPP）。</string>
@@ -1253,6 +1207,7 @@
     <string name="proxy_service_auto_apply_failed">更新内容未能应用到运行中的服务</string>
     <string name="proxy_service_started">代理服务已启动</string>
     <string name="proxy_service_stopped">代理服务已停止</string>
+    <string name="proxy_start_failed_open_app">代理启动失败，请打开应用查看详情</string>
     <string name="settings_proxy_bpf2socks">代理设置（BPF2SOCKS）</string>
     <string name="settings_proxy_ebpf">代理设置（eBPF）</string>
     <string name="settings_proxy_tproxy">代理设置（TPROXY）</string>
@@ -1265,27 +1220,27 @@
     <string name="settings_run_mode_tproxy">TPROXY（ROOT）</string>
     <string name="settings_run_mode_tun">TUN（ROOT）</string>
     <string name="settings_run_mode_tun2socks">TUN2SOCKS（ROOT）</string>
-    <string name="settings_run_mode_vpn_service">VPN Service</string>
 
     <!-- VPN -->
+    <string name="auto_connect_permission_text">点击授权并启动 VPN Service</string>
     <string name="error_vpn_permission_denied">VPN 权限未授予，无法启动 VPN Service</string>
     <string name="error_vpn_permission_launcher_missing">VPN 权限请求器未注册</string>
+    <string name="error_vpn_session_unavailable">无法发布 VPN 会话状态，隧道未启动</string>
     <string name="error_vpn_start_config_missing">VPN Service 启动配置缺失</string>
     <string name="error_vpn_tun_fd_unavailable">VPN TUN 文件描述符不可用</string>
     <string name="error_vpn_tunnel_establish_failed">无法建立 VPN 隧道</string>
-    <string name="error_vpn_session_unavailable">无法发布 VPN 会话状态，隧道未启动</string>
-    <string name="settings_vpn_bypass_private_addresses">绕过私有地址</string>
-    <string name="settings_vpn_bypass_private_addresses_summary">私有地址不经过代理核心</string>
+    <string name="settings_auto_connect_summary">开机启动 VPN 服务，应用更新后恢复服务状态</string>
     <string name="settings_vpn_append_http_proxy">追加 HTTP 代理</string>
     <string name="settings_vpn_append_http_proxy_summary">让受支持的应用直接使用 HTTP 代理</string>
+    <string name="settings_vpn_bypass_private_addresses">绕过私有地址</string>
+    <string name="settings_vpn_bypass_private_addresses_summary">私有地址不经过代理核心</string>
     <string name="settings_vpn_hev_tun">使用 Hev TUN</string>
     <string name="settings_vpn_hev_tun_summary">使用 hev-socks5-tunnel 创建 TUN 设备</string>
     <string name="settings_vpn_local_dns">启用 DNS 劫持</string>
     <string name="settings_vpn_local_dns_summary">使用核心处理 DNS 请求</string>
-    <string name="settings_auto_connect_summary">开机启动 VPN 服务，应用更新后恢复服务状态</string>
-    <string name="auto_connect_permission_text">点击授权并启动 VPN Service</string>
 
     <!-- ROOT -->
+    <string name="error_app_list_enhancement_private_dns">请关闭私人 DNS 后再使用应用名单增强</string>
     <string name="error_bpf2socks_root_required">ROOT 权限不可用，无法启动 BPF2SOCKS 模式</string>
     <string name="error_bpf2socks_start_failed">BPF2SOCKS 模式启动失败：%1$s</string>
     <string name="error_ebpf_root_required">ROOT 权限不可用，无法启动 eBPF 模式</string>
@@ -1296,11 +1251,10 @@
     <string name="error_tun2socks_start_failed">TUN2SOCKS 模式启动失败：%1$s</string>
     <string name="error_tun_root_required">ROOT 权限不可用，无法启动 TUN 模式</string>
     <string name="error_tun_start_failed">TUN 模式启动失败：%1$s</string>
-    <string name="root_runtime_busy">ROOT 代理服务正忙，请稍后重试</string>
     <string name="root_foreign_owner_conflict">ROOT 代理服务正被 %1$s 占用，请先在 %1$s 中停止服务后重试。</string>
+    <string name="root_runtime_busy">ROOT 代理服务正忙，请稍后重试</string>
     <string name="settings_app_list_enhancement">应用名单增强</string>
     <string name="settings_app_list_enhancement_summary">按应用名单分流系统 DNS，并隔离缓存</string>
-    <string name="error_app_list_enhancement_private_dns">请关闭私人 DNS 后再使用应用名单增强</string>
     <string name="settings_ebpf_data_plane">数据面</string>
     <string name="settings_ebpf_dns_disabled">本地 DNS 已关闭，DNS 模式为 off。</string>
     <string name="settings_ebpf_dns_mode">DNS 模式</string>
@@ -1308,15 +1262,14 @@
     <string name="settings_ebpf_local_dns_mode_summary">hijack 接管 53 端口；respect_policy 遵循应用筛选</string>
     <string name="settings_ebpf_shared_data_plane_summary">socket_assign 使用透明监听器；packet_rewrite 改写以太网报文。</string>
     <string name="settings_ebpf_shared_dns_mode_summary">hijack 接管 53 端口；respect_policy 遵循客户端筛选。</string>
-    <string name="settings_start_on_boot">开机自启</string>
     <string name="settings_root_boot_script_failed">开机自启设置失败</string>
     <string name="settings_root_boot_script_summary">生成 service.d 启动脚本</string>
+    <string name="settings_root_deep_sleep">启用深度休眠</string>
+    <string name="settings_root_deep_sleep_summary">系统进入深度休眠时暂停核心（实验性）</string>
     <string name="settings_root_ebpf_bypass_direct_cidrs">绕过直连地址</string>
     <string name="settings_root_ebpf_bypass_direct_cidrs_summary">默认为中国地址列表，可在「资源管理」中调整</string>
     <string name="settings_root_ebpf_bypass_private_addresses">绕过私有地址</string>
     <string name="settings_root_ebpf_bypass_private_addresses_summary">私有地址不经过代理核心</string>
-    <string name="settings_root_deep_sleep">启用深度休眠</string>
-    <string name="settings_root_deep_sleep_summary">系统进入深度休眠时暂停核心（实验性）</string>
     <string name="settings_root_ebpf_matcher">启用 eBPF 匹配器</string>
     <string name="settings_root_ebpf_matcher_summary">提升大应用清单性能，支持地址过滤</string>
     <string name="settings_root_fake_icmp">启用 ICMP 劫持</string>
@@ -1324,6 +1277,7 @@
     <string name="settings_root_ipv6_disabler">禁用系统 IPv6</string>
     <string name="settings_root_ipv6_disabler_summary">防止 WebRTC 泄露 IPv6 地址</string>
     <string name="settings_root_required">获取 ROOT 权限失败</string>
+    <string name="settings_start_on_boot">开机自启</string>
 
     <!-- Enhancement module -->
     <string name="enhancement_module_acknowledge">知道了</string>
@@ -1352,20 +1306,14 @@
     <string name="settings_tun_bypass_rule_sets_summary_none">未选择规则集</string>
     <string name="settings_tun_bypass_rule_sets_summary_selected">已选择：{ruleSets}</string>
     <string name="settings_tun_dns_invalid">VPN DNS 必须为数值形式的 IPv4 或 IPv6 地址</string>
-    <string name="settings_tun_ipv4_cidr">IPv4 CIDR</string>
     <string name="settings_tun_ipv4_cidr_invalid">无效 IPv4 CIDR</string>
-    <string name="settings_tun_ipv6_cidr">IPv6 CIDR</string>
     <string name="settings_tun_ipv6_cidr_invalid">无效 IPv6 CIDR</string>
-    <string name="settings_tun_mtu">MTU</string>
     <string name="settings_tun_mtu_invalid">MTU 范围应为 1280–65535</string>
     <string name="settings_tun_summary">MTU {mtu}，VPN DNS {vpnDns}，IPv4 {ipv4}，IPv6 {ipv6}</string>
     <string name="settings_tun_summary_without_dns">MTU {mtu}，IPv4 {ipv4}，IPv6 {ipv6}</string>
-    <string name="settings_tun_vpn_dns">VPN DNS</string>
 
     <!-- Local proxy -->
     <string name="settings_bpf2socks_bridge_port">BPF2SOCKS bridge 端口</string>
-    <string name="settings_proxy_ports_conflict">代理端口不能重复。</string>
-    <string name="settings_root_socks5_port">内部 SOCKS5 端口</string>
     <string name="settings_local_proxy">本地代理设置</string>
     <string name="settings_local_proxy_dynamic_port">动态本地代理端口</string>
     <string name="settings_local_proxy_dynamic_port_summary">启动服务时自动选择可用端口</string>
@@ -1374,12 +1322,12 @@
     <string name="settings_local_proxy_password">本地代理密码</string>
     <string name="settings_local_proxy_port">本地代理端口</string>
     <string name="settings_local_proxy_port_invalid">端口范围应为 1–65535</string>
-    <string name="settings_local_proxy_summary_all_interfaces">0.0.0.0:{port}</string>
     <string name="settings_local_proxy_summary_bpf2socks">Bridge 端口 {bridgePort}，SOCKS5 端口 {socksPort}</string>
-    <string name="settings_local_proxy_summary_fixed">127.0.0.1:{port}</string>
     <string name="settings_local_proxy_summary_tproxy">透明代理端口 {port}</string>
     <string name="settings_local_proxy_summary_tun2socks">TUN2SOCKS SOCKS5 端口 {port}</string>
     <string name="settings_local_proxy_username">本地代理用户名</string>
+    <string name="settings_proxy_ports_conflict">代理端口不能重复。</string>
+    <string name="settings_root_socks5_port">内部 SOCKS5 端口</string>
     <string name="settings_transparent_proxy_port">透明代理端口</string>
 
     <!-- Tethering -->
@@ -1421,17 +1369,6 @@
     <string name="settings_sniffer_duration_invalid">请输入有效时长，例如 300ms 或 1s</string>
     <string name="settings_sniffer_enable">启用协议嗅探</string>
     <string name="settings_sniffer_enable_summary">在路由规则前添加 sing-box 嗅探动作</string>
-    <string name="settings_sniffer_protocol_bittorrent">BitTorrent</string>
-    <string name="settings_sniffer_protocol_dns">DNS</string>
-    <string name="settings_sniffer_protocol_dtls">DTLS</string>
-    <string name="settings_sniffer_protocol_http">HTTP</string>
-    <string name="settings_sniffer_protocol_ntp">NTP</string>
-    <string name="settings_sniffer_protocol_quic">QUIC</string>
-    <string name="settings_sniffer_protocol_rdp">RDP</string>
-    <string name="settings_sniffer_protocol_ssh">SSH</string>
-    <string name="settings_sniffer_protocol_stun">STUN</string>
-    <string name="settings_sniffer_protocol_tailscale_disco">Tailscale Disco</string>
-    <string name="settings_sniffer_protocol_tls">TLS</string>
     <string name="settings_sniffer_protocols">启用的嗅探器</string>
     <string name="settings_sniffer_protocols_empty">至少选择一个嗅探器</string>
     <string name="settings_sniffer_protocols_summary">HTTP、TLS 和 QUIC 可提取目标域名，其他嗅探器可增强基于协议的路由。</string>
@@ -1502,7 +1439,6 @@
     <!-- Proxy apps -->
     <string name="proxy_app_list_clear_done">已清空</string>
     <string name="proxy_app_list_clear_selection">清空</string>
-    <string name="proxy_app_list_entry_summary">{package}</string>
     <string name="proxy_app_list_fake_dns_requires_global">ROOT 模式开启 FakeIP 时仅支持全应用模式</string>
     <string name="proxy_app_list_help">帮助</string>
     <string name="proxy_app_list_help_blacklist">黑名单模式：仅名单中的应用不使用代理，其他应用均使用代理。</string>
@@ -1531,8 +1467,8 @@
     <string name="proxy_app_list_scan_china_progress">已扫描 %1$d / %2$d，命中 %3$d</string>
     <string name="proxy_app_list_scan_china_skipped_global">全应用模式下已跳过</string>
     <string name="proxy_app_list_search_label">搜索应用名称</string>
-    <string name="proxy_app_list_show_system_apps">显示系统应用</string>
     <string name="proxy_app_list_selected_apps">已选应用（%1$d）</string>
+    <string name="proxy_app_list_show_system_apps">显示系统应用</string>
     <string name="proxy_app_list_title">分应用代理</string>
     <string name="proxy_app_list_user_space">用户 %1$d</string>
     <string name="proxy_app_list_user_space_with_count">%1$s（%2$d）</string>
@@ -1545,6 +1481,12 @@
     <string name="resource_file_download_notification_failed">资源文件更新失败：%1$s</string>
     <string name="resource_file_download_notification_progress">正在下载 %1$s</string>
     <string name="resource_file_download_notification_title">正在更新资源文件</string>
+    <string name="settings_resource_cidr_editor_empty">资源文件不能为空白</string>
+    <string name="settings_resource_cidr_editor_hint">每行填写一个同地址族的 CIDR，使用 # 添加注释。</string>
+    <string name="settings_resource_cidr_editor_invalid_line">第 %1$d 行的 CIDR 格式或地址族不正确</string>
+    <string name="settings_resource_cidr_editor_save_failed">无法保存此资源文件</string>
+    <string name="settings_resource_cidr_editor_saved">已保存 %1$s</string>
+    <string name="settings_resource_editor_changed">文件打开后已发生变化，请重新进入编辑器后再保存。</string>
     <string name="settings_resource_file_update_queued">等待更新</string>
     <string name="settings_resource_file_updated">{name} 已更新</string>
     <string name="settings_resource_file_updating">正在更新资源文件</string>
@@ -1556,8 +1498,6 @@
     <string name="settings_resource_files_auto_update_interval">更新周期（小时）</string>
     <string name="settings_resource_files_auto_update_summary">联网时定期更新资源文件</string>
     <string name="settings_resource_files_auto_update_title">资源自动更新</string>
-    <string name="settings_resource_files_core_auto_update_summary">将带远程链接的规则集交由 sing-box 内核在后台按周期自动更新（无需打开 App；仅对远程 .srs/.json 规则集生效）</string>
-    <string name="settings_resource_files_core_auto_update_title">由内核自动更新规则集</string>
     <string name="settings_resource_files_catalog_add_selected">添加 %1$d 个</string>
     <string name="settings_resource_files_catalog_added">已添加并下载 {count} 个资源文件</string>
     <string name="settings_resource_files_catalog_conflicts_skipped">已忽略 {count} 个同名资源文件</string>
@@ -1571,6 +1511,8 @@
         <item quantity="other">共 %1$d 个文件</item>
     </plurals>
     <string name="settings_resource_files_catalog_title">%1$s 资源</string>
+    <string name="settings_resource_files_core_auto_update_summary">将带远程链接的规则集交由 sing-box 内核在后台按周期自动更新（无需打开 App；仅对远程 .srs/.json 规则集生效）</string>
+    <string name="settings_resource_files_core_auto_update_title">由内核自动更新规则集</string>
     <string name="settings_resource_files_core_files">核心文件</string>
     <string name="settings_resource_files_custom_file">自定义资源文件</string>
     <string name="settings_resource_files_custom_name">文件名</string>
@@ -1582,11 +1524,6 @@
     <string name="settings_resource_files_custom_url_optional">URL（可选）</string>
     <string name="settings_resource_files_deleted">{name} 已删除</string>
     <string name="settings_resource_files_files">资源文件</string>
-    <string name="settings_resource_cidr_editor_hint">每行填写一个同地址族的 CIDR，使用 # 添加注释。</string>
-    <string name="settings_resource_cidr_editor_empty">资源文件不能为空白</string>
-    <string name="settings_resource_cidr_editor_invalid_line">第 %1$d 行的 CIDR 格式或地址族不正确</string>
-    <string name="settings_resource_cidr_editor_save_failed">无法保存此资源文件</string>
-    <string name="settings_resource_cidr_editor_saved">已保存 %1$s</string>
     <string name="settings_resource_files_last_check">最近检查 {time}</string>
     <string name="settings_resource_files_local_only">仅支持本地替换</string>
     <string name="settings_resource_files_missing">缺失</string>
@@ -1616,7 +1553,6 @@
     <string name="settings_resource_hosts_editor_loading">正在加载 Hosts 文件…</string>
     <string name="settings_resource_hosts_editor_save_failed">无法保存该 Hosts 文件</string>
     <string name="settings_resource_hosts_editor_title">修改 Hosts 文件</string>
-    <string name="settings_resource_editor_changed">文件打开后已发生变化，请重新进入编辑器后再保存。</string>
     <string name="settings_resource_json_editor_content">JSON 规则集</string>
     <string name="settings_resource_json_editor_content_summary">直接编辑源规则；保存时会校验 sing-box 规则集结构及完整运行配置。</string>
     <string name="settings_resource_json_editor_draft">该文件尚未创建，保存后创建。</string>
@@ -1692,29 +1628,27 @@
     <string name="option_chart_dots">点阵波形</string>
     <string name="option_chart_lines">双折线</string>
     <string name="option_dark">深色</string>
-    <string name="option_english">English</string>
     <string name="option_follow_system">跟随系统</string>
     <string name="option_light">浅色</string>
+    <string name="option_main_switch_home_card">首页卡片</string>
+    <string name="option_main_switch_navigation_bar">导航栏</string>
     <string name="option_nav_bar_classic">经典</string>
     <string name="option_nav_bar_compact">紧凑</string>
-    <string name="option_simplified_chinese">中文（简体）</string>
+    <string name="option_quick_settings_tile_open_app">打开应用</string>
+    <string name="option_quick_settings_tile_switch_proxy">切换代理</string>
     <string name="settings_app">外观</string>
+    <string name="settings_auto_hide_navigation_bar">自动隐藏导航栏</string>
+    <string name="settings_auto_hide_navigation_bar_summary">开启后上滑页面自动隐藏底部导航栏</string>
     <string name="settings_color_mode">主题</string>
     <string name="settings_language">语言</string>
+    <string name="settings_main_switch_location">主开关位置</string>
+    <string name="settings_navigation_bar_style">导航栏样式</string>
+    <string name="settings_network_activity_style">网络活动图表</string>
     <string name="settings_personalization">个性化</string>
     <string name="settings_personalization_summary">主题、强调色与界面行为</string>
     <string name="settings_privacy">隐私</string>
-    <string name="settings_theme_color">强调色</string>
-    <string name="settings_network_activity_style">网络活动图表</string>
-    <string name="settings_navigation_bar_style">导航栏样式</string>
-    <string name="settings_main_switch_location">主开关位置</string>
-    <string name="option_main_switch_navigation_bar">导航栏</string>
-    <string name="option_main_switch_home_card">首页卡片</string>
     <string name="settings_quick_settings_tile_long_press">长按控制中心磁贴</string>
-    <string name="option_quick_settings_tile_open_app">打开应用</string>
-    <string name="option_quick_settings_tile_switch_proxy">切换代理</string>
-    <string name="settings_auto_hide_navigation_bar">自动隐藏导航栏</string>
-    <string name="settings_auto_hide_navigation_bar_summary">开启后上滑页面自动隐藏底部导航栏</string>
+    <string name="settings_theme_color">强调色</string>
     <string name="theme_color_blue">默认蓝</string>
     <string name="theme_color_coffee">咖啡色</string>
     <string name="theme_color_cyan">青蓝色</string>
@@ -1735,8 +1669,8 @@
 
     <!-- Hide launcher icon -->
     <string name="settings_hide_launcher_icon">隐藏桌面图标</string>
-    <string name="settings_hide_launcher_icon_summary">拨号 %1$s 或长按快捷设置磁贴打开应用</string>
     <string name="settings_hide_launcher_icon_confirm">应用将从桌面消失。在拨号界面输入 %1$s 可打开应用，部分 OEM 系统需要「允许自启动/后台运行」权限。</string>
+    <string name="settings_hide_launcher_icon_summary">拨号 %1$s 或长按快捷设置磁贴打开应用</string>
 
     <!-- Logs -->
     <string name="core_logs_title">核心日志</string>
@@ -1759,7 +1693,6 @@
         <item quantity="other">共 %1$d 条</item>
     </plurals>
     <string name="settings_log_level">日志等级</string>
-    <string name="settings_logcat">Logcat</string>
     <string name="settings_logs">日志</string>
 
     <!-- About and licenses -->

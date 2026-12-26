@@ -700,11 +700,7 @@ internal fun OutboundListPage(
             }
         },
     ) { innerPadding ->
-        val contentPadding = pageContentPaddingWithCutout(
-            innerPadding = innerPadding,
-            outerPadding = padding,
-            isWideScreen = isWideScreen,
-        )
+        val contentPadding = pageContentPaddingWithCutout(innerPadding, padding)
         if (groups.isEmpty()) {
             Column(
                 modifier = Modifier
@@ -771,7 +767,7 @@ internal fun OutboundListPage(
                 pageListPadding(contentPadding).calculateBottomPadding()
             OutboundPage(
                 onInteractionCountChange = onChildInteractionChange,
-                outbounds = preview.items,
+                preview = preview,
                 contentPadding = pageListPadding(
                     contentPadding = contentPadding,
                     bottomExtra = OutboundListBaseBottomExtraDp.dp,
@@ -781,9 +777,6 @@ internal fun OutboundListPage(
                 columns = columns,
                 reorderEnabled = reorderEnabled,
                 pingState = pingState,
-                onMove = preview.onMove,
-                onDragStarted = preview.onDragStarted,
-                onDragStopped = preview.onDragStopped,
                 onEdit = { outbound ->
                     navigator.push(
                         Route.OutboundEdit(

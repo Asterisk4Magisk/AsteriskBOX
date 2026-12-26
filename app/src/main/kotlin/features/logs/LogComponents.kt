@@ -22,8 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalDensity
-import ui.layout.LocalAdaptiveWindow
+import ui.layout.canShowTwoColumns
 import app.R
 import ui.components.AsteriskChipTone
 import ui.components.AsteriskInfoChip
@@ -68,7 +67,7 @@ internal fun LogEntryCard(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
-        val aligned = LocalAdaptiveWindow.current.showTwoColumns && LocalDensity.current.fontScale <= 1.3f
+        val aligned = canShowTwoColumns()
         val time: @Composable (Modifier) -> Unit = { textModifier ->
             Text(
                 text = entry.time,

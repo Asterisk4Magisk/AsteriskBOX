@@ -120,7 +120,7 @@ import ui.components.WarningConfirmDialog
 import ui.components.animateDraggedCardLift
 import ui.components.draggedCardLift
 import ui.components.longPressReorderDragHandle
-import ui.components.rememberAsteriskReorderableLazyGridState
+import sh.calvin.reorderable.rememberReorderableLazyGridState
 import ui.components.rememberReorderPreview
 import ui.components.reorderByIds
 import ui.components.singBoxOptionLabel
@@ -309,19 +309,21 @@ internal fun SelectorManagementPage(padding: PaddingValues) {
         )
         val gridState = rememberLazyGridState()
         val reorderEnabled = isSelectorReorderEnabled(query, appState.selectors.size)
-        val preview = rememberReorderPreview(customSelectors, SingBoxSelectorState::id, enabled = reorderEnabled) { ids ->
+        val preview = rememberReorderPreview(
+            items = customSelectors,
+            key = SingBoxSelectorState::id,
+            enabled = reorderEnabled,
+            itemIndexOffset = selectorCustomSectionIndexOffset(managedGroups.size),
+        ) { ids ->
             updateAppState { state ->
                 state.copy(selectors = state.selectors.reorderByIds(ids, SingBoxSelectorState::id))
             }
             true
         }
-        val reorderableState = rememberAsteriskReorderableLazyGridState(
+        val reorderableState = rememberReorderableLazyGridState(
             lazyGridState = gridState,
-            itemCount = customSelectors.size,
-            indexOffset = selectorCustomSectionIndexOffset(managedGroups.size),
             scrollThresholdPadding = verticalReorderScrollThresholdPadding(listContentPadding),
-            onMove = preview.onMove,
-        )
+        ) { from, to -> preview.onMove(from.index, to.index) }
         ManagementCardGrid(
             state = gridState,
             contentPadding = listContentPadding,
@@ -362,7 +364,7 @@ internal fun SelectorManagementPage(padding: PaddingValues) {
                 ) { selector ->
                     val reorderKey = "custom:${selector.id}"
                     ReorderableItem(
-                        state = reorderableState.reorderableState,
+                        state = reorderableState,
                         key = reorderKey,
                         enabled = reorderEnabled,
                         modifier = Modifier.fillMaxWidth(),
@@ -380,9 +382,7 @@ internal fun SelectorManagementPage(padding: PaddingValues) {
                                 .longPressReorderDragHandle(
                                     scope = this,
                                     enabled = reorderEnabled,
-                                    state = reorderableState,
-                                    onDragStarted = preview.onDragStarted,
-                                    onDragStopped = preview.onDragStopped,
+                                    preview = preview,
                                 ),
                         )
                     }

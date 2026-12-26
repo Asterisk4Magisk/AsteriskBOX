@@ -3,8 +3,15 @@
 
 package features.proxy.app
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
 import ui.icons.AsteriskIcons as Icons
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -50,14 +57,11 @@ import features.proxy.app.model.ProxyAppListUserSpaceTabUi
 import features.proxy.app.model.name
 import system.ANDROID_APP_ICON_SIZE_DP
 import ui.components.AsteriskCheckbox
-import ui.components.AsteriskChipTone
 import ui.components.AsteriskFilterChip
-import ui.components.AsteriskInfoChip
 import ui.components.AsteriskOverflowMenuButton
 import ui.components.AsteriskSegmentItem
 import ui.components.AsteriskSegmentedControl
 import ui.components.AsteriskSelectionCard
-import ui.text.formatTemplate
 import ui.theme.AsteriskMotion
 import ui.theme.AsteriskShapeTokens
 
@@ -204,14 +208,60 @@ internal fun ProxyAppListModeSegmentedRow(
 }
 
 @Composable
+internal fun <T> AppPackageList(
+    apps: List<T>,
+    key: (T) -> String,
+    contentPadding: PaddingValues,
+    modifier: Modifier,
+    title: String? = null,
+    showEmpty: Boolean = true,
+    itemContent: @Composable (T) -> Unit,
+) {
+    LazyColumn(modifier = modifier, contentPadding = contentPadding) {
+        if (title != null) {
+            item(key = "selected_apps_title", contentType = "title") {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                )
+            }
+        }
+        if (apps.isEmpty() && showEmpty) {
+            item(key = "app_empty", contentType = "empty") { ProxyAppListEmptyState() }
+        } else {
+            items(items = apps, key = key, contentType = { "app" }) { itemContent(it) }
+        }
+    }
+}
+
+@Composable
+internal fun ProxyAppListLoadingState(modifier: Modifier) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        CircularProgressIndicator(
+            modifier = Modifier.size(28.dp),
+            color = MaterialTheme.colorScheme.primary,
+            strokeWidth = 2.5.dp,
+        )
+        Spacer(Modifier.height(14.dp))
+        Text(
+            text = stringResource(R.string.proxy_app_list_loading),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
 internal fun ProxyAppListItemCard(
     app: AppPackageEntry,
     checked: Boolean,
     enabled: Boolean,
-    sharedUid: Boolean,
-    iconSizePx: Int,
     onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     val toggle = {
         if (enabled) {
@@ -222,9 +272,7 @@ internal fun ProxyAppListItemCard(
     AsteriskSelectionCard(
         selected = checked,
         onClick = toggle,
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(bottom = 12.dp),
+        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
         enabled = enabled,
         containerColor = if (app.system) {
             MaterialTheme.colorScheme.surfaceContainerHigh
@@ -236,54 +284,38 @@ internal fun ProxyAppListItemCard(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AppIcon(
-                app = app,
-                enabled = enabled,
-                iconSizePx = iconSizePx,
-            )
+            AppIcon(app = app, enabled = enabled)
             Spacer(Modifier.width(12.dp))
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = app.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = stringResource(R.string.proxy_app_list_entry_summary)
-                            .formatTemplate("package" to app.packageName),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Spacer(Modifier.width(8.dp))
-                UidChip(
-                    uid = app.uid,
-                    sharedUid = sharedUid,
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = app.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                AsteriskCheckbox(
-                    checked = checked,
-                    onCheckedChange = { onCheckedChange(it) },
-                    enabled = enabled,
+                Text(
+                    text = app.packageName,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
+            Spacer(Modifier.width(8.dp))
+            AsteriskCheckbox(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                enabled = enabled,
+            )
         }
     }
 }
 
 @Composable
-internal fun ProxyAppListEmptyState(
-    modifier: Modifier = Modifier,
-) {
+private fun ProxyAppListEmptyState() {
     Box(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 28.dp),
         contentAlignment = Alignment.Center,
@@ -297,22 +329,11 @@ internal fun ProxyAppListEmptyState(
 }
 
 @Composable
-private fun UidChip(
-    uid: Int?,
-    sharedUid: Boolean,
-) {
-    AsteriskInfoChip(
-        text = uid?.toString() ?: "…",
-        tone = if (sharedUid) AsteriskChipTone.Tertiary else AsteriskChipTone.Secondary,
-    )
-}
-
-@Composable
 private fun AppIcon(
     app: AppPackageEntry,
     enabled: Boolean,
-    iconSizePx: Int,
 ) {
+    val iconSize = ANDROID_APP_ICON_SIZE_DP.dp
     val backgroundColor by animateColorAsState(
         targetValue = if (enabled) {
             if (app.system) {
@@ -339,7 +360,7 @@ private fun AppIcon(
 
     Box(
         modifier = Modifier
-            .size(ANDROID_APP_ICON_SIZE_DP.dp)
+            .size(iconSize)
             .clip(AsteriskShapeTokens.SmallContainer)
             .background(backgroundColor),
         contentAlignment = Alignment.Center,
@@ -347,7 +368,7 @@ private fun AppIcon(
         AsyncImage(
             model = ProxyAppIconRequest(
                 packageName = app.packageName,
-                sizePx = iconSizePx,
+                sizePx = with(LocalDensity.current) { iconSize.roundToPx() },
             ),
             contentDescription = app.name,
             modifier = Modifier

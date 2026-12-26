@@ -29,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import app.LocalIsWideScreen
 import app.LocalNavigator
 import app.R
 import features.about.license.Library
@@ -50,7 +49,6 @@ private sealed interface LicenseLoadState {
 fun LicensePage(
     padding: PaddingValues,
 ) {
-    val isWideScreen = LocalIsWideScreen.current
     val navigator = LocalNavigator.current
     val appContext = LocalContext.current.applicationContext
     var query by remember { mutableStateOf("") }
@@ -62,7 +60,7 @@ fun LicensePage(
     ) {
         value = runCatching {
             appContext.assets.open("aboutlibraries.json").bufferedReader().use { reader ->
-                LicenseLoadState.Ready(decodeAboutLibraries(reader.readText()).libraries)
+                LicenseLoadState.Ready(decodeAboutLibraries(reader.readText()))
             }
         }.getOrElse { error ->
             LicenseLoadState.Failed(error.message.orEmpty())
@@ -94,11 +92,7 @@ fun LicensePage(
         },
     ) { innerPadding ->
         val contentPadding = pageListPadding(
-            pageContentPaddingWithCutout(
-                innerPadding = innerPadding,
-                outerPadding = padding,
-                isWideScreen = isWideScreen,
-            ),
+            pageContentPaddingWithCutout(innerPadding, padding),
         )
         LazyColumn(
             modifier = Modifier.singleColumnPageWidth(),

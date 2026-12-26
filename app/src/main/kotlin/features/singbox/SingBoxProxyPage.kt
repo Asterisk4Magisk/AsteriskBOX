@@ -993,7 +993,7 @@ private fun SingBoxProxyGroupCard(
                 Text(
                     text = if (testing && testingTotal > 0) {
                         stringResource(
-                            R.string.sing_box_proxies_delay_testing_progress,
+                            R.string.common_progress_count,
                             testingCompleted.coerceAtMost(testingTotal),
                             testingTotal,
                         )
@@ -1624,7 +1624,7 @@ private fun ProxyFloatingActions(
                 val testingInProgress = testing && testingTotal > 0
                 val progressText = if (testingInProgress) {
                     stringResource(
-                        R.string.sing_box_proxies_delay_testing_progress,
+                        R.string.common_progress_count,
                         testingCompleted.coerceAtMost(testingTotal),
                         testingTotal,
                     )
@@ -1633,7 +1633,7 @@ private fun ProxyFloatingActions(
                 }
                 val widestProgressText = if (testingInProgress) {
                     stringResource(
-                        R.string.sing_box_proxies_delay_testing_progress,
+                        R.string.common_progress_count,
                         testingTotal,
                         testingTotal,
                     )

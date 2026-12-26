@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import app.LocalIsWideScreen
 
 internal val LocalSheetHandlesHorizontalInsets = staticCompositionLocalOf { false }
 
@@ -115,7 +116,7 @@ fun pageContentPadding(
 fun pageContentPaddingWithCutout(
     innerPadding: PaddingValues,
     outerPadding: PaddingValues,
-    isWideScreen: Boolean,
+    isWideScreen: Boolean = LocalIsWideScreen.current,
     extraTop: Dp = 0.dp,
 ): PaddingValues {
     val cutoutPadding = pageCutoutPadding()

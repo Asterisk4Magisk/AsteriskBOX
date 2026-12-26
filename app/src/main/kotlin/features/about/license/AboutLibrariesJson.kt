@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 @Serializable
-data class Libs(
+private data class Libs(
     val libraries: List<Library>,
 )
 
@@ -18,18 +18,11 @@ data class Library(
     val name: String,
     val description: String? = null,
     val website: String? = null,
-    val scm: Scm? = null,
     val licenses: List<String> = emptyList(),
 )
 
-@Serializable
-data class Scm(
-    val url: String? = null,
-)
-
-fun decodeAboutLibraries(json: String): Libs {
-    return aboutLibrariesJson.decodeFromString(json)
-}
+internal fun decodeAboutLibraries(json: String): List<Library> =
+    aboutLibrariesJson.decodeFromString<Libs>(json).libraries
 
 private val aboutLibrariesJson = Json {
     ignoreUnknownKeys = true

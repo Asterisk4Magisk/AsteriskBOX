@@ -48,7 +48,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.LocalAppServices
 import app.LocalAppStateStore
-import app.LocalIsWideScreen
 import app.LocalNavigator
 import app.LocalUpdateAppState
 import app.SingBoxEndpointState
@@ -92,7 +91,6 @@ internal fun EndpointListPage(padding: PaddingValues) {
     val updateAppState = LocalUpdateAppState.current
     val navigator = LocalNavigator.current
     val services = LocalAppServices.current
-    val isWideScreen = LocalIsWideScreen.current
     val context = LocalContext.current
     val resources = LocalResources.current
     val clipboard = LocalClipboard.current
@@ -361,11 +359,7 @@ internal fun EndpointListPage(padding: PaddingValues) {
             }
         },
     ) { innerPadding ->
-        val contentPadding = pageContentPaddingWithCutout(
-            innerPadding = innerPadding,
-            outerPadding = padding,
-            isWideScreen = isWideScreen,
-        )
+        val contentPadding = pageContentPaddingWithCutout(innerPadding, padding)
         ManagementCardGrid(contentPadding = pageListPadding(contentPadding)) { multiColumn ->
             if (visibleEndpoints.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {

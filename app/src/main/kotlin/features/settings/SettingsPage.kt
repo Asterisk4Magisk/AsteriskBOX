@@ -30,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -71,7 +70,7 @@ import ui.KeyColors
 import ui.components.AsteriskContentHeader
 import ui.components.AsteriskScaffold
 import ui.components.AsteriskSearchTopAppBar
-import ui.layout.LocalAdaptiveWindow
+import ui.layout.canShowTwoColumns
 import ui.layout.pageContentPaddingWithCutout
 import ui.layout.pageHorizontalPadding
 import ui.layout.rememberPageGutter
@@ -168,11 +167,7 @@ private fun SettingsContent(
     var pendingRestorePreview by remember {
         mutableStateOf<AppBackupRestorePreview?>(null)
     }
-    val contentPadding = pageContentPaddingWithCutout(
-        innerPadding = innerPadding,
-        outerPadding = outerPadding,
-        isWideScreen = isWideScreen,
-    )
+    val contentPadding = pageContentPaddingWithCutout(innerPadding, outerPadding)
     // Section titles and search results already provide their own top spacing.
     val listPadding = pageListPadding(contentPadding, topExtra = 0.dp)
 
@@ -355,8 +350,7 @@ private fun SettingsContent(
         val direction = LocalLayoutDirection.current
         val availableWidth = maxWidth - listPadding.calculateStartPadding(direction) -
             listPadding.calculateEndPadding(direction)
-        val useTwoColumns = LocalAdaptiveWindow.current.showTwoColumns && availableWidth >= 720.dp &&
-            LocalDensity.current.fontScale <= 1.3f && !hasSearch
+        val useTwoColumns = availableWidth >= 720.dp && canShowTwoColumns() && !hasSearch
         val gridPadding = if (isWideScreen) {
             PaddingValues(
                 start = listPadding.calculateStartPadding(direction),

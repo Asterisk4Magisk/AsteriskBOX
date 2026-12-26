@@ -34,7 +34,6 @@ import androidx.compose.ui.unit.dp
 import app.AppState
 import app.LocalAppServices
 import app.LocalAppStateStore
-import app.LocalIsWideScreen
 import app.LocalNavigator
 import app.LocalUpdateAppState
 import app.SingBoxDnsRuleState
@@ -76,7 +75,6 @@ internal fun DnsManagementPage(
     val context = LocalContext.current
     val tipNotifier = LocalAppServices.current.tipNotifier
     val scope = rememberCoroutineScope()
-    val isWideScreen = LocalIsWideScreen.current
     var showDnsSettings by remember { mutableStateOf(initiallyOpenDnsSettings) }
     var dnsSettingsDraft by remember { mutableStateOf(appState.toDnsSettingsDraft()) }
     var pendingDelete by remember { mutableStateOf<SingBoxDnsRuleState?>(null) }
@@ -184,11 +182,7 @@ internal fun DnsManagementPage(
             )
         },
     ) { innerPadding ->
-        val contentPadding = pageContentPaddingWithCutout(
-            innerPadding = innerPadding,
-            outerPadding = padding,
-            isWideScreen = isWideScreen,
-        )
+        val contentPadding = pageContentPaddingWithCutout(innerPadding, padding)
         DnsRuleGrid(
             rules = appState.dnsRules,
             referenceLabels = visibleReferenceLabels,

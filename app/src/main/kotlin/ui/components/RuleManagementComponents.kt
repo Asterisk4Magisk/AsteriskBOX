@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.R
 import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyGridState
 import ui.layout.rememberRuleGridColumns
 import ui.theme.AsteriskMotion
 import ui.theme.AsteriskShapeTokens
@@ -55,18 +56,19 @@ internal fun <T> RuleManagementGrid(
     emptyState: @Composable () -> Unit,
     card: @Composable (T, Boolean, Modifier) -> Unit,
 ) {
-    val preview = rememberReorderPreview(rules, ruleId) { ids ->
+    val preview = rememberReorderPreview(
+        items = rules,
+        key = ruleId,
+        itemIndexOffset = if (extraHeader == null) 1 else 2,
+    ) { ids ->
         onReorder(ids)
         true
     }
     val gridState = rememberLazyGridState()
-    val reorderableState = rememberAsteriskReorderableLazyGridState(
+    val reorderableState = rememberReorderableLazyGridState(
         lazyGridState = gridState,
-        itemCount = rules.size,
-        indexOffset = if (extraHeader == null) 1 else 2,
         scrollThresholdPadding = verticalReorderScrollThresholdPadding(contentPadding),
-        onMove = preview.onMove,
-    )
+    ) { from, to -> preview.onMove(from.index, to.index) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         LazyVerticalGrid(
             columns = GridCells.Fixed(rememberRuleGridColumns(maxWidth, contentPadding)),
@@ -85,7 +87,7 @@ internal fun <T> RuleManagementGrid(
             } else {
                 items(preview.items, key = ruleId, contentType = { "rule" }) { rule ->
                     ReorderableItem(
-                        state = reorderableState.reorderableState,
+                        state = reorderableState,
                         key = ruleId(rule),
                         modifier = Modifier.fillMaxWidth(),
                         animateItemModifier = Modifier.animateItem(),
@@ -95,9 +97,7 @@ internal fun <T> RuleManagementGrid(
                             .longPressReorderDragHandle(
                                 scope = this,
                                 enabled = rules.size > 1,
-                                state = reorderableState,
-                                onDragStarted = preview.onDragStarted,
-                                onDragStopped = preview.onDragStopped,
+                                preview = preview,
                             )
                         card(rule, isDragging, dragHandle)
                     }

@@ -11,6 +11,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
@@ -29,6 +31,7 @@ internal fun <T, K> rememberReorderPreview(
     items: List<T>,
     key: (T) -> K,
     enabled: Boolean = true,
+    itemIndexOffset: Int = 0,
     listKey: Any? = Unit,
     commitScope: CoroutineScope? = null,
     onCommit: suspend (List<K>) -> Boolean,
@@ -36,6 +39,7 @@ internal fun <T, K> rememberReorderPreview(
     var session by remember(listKey) { mutableStateOf(ReorderSession<K>()) }
     val localScope = rememberCoroutineScope()
     val scope = commitScope ?: localScope
+    val haptics = LocalHapticFeedback.current
     val commitMutex = remember { Mutex() }
     val liveIds = remember(items) { items.map(key) }
     val currentIds by rememberUpdatedState(liveIds)
@@ -50,12 +54,20 @@ internal fun <T, K> rememberReorderPreview(
     return ReorderPreview(
         items = displayedItems,
         onDragStarted = {
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
             if (currentEnabled) session = session.start(currentIds)
         },
         onMove = { from, to ->
-            if (currentEnabled) session = session.move(currentIds, from, to)
+            if (currentEnabled) {
+                val moved = session.move(currentIds, from - itemIndexOffset, to - itemIndexOffset)
+                if (moved.order != null && moved.order !== session.order) {
+                    haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                }
+                session = moved
+            }
         },
         onDragStopped = {
+            haptics.performHapticFeedback(HapticFeedbackType.GestureEnd)
             val [released, request] = session.stop(if (currentEnabled) currentIds else emptyList())
             session = released
             if (request != null) {

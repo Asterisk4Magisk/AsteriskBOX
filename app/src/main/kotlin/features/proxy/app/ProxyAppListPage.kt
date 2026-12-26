@@ -11,27 +11,19 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import ui.layout.LocalAdaptiveWindow
+import ui.layout.canShowTwoColumns
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -49,13 +41,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.LocalAppServices
 import app.LocalAppStateStore
-import app.LocalIsWideScreen
 import app.LocalUpdateAppState
 import app.R
 import app.requiresGlobalProxyAppMode
@@ -66,7 +55,6 @@ import app.modes.ProxyAppListModeWhitelist
 import app.modes.RunModeVpnService
 import features.logs.AndroidAppLogger
 import features.proxy.app.model.ProxyAppListItem
-import features.proxy.app.model.ProxyAppListUserSpaceTabUi
 import features.proxy.app.model.name
 import features.proxy.app.model.selectionKey
 import features.proxy.app.usecase.ProxyAppListClipboardData
@@ -78,7 +66,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import system.ANDROID_APP_ICON_SIZE_DP
 import ui.clipboard.ClipboardImportException
 import ui.clipboard.ClipboardImportFailure
 import ui.clipboard.ClipboardImportMode
@@ -103,12 +90,11 @@ fun ProxyAppListPage(
     padding: PaddingValues,
     onBack: (() -> Unit)? = null,
 ) {
-    val pageState = rememberProxyAppListPageState()
+    val pageState = remember { ProxyAppListPageState() }
     val appState by LocalAppStateStore.current.collectAppState()
     val selfPackageName = LocalContext.current.applicationContext.packageName
     val packageManager: PackageManager = LocalContext.current.applicationContext.packageManager
     val updateAppState = LocalUpdateAppState.current
-    val isWideScreen = LocalIsWideScreen.current
     val services = LocalAppServices.current
     val packageCatalog = services.packageCatalog
     val userSpaces = services.userSpaces
@@ -171,9 +157,6 @@ fun ProxyAppListPage(
             initialPage = selectedUserIndex,
             pageCount = { userTabIds.size.coerceAtLeast(1) },
         )
-    }
-    val iconSizePx = with(LocalDensity.current) {
-        ANDROID_APP_ICON_SIZE_DP.dp.roundToPx()
     }
 
     ProxyAppListPageEffects(
@@ -399,11 +382,7 @@ fun ProxyAppListPage(
             }
         },
     ) { innerPadding ->
-        val contentPadding = pageContentPaddingWithCutout(
-            innerPadding = innerPadding,
-            outerPadding = padding,
-            isWideScreen = isWideScreen,
-        )
+        val contentPadding = pageContentPaddingWithCutout(innerPadding, padding)
         // Keep the viewport behind the glass header; inset only the list content.
         val listPadding = pageListPadding(contentPadding)
 
@@ -411,7 +390,6 @@ fun ProxyAppListPage(
             pageState = pageState,
             selectedAppKeys = selectedAppKeys,
             modeIndex = modeIndex,
-            iconSizePx = iconSizePx,
             listPadding = listPadding,
             userPagerState = userPagerState,
             onAppCheckedChange = { item, isChecked ->
@@ -536,7 +514,6 @@ private fun ProxyAppListContent(
     pageState: ProxyAppListPageState,
     selectedAppKeys: Set<String>,
     modeIndex: Int,
-    iconSizePx: Int,
     listPadding: PaddingValues,
     userPagerState: PagerState,
     onAppCheckedChange: (ProxyAppListItem, Boolean) -> Unit,
@@ -544,13 +521,6 @@ private fun ProxyAppListContent(
     var showAutomaticLoading by remember { mutableStateOf(false) }
     var automaticLoadingStartedAtMillis by remember { mutableStateOf<Long?>(null) }
     val automaticLoading = pageState.loadingApps && !pageState.refreshingApps
-    val layoutDirection = LocalLayoutDirection.current
-    val pagerListPadding = PaddingValues(
-        start = listPadding.calculateStartPadding(layoutDirection),
-        top = listPadding.calculateTopPadding(),
-        end = listPadding.calculateEndPadding(layoutDirection),
-        bottom = listPadding.calculateBottomPadding(),
-    )
 
     LaunchedEffect(pageState.loadingApps, pageState.refreshingApps) {
         when {
@@ -581,7 +551,7 @@ private fun ProxyAppListContent(
         }
     }
 
-    val wide = LocalAdaptiveWindow.current.showTwoColumns && LocalDensity.current.fontScale <= 1.3f
+    val wide = canShowTwoColumns()
     val maxListWidth = if (wide) 1180.dp else ProxyAppListContentWidth
     Box(Modifier.pageReadableWidth(maxWidth = maxListWidth).fillMaxSize()) {
         AsteriskPullToRefreshBox(
@@ -597,12 +567,11 @@ private fun ProxyAppListContent(
                 verticalAlignment = Alignment.Top,
             ) { page ->
                 ProxyAppListUserPage(
-                    tab = pageState.userTabs.getOrNull(page),
+                    userId = pageState.userTabs.getOrNull(page)?.id,
                     pageState = pageState,
                     selectedAppKeys = selectedAppKeys,
                     modeIndex = modeIndex,
-                    iconSizePx = iconSizePx,
-                    listPadding = pagerListPadding,
+                    listPadding = listPadding,
                     onAppCheckedChange = onAppCheckedChange,
                     wide = wide,
                 )
@@ -610,133 +579,55 @@ private fun ProxyAppListContent(
         }
         if (showAutomaticLoading) {
             ProxyAppListLoadingState(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(listPadding),
+                Modifier.fillMaxSize().padding(listPadding).background(MaterialTheme.colorScheme.background),
             )
         }
-    }
-}
-
-@Composable
-private fun ProxyAppListLoadingState(
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier.background(MaterialTheme.colorScheme.background),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        CircularProgressIndicator(
-            modifier = Modifier.size(28.dp),
-            color = MaterialTheme.colorScheme.primary,
-            strokeWidth = 2.5.dp,
-        )
-        Spacer(Modifier.height(14.dp))
-        Text(
-            text = stringResource(R.string.proxy_app_list_loading),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
 @Composable
 private fun ProxyAppListUserPage(
-    tab: ProxyAppListUserSpaceTabUi?,
+    userId: Int?,
     pageState: ProxyAppListPageState,
     selectedAppKeys: Set<String>,
     modeIndex: Int,
-    iconSizePx: Int,
     wide: Boolean,
     listPadding: PaddingValues,
     onAppCheckedChange: (ProxyAppListItem, Boolean) -> Unit,
 ) {
-    val userId = tab?.id
     val visibleApps = userId?.let { id ->
         pageState.preparedAppListData.visibleItemsByUser[id]
     }.orEmpty()
+    val appRow: @Composable (ProxyAppListItem) -> Unit = { item ->
+        ProxyAppListItemCard(
+            app = item.app,
+            checked = item.isSelected(selectedAppKeys),
+            enabled = modeIndex != ProxyAppListGlobalModeIndex,
+            onCheckedChange = { onAppCheckedChange(item, it) },
+        )
+    }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val showSelected = wide && maxWidth >= 760.dp
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ProxyAppListRows(
+            AppPackageList(
                 apps = visibleApps,
-                selectedAppKeys = selectedAppKeys,
-                modeIndex = modeIndex,
-                iconSizePx = iconSizePx,
-                listPadding = listPadding,
-                onAppCheckedChange = onAppCheckedChange,
+                key = ProxyAppListItem::key,
+                contentPadding = listPadding,
                 modifier = Modifier.weight(1.15f).fillMaxHeight(),
+                itemContent = appRow,
             )
             if (showSelected) {
                 val allApps = pageState.preparedAppListData.allItemsByUser[userId].orEmpty()
                 val selectedApps = remember(allApps, selectedAppKeys) {
-                    allApps.filter { app -> app.selectionKeys.any { it in selectedAppKeys } }
+                    allApps.filter { it.isSelected(selectedAppKeys) }
                 }
-                ProxyAppListRows(
+                AppPackageList(
                     apps = selectedApps,
-                    selectedAppKeys = selectedAppKeys,
-                    modeIndex = modeIndex,
-                    iconSizePx = iconSizePx,
-                    listPadding = listPadding,
-                    onAppCheckedChange = onAppCheckedChange,
+                    key = ProxyAppListItem::key,
+                    contentPadding = listPadding,
                     modifier = Modifier.weight(1f).fillMaxHeight(),
-                    selectedTitle = stringResource(R.string.proxy_app_list_selected_apps, selectedApps.size),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ProxyAppListRows(
-    apps: List<ProxyAppListItem>,
-    selectedAppKeys: Set<String>,
-    modeIndex: Int,
-    iconSizePx: Int,
-    listPadding: PaddingValues,
-    onAppCheckedChange: (ProxyAppListItem, Boolean) -> Unit,
-    modifier: Modifier,
-    selectedTitle: String? = null,
-) {
-    val lazyListState = rememberLazyListState()
-
-    LazyColumn(
-        state = lazyListState,
-        modifier = modifier,
-        contentPadding = listPadding,
-    ) {
-        if (selectedTitle != null) {
-            item(key = "selected_apps_title", contentType = "title") {
-                Text(
-                    text = selectedTitle,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                )
-            }
-        }
-        when {
-            apps.isEmpty() -> item(key = "app_empty", contentType = "empty") {
-                ProxyAppListEmptyState()
-            }
-
-            else -> items(
-                items = apps,
-                key = { item -> item.key },
-                contentType = { "app" },
-            ) { item ->
-                val checked = remember(item.selectionKeys, selectedAppKeys) {
-                    item.selectionKeys.any { key -> key in selectedAppKeys }
-                }
-                ProxyAppListItemCard(
-                    app = item.app,
-                    checked = checked,
-                    enabled = modeIndex != ProxyAppListGlobalModeIndex,
-                    sharedUid = item.sharedUid,
-                    iconSizePx = iconSizePx,
-                    onCheckedChange = { isChecked ->
-                        onAppCheckedChange(item, isChecked)
-                    },
+                    title = stringResource(R.string.proxy_app_list_selected_apps, selectedApps.size),
+                    itemContent = appRow,
                 )
             }
         }

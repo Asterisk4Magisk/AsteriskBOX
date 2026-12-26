@@ -388,7 +388,7 @@ private fun CodeSearchControls(
         searchState.patternInvalid -> stringResource(R.string.common_error_invalid_regex)
         searchState.matchCount == 0 -> stringResource(R.string.common_no_matches)
         else -> stringResource(
-            R.string.code_editor_search_count,
+            R.string.common_progress_count,
             searchState.currentMatchIndex + 1,
             searchState.matchCount,
         )

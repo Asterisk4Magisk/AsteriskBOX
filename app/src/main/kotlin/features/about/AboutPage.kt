@@ -15,7 +15,6 @@ import ui.components.AsteriskTopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import app.LocalIsWideScreen
 import app.LocalNavigator
 import app.R
 import androidx.compose.ui.res.stringResource
@@ -27,7 +26,6 @@ import ui.layout.singleColumnPageWidth
 fun AboutPage(
     padding: PaddingValues,
 ) {
-    val isWideScreen = LocalIsWideScreen.current
     val navigator = LocalNavigator.current
 
     AsteriskScaffold(
@@ -46,11 +44,7 @@ fun AboutPage(
         },
     ) { innerPadding ->
         val contentPadding = pageListPadding(
-            pageContentPaddingWithCutout(
-                innerPadding = innerPadding,
-                outerPadding = padding,
-                isWideScreen = isWideScreen,
-            ),
+            pageContentPaddingWithCutout(innerPadding, padding),
         )
         LazyColumn(
             modifier = Modifier.singleColumnPageWidth(),

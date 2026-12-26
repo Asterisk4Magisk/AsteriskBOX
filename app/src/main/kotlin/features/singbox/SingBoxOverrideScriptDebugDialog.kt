@@ -49,9 +49,9 @@ internal fun SingBoxOverrideScriptDebugDialog(
     var showOutput by remember(result) { mutableStateOf(false) }
     val consoleText = result.logs.takeIf(List<*>::isNotEmpty)
         ?.joinToString(separator = "\n") { log -> "[${log.level}] ${log.message}" }
-        ?: stringResource(R.string.singbox_override_script_debug_no_logs)
+        ?: stringResource(R.string.sing_box_override_script_debug_no_logs)
     val outputText = result.output?.let(::encodeSingBoxJson)?.takeIf(String::isNotBlank)
-        ?: stringResource(R.string.singbox_override_script_debug_no_output)
+        ?: stringResource(R.string.sing_box_override_script_debug_no_output)
     val outputEditorState = remember(result, outputText) {
         SingBoxCodeEditorState().also { state ->
             state.replaceText(outputText, placeCursorAtEnd = false)
@@ -65,7 +65,7 @@ internal fun SingBoxOverrideScriptDebugDialog(
     val hasDiagnostics = !result.error.isNullOrBlank() || !result.warning.isNullOrBlank()
 
     AsteriskCodePreviewDialog(
-        title = stringResource(R.string.singbox_override_script_debug_title),
+        title = stringResource(R.string.sing_box_override_script_debug_title),
         onDismissRequest = onDismissRequest,
         searchAvailable = showOutput,
         keepSearchButtonVisible = true,
@@ -73,7 +73,7 @@ internal fun SingBoxOverrideScriptDebugDialog(
         actions = {
             AsteriskCodeActionButton(
                 icon = Icons.Rounded.ContentCopy,
-                label = stringResource(R.string.singbox_override_script_debug_copy),
+                label = stringResource(R.string.sing_box_override_script_debug_copy),
                 onClick = {
                     onCopy(
                         result.toClipboardReport(
@@ -88,8 +88,8 @@ internal fun SingBoxOverrideScriptDebugDialog(
             AsteriskCodePreviewTabs(
                 showOutput = showOutput,
                 onShowOutputChange = { showOutput = it },
-                consoleLabel = stringResource(R.string.singbox_override_script_debug_logs),
-                outputLabel = stringResource(R.string.singbox_override_script_debug_output),
+                consoleLabel = stringResource(R.string.sing_box_override_script_debug_logs),
+                outputLabel = stringResource(R.string.sing_box_override_script_debug_output),
             )
         },
     ) { searchState, editorModifier ->
@@ -111,14 +111,14 @@ internal fun SingBoxOverrideScriptDebugDialog(
                     ) {
                         result.error?.takeIf(String::isNotBlank)?.let { error ->
                             DebugSection(
-                                title = stringResource(R.string.singbox_override_script_debug_error),
+                                title = stringResource(R.string.sing_box_override_script_debug_error),
                                 body = error,
                                 error = true,
                             )
                         }
                         result.warning?.takeIf(String::isNotBlank)?.let { warning ->
                             DebugSection(
-                                title = stringResource(R.string.singbox_override_script_debug_warning),
+                                title = stringResource(R.string.sing_box_override_script_debug_warning),
                                 body = warning,
                                 warning = true,
                                 modifier = Modifier.padding(top = if (!result.error.isNullOrBlank()) 8.dp else 0.dp),

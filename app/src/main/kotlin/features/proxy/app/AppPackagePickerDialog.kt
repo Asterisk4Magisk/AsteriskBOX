@@ -3,23 +3,15 @@
 
 package features.proxy.app
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,12 +20,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.LocalAppServices
@@ -41,9 +30,8 @@ import app.LocalIsWideScreen
 import app.R
 import features.proxy.app.model.AppPackageEntry
 import features.proxy.app.model.loadProxyAppListPackages
-import features.proxy.app.model.name
+import features.proxy.app.model.matchesSearch
 import kotlinx.coroutines.CancellationException
-import system.ANDROID_APP_ICON_SIZE_DP
 import ui.components.AsteriskCheckbox
 import ui.components.AsteriskOverflowMenuButton
 import ui.components.EditorPageScaffold
@@ -98,7 +86,6 @@ internal fun AppPackagePickerDialog(
     var showSystemApps by rememberSaveable { mutableStateOf(false) }
     var apps by remember { mutableStateOf<List<AppPackageEntry>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
-    val iconSizePx = with(LocalDensity.current) { ANDROID_APP_ICON_SIZE_DP.dp.roundToPx() }
 
     LaunchedEffect(showSystemApps, excludedPackageName) {
         loading = true
@@ -123,14 +110,7 @@ internal fun AppPackagePickerDialog(
 
     val visibleApps = remember(apps, searchQuery) {
         val query = searchQuery.trim()
-        if (query.isEmpty()) {
-            apps
-        } else {
-            apps.filter { app ->
-                app.name.contains(query, ignoreCase = true) ||
-                    app.packageName.contains(query, ignoreCase = true)
-            }
-        }
+        if (query.isEmpty()) apps else apps.filter { it.matchesSearch(query) }
     }
 
     Dialog(
@@ -159,54 +139,24 @@ internal fun AppPackagePickerDialog(
             },
         ) { listPadding ->
             Box(Modifier.fillMaxSize()) {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
+                AppPackageList(
+                    apps = visibleApps,
+                    key = AppPackageEntry::packageName,
                     contentPadding = listPadding,
-                ) {
-                    if (visibleApps.isEmpty() && !loading) {
-                        item(key = "app_empty", contentType = "empty") {
-                            ProxyAppListEmptyState()
-                        }
-                    } else {
-                        items(
-                            items = visibleApps,
-                            key = { app -> app.packageName },
-                            contentType = { "app" },
-                        ) { app ->
-                            ProxyAppListItemCard(
-                                app = app,
-                                checked = app.packageName in selectedPackages,
-                                enabled = true,
-                                sharedUid = false,
-                                iconSizePx = iconSizePx,
-                                onCheckedChange = { checked ->
-                                    selectedPackages = togglePickedPackage(
-                                        selectedPackages,
-                                        app.packageName,
-                                        checked,
-                                    )
-                                },
-                            )
-                        }
-                    }
+                    modifier = Modifier.fillMaxSize(),
+                    showEmpty = !loading,
+                ) { app ->
+                    ProxyAppListItemCard(
+                        app = app,
+                        checked = app.packageName in selectedPackages,
+                        enabled = true,
+                        onCheckedChange = { checked ->
+                            selectedPackages = togglePickedPackage(selectedPackages, app.packageName, checked)
+                        },
+                    )
                 }
                 if (loading && apps.isEmpty()) {
-                    Column(
-                        modifier = Modifier.fillMaxSize().padding(listPadding),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(28.dp),
-                            strokeWidth = 2.5.dp,
-                        )
-                        Spacer(Modifier.height(14.dp))
-                        Text(
-                            text = stringResource(R.string.proxy_app_list_loading),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    ProxyAppListLoadingState(Modifier.fillMaxSize().padding(listPadding))
                 }
             }
         }
