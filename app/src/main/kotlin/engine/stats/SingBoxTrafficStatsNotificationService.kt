@@ -162,6 +162,7 @@ class SingBoxTrafficStatsNotificationService : Service() {
         val accumulator = TrafficStatsAccumulator(lastSnapshot.totalUp, lastSnapshot.totalDown)
         monitor.start {
             var consecutiveFailures = 0
+            var failureLogged = false
 
             while (currentCoroutineContext().isActive) {
                 val result = runCatching {
@@ -170,17 +171,24 @@ class SingBoxTrafficStatsNotificationService : Service() {
                     commandTraffic(runtime).collect { sample ->
                         consecutiveFailures = 0
                         publish { updateNotification(accumulator.accept(sample)) }
+                        failureLogged = false
                     }
                 }
 
                 result.onFailure { error ->
                     if (error is CancellationException) throw error
-                    AndroidAppLogger.debug(LogTag, "Traffic stats notification stream failed: ${error.message}")
+                    if (!failureLogged) {
+                        failureLogged = true
+                        AndroidAppLogger.warn(LogTag, "Traffic stats update failed", error)
+                    }
                 }
                 currentCoroutineContext().ensureActive()
                 consecutiveFailures += 1
                 if (consecutiveFailures >= MaxConsecutiveFailures) {
-                    AndroidAppLogger.warn(LogTag, "Stopping traffic stats notification after repeated stream failures")
+                    AndroidAppLogger.warn(
+                        LogTag,
+                        "Traffic stats notification stopped | failures=$consecutiveFailures",
+                    )
                     publish {
                         stopStats()
                         // A newer start request keeps the service alive and is still

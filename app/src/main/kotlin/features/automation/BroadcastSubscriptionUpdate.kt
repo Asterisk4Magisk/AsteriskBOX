@@ -4,7 +4,6 @@
 package features.automation
 
 import app.AsteriskApplication
-import features.logs.AndroidAppLogger
 import features.subscription.usecase.SubscriptionUpdateTrigger
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -21,7 +20,6 @@ internal suspend fun AsteriskApplication.updateBroadcastSubscriptions(progress: 
         currentCoroutineContext().ensureActive()
         progress.record(id.toString(), result.isSuccessfulCheck)
         if (!result.isSuccessfulCheck) failures++
-        AndroidAppLogger.info("BroadcastControl", "Subscription item=$id success=${result.isSuccessfulCheck}")
     }
     return failures == 0 && progress.succeeded()
 }

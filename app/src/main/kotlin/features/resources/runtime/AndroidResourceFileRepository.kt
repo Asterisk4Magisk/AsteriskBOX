@@ -256,7 +256,7 @@ internal class AndroidResourceFileRepository(
                 }
 
                 is AndroidResourceFileDownloadCancelledException -> {
-                    AndroidResourceFileLogger.info("Resource file update cancelled")
+                    AndroidResourceFileLogger.debug("Resource update cancelled")
                     val _ = runCatching { notifier.dismiss() }
                 }
 

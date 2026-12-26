@@ -3,7 +3,6 @@
 
 package features.importing
 
-import features.logs.AndroidAppLogger
 import features.logs.FailureLogContext
 import features.logs.reportFailure
 
@@ -35,22 +34,11 @@ internal fun reportImportFailure(
     source: ImportSource,
     stage: ImportStage,
     error: Throwable? = null,
-    logger: (tag: String, message: String, error: Throwable?) -> Unit =
-        { tag, message, cause -> AndroidAppLogger.error(tag, message, cause) },
 ) {
     reportFailure(
         context = importFailureContext(operation, source, stage),
-        error = error?.toSanitizedImportFailure(),
-        logger = logger,
+        error = error,
     )
-}
-
-private fun Throwable.toSanitizedImportFailure(): Throwable {
-    val sanitized = IllegalStateException(
-        sanitizeImportMessage(message ?: this::class.simpleName ?: "Import failed"),
-    )
-    sanitized.stackTrace = stackTrace
-    return sanitized
 }
 
 internal fun importFailureContext(

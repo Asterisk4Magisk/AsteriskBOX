@@ -55,10 +55,7 @@ internal object AndroidLibboxRuntime {
             ),
         )
         initialized = true
-        AndroidAppLogger.info(LogTag, "AndroidLibBoxLite initialized")
     }
-
-    private const val LogTag = "AndroidLibboxRuntime"
 }
 
 internal class AndroidLibboxServiceRuntime(
@@ -94,7 +91,6 @@ internal class AndroidLibboxServiceRuntime(
         }
         activeConfig = config
         commandServer = server
-        AndroidAppLogger.info(LogTag, "Started AndroidLibBoxLite service with ${configFile.absolutePath}")
     }
 
     @Synchronized
@@ -111,21 +107,21 @@ internal class AndroidLibboxServiceRuntime(
     }
 
     @Synchronized
-    fun stop() {
+    fun stop(): Boolean {
         val server = commandServer
         commandServer = null
         activeConfig = null
-        if (server != null) closeServer(server)
-        platformInterface.closeTun()
+        val serverClosed = server == null || closeServer(server)
+        val tunClosed = platformInterface.closeTun()
+        return serverClosed && tunClosed
     }
 
-    private fun closeServer(server: CommandServer) {
-        server.use {
-            runCatching { it.closeService() }
-                .onFailure { error -> AndroidAppLogger.warn(LogTag, "Failed to close sing-box service", error) }
-            runCatching { it.goClose() }
-                .onFailure { error -> AndroidAppLogger.warn(LogTag, "Failed to close sing-box command server", error) }
-        }
+    private fun closeServer(server: CommandServer): Boolean = server.use {
+        val service = runCatching { it.closeService() }
+            .onFailure { error -> AndroidAppLogger.warn(LogTag, "sing-box stop failed", error) }
+        val command = runCatching { it.goClose() }
+            .onFailure { error -> AndroidAppLogger.warn(LogTag, "Command server stop failed", error) }
+        service.isSuccess && command.isSuccess
     }
 
     override fun serviceStop() {
@@ -149,9 +145,8 @@ internal class AndroidLibboxServiceRuntime(
         error("Native crash requested by sing-box")
     }
 
-    override fun writeDebugMessage(message: String) {
-        AndroidAppLogger.info(LogTag, message)
-    }
+    // Core debug text can include private configuration.
+    override fun writeDebugMessage(message: String) = Unit
 
     private companion object {
         const val LogTag = "AndroidLibboxService"

@@ -88,16 +88,17 @@ internal class AndroidLibboxPlatformInterface(
         activeConfig = config
     }
 
-    fun closeTun() {
+    fun closeTun(): Boolean {
         closeDefaultInterfaceMonitor(null)
         packageCache.close()
-        closeTunDescriptor()
+        return closeTunDescriptor()
     }
 
-    private fun closeTunDescriptor() {
-        runCatching { tunFileDescriptor?.close() }
+    private fun closeTunDescriptor(): Boolean {
+        val closed = runCatching { tunFileDescriptor?.close() }
             .onFailure { error -> AndroidAppLogger.warn(LogTag, "Failed to close VPN TUN", error) }
         tunFileDescriptor = null
+        return closed.isSuccess
     }
 
     fun applicationOverride(policy: VpnApplicationPolicy): VpnApplicationOverride {
@@ -408,12 +409,8 @@ internal class AndroidLibboxPlatformInterface(
 
     override fun tailscaleHostname(): String = "${Build.MANUFACTURER} ${Build.MODEL}"
 
-    override fun sendNotification(notification: Notification) {
-        AndroidAppLogger.info(
-            LogTag,
-            listOf(notification.title, notification.body).filter(String::isNotBlank).joinToString(": "),
-        )
-    }
+    // Notification titles and bodies may contain profile data.
+    override fun sendNotification(notification: Notification) = Unit
 
     override fun cancelNotification(identifier: String, typeID: Int) = Unit
 
@@ -427,7 +424,7 @@ internal class AndroidLibboxPlatformInterface(
             try {
                 block(packageName)
             } catch (_: PackageManager.NameNotFoundException) {
-                AndroidAppLogger.warn(LogTag, "VPN application is not installed: $packageName")
+                AndroidAppLogger.warn(LogTag, "VPN application is not installed")
             }
         }
     }

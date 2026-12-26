@@ -19,14 +19,14 @@ internal data class FailureLogContext(
     }
 
     internal fun message(): String = buildString {
-        append("operation=")
+        append("Operation failed | operation=")
         append(operation)
         source?.let { value ->
-            append(" source=")
+            append(" | source=")
             append(value)
         }
         stage?.let { value ->
-            append(" stage=")
+            append(" | stage=")
             append(value)
         }
     }
@@ -35,37 +35,9 @@ internal data class FailureLogContext(
 internal fun reportFailure(
     context: FailureLogContext,
     error: Throwable? = null,
-    logger: (tag: String, message: String, error: Throwable?) -> Unit =
-        { tag, message, cause -> AndroidAppLogger.error(tag, message, cause) },
 ) {
-    logger(
-        context.logTag,
-        context.message(),
-        error?.toSafeDiagnosticException(),
-    )
+    AndroidAppLogger.error(context.logTag, context.message(), error)
 }
-
-private fun Throwable.toSafeDiagnosticException(): Throwable =
-    IllegalStateException(
-        buildString {
-            append(this@toSafeDiagnosticException::class.qualifiedName.orEmpty())
-            this@toSafeDiagnosticException.message
-                ?.sanitizeDiagnostic()
-                ?.takeIf(String::isNotBlank)
-                ?.let { safeMessage ->
-                    append(": ")
-                    append(safeMessage)
-                }
-        },
-    ).also { diagnostic ->
-        diagnostic.stackTrace = stackTrace
-    }
-
-private fun String.sanitizeDiagnostic(): String =
-    replace(UriPattern, "<redacted-uri>")
-        .replace(UuidPattern, "<redacted-uuid>")
-        .replace(LongOpaqueTokenPattern, "<redacted-token>")
-        .take(MaxDiagnosticMessageLength)
 
 private fun String.isLogToken(): Boolean =
     isNotBlank() && all { character ->
@@ -77,12 +49,3 @@ internal val GenericUserActionFailureContext = FailureLogContext(
 )
 
 private const val DefaultFailureLogTag = "Failure"
-private const val MaxDiagnosticMessageLength = 512
-
-private val UriPattern = Regex(
-    """(?i)\b[a-z][a-z0-9+.-]*://[^\s<>"']+""",
-)
-private val UuidPattern = Regex(
-    """(?i)\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b""",
-)
-private val LongOpaqueTokenPattern = Regex("""\b[A-Za-z0-9_-]{32,}\b""")
