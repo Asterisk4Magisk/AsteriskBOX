@@ -119,6 +119,7 @@ import features.routing.RoutingManagementPage
 import features.selector.SelectorEditorPage
 import features.selector.SelectorManagementPage
 import features.settings.SettingsPage
+import features.tailscale.TailscalePage
 import features.singbox.SingBoxDashboardPage
 import features.singbox.SingBoxOverrideScriptPage
 import features.singbox.SingBoxPluginPage
@@ -214,6 +215,9 @@ fun AppContent(
                         padding = padding,
                         mainDestinationState = mainDestinationState,
                     )
+                }
+                entry<Route.Tailscale> {
+                    TailscalePage(padding = padding)
                 }
                 entry<Route.About> {
                     AboutPage(padding = padding)

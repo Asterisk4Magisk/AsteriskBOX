@@ -17,6 +17,7 @@ import engine.network.ProxyIpProbeRequest
 import engine.network.ProxyIpProbeResponse
 import engine.network.isIpv6Address
 import engine.network.readOrCreateProxyIpProbeToken
+import engine.singbox.SingBoxTailscaleManager
 import engine.singbox.config.parseSingBoxJson
 import engine.singbox.singBoxControlConfig
 import engine.singbox.singBoxModeName
@@ -27,6 +28,7 @@ import features.logs.AndroidAppLogger
 import features.resources.runtime.singBoxResourceFilesDir
 import features.resources.runtime.singBoxResourceFilePaths
 import features.resources.runtime.skipsBundledCoreConfigCheck
+import features.tailscale.TailscaleManager
 import io.nekohasekai.libbox.StatusMessage
 import java.io.File
 import java.net.URI
@@ -584,6 +586,19 @@ internal class SingBoxRuntimeRepository(
      */
     suspend fun activeCommandClient(appState: AppState): SingBoxCommandClient =
         requireActiveSession(appState)
+
+    fun tailscaleManager(): TailscaleManager = SingBoxTailscaleManager(state) { appState, sessionId ->
+        // A command from an old device list must never start or wait for a replacement session.
+        check(appState.proxyRunning && sessionId > 0L)
+        val target = appState.commandTarget()
+        synchronized(sessionLock) {
+            val current = state.value
+            check(sessionTarget == target && current.running && current.serviceStartedAtMillis == sessionId) {
+                "sing-box session changed during Tailscale operation"
+            }
+            checkNotNull(session)
+        }
+    }
 
     suspend fun usesBundledCore(runMode: Int): Boolean = withContext(Dispatchers.IO) {
         !appContext.skipsBundledCoreConfigCheck(runMode)

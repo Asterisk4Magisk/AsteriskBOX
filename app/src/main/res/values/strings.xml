@@ -118,6 +118,41 @@
     <string name="sing_box_mode_global">Global</string>
     <string name="sing_box_mode_rule">Rule</string>
 
+    <!-- Tailscale -->
+    <string name="tailscale_action_failed">Operation failed. Refresh the status and try again.</string>
+    <string name="tailscale_active_exit">Current exit</string>
+    <string name="tailscale_approval">Waiting for approval</string>
+    <string name="tailscale_connected">Connected</string>
+    <string name="tailscale_connecting">Connecting…</string>
+    <string name="tailscale_connection_type">Connection type</string>
+    <string name="tailscale_current">Current endpoint</string>
+    <string name="tailscale_device_info">Device details</string>
+    <string name="tailscale_devices_title">Tailscale devices</string>
+    <string name="tailscale_exit">Exit node</string>
+    <string name="tailscale_exit_capable">Exit</string>
+    <string name="tailscale_expires">Key expiry</string>
+    <string name="tailscale_find">Search devices</string>
+    <string name="tailscale_host">Device name</string>
+    <string name="tailscale_last_seen">Last seen</string>
+    <string name="tailscale_lock">Signature required</string>
+    <string name="tailscale_login_needed">Signed out</string>
+    <string name="tailscale_magic">MagicDNS</string>
+    <string name="tailscale_missing">No Tailscale endpoints available</string>
+    <string name="tailscale_no_candidates">No exit nodes available</string>
+    <string name="tailscale_no_devices">No other devices</string>
+    <string name="tailscale_no_exit">None</string>
+    <string name="tailscale_offline">Offline (%1$d)</string>
+    <string name="tailscale_online">Online (%1$d)</string>
+    <string name="tailscale_os">Operating system</string>
+    <string name="tailscale_relayed">Relayed</string>
+    <string name="tailscale_self_info">About this device</string>
+    <string name="tailscale_stopped">Disconnected</string>
+    <string name="tailscale_switching">Switching…</string>
+    <string name="tailscale_title">Tailscale</string>
+    <string name="tailscale_unknown">Unable to get Tailscale status</string>
+    <string name="tailscale_unreachable">Offline</string>
+    <string name="tailscale_unsupported">The current core does not support Tailscale management</string>
+
     <!-- Monitoring - Overview -->
     <string name="monitor_copy_value">Copy value</string>
     <string name="monitor_data_stale">Data may be out of date</string>

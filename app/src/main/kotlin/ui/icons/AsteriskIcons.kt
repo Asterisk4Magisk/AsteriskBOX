@@ -33,12 +33,14 @@ import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.DataObject
 import androidx.compose.material.icons.rounded.DataUsage
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.Download
@@ -89,6 +91,7 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SettingsEthernet
 import androidx.compose.material.icons.rounded.SettingsInputComponent
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.SortByAlpha
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Storage
@@ -114,6 +117,7 @@ import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons as MaterialIcons
 
@@ -142,6 +146,7 @@ internal object AsteriskIcons {
         val Remove: ImageVector get() = MaterialIcons.Rounded.Remove
         val CloudSync: ImageVector get() = MaterialIcons.Rounded.CloudSync
         val Code: ImageVector get() = MaterialIcons.Rounded.Code
+        val Computer: ImageVector get() = MaterialIcons.Rounded.Computer
         val ContentCopy: ImageVector get() = MaterialIcons.Rounded.ContentCopy
         val Cpu: ImageVector get() = MaterialIcons.Rounded.Memory
         val ContentPaste: ImageVector get() = MaterialIcons.Rounded.ContentPaste
@@ -149,6 +154,7 @@ internal object AsteriskIcons {
         val DataUsage: ImageVector get() = MaterialIcons.Rounded.DataUsage
         val Delete: ImageVector get() = MaterialIcons.Rounded.Delete
         val Description: ImageVector get() = MaterialIcons.Rounded.Description
+        val Devices: ImageVector get() = MaterialIcons.Rounded.Devices
         val Dns: ImageVector get() = MaterialIcons.Rounded.Dns
         val DoneAll: ImageVector get() = MaterialIcons.Rounded.DoneAll
         val Download: ImageVector get() = MaterialIcons.Rounded.Download
@@ -211,11 +217,26 @@ internal object AsteriskIcons {
         val SettingsEthernet: ImageVector get() = MaterialIcons.Rounded.SettingsEthernet
         val SettingsInputComponent: ImageVector get() = MaterialIcons.Rounded.SettingsInputComponent
         val Share: ImageVector get() = MaterialIcons.Rounded.Share
+        val Smartphone: ImageVector get() = MaterialIcons.Rounded.Smartphone
         val SortByAlpha: ImageVector get() = MaterialIcons.Rounded.SortByAlpha
         val Speed: ImageVector get() = MaterialIcons.Rounded.Speed
         val Storage: ImageVector get() = MaterialIcons.Rounded.Storage
         val SwapHoriz: ImageVector get() = MaterialIcons.Rounded.SwapHoriz
         val Sync: ImageVector get() = MaterialIcons.Rounded.Sync
+        val Tailscale: ImageVector by lazy {
+            ImageVector.Builder("Tailscale", 24.dp, 24.dp, 24f, 24f).apply {
+                val dot = SolidColor(Color.Black)
+                for (row in 0..2) for (column in 0..2) {
+                    val emphasized = row == 1 || (row == 2 && column == 1)
+                    path(fill = dot, fillAlpha = if (emphasized) 1f else 0.34f) {
+                        moveTo(5f + column * 7f - 2.7f, 5f + row * 7f)
+                        arcToRelative(2.7f, 2.7f, 0f, false, true, 5.4f, 0f)
+                        arcToRelative(2.7f, 2.7f, 0f, false, true, -5.4f, 0f)
+                        close()
+                    }
+                }
+            }.build()
+        }
         val Terminal: ImageVector get() = MaterialIcons.Rounded.Terminal
         val Timer: ImageVector get() = MaterialIcons.Rounded.Timer
         val TravelExplore: ImageVector get() = MaterialIcons.Rounded.TravelExplore

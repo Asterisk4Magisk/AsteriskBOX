@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -59,6 +58,8 @@ import app.managedReferenceRemarks
 import app.outboundSelectionTag
 import engine.singbox.config.APP_GLOBAL_SELECTOR
 import features.monitoring.MonitoringIntent
+import features.monitoring.MonitoringRefreshButton
+import features.monitoring.MonitoringRefreshIndicator
 import features.monitoring.MonitoringScaffold
 import features.monitoring.MonitoringSectionCard
 import features.monitoring.MonitoringValueRow
@@ -142,17 +143,8 @@ internal fun NetworkMonitorPage(padding: PaddingValues) {
         title = stringResource(R.string.monitor_network_title),
         outerPadding = padding,
         actions = {
-            IconButton(
-                onClick = {
-                    if (target == null) services.monitoring.refreshNetworkStatus() else refreshStrategy()
-                },
-                enabled = !refreshing,
-            ) {
-                if (refreshing) {
-                    NetworkRefreshIndicator()
-                } else {
-                    Icon(Icons.Rounded.Refresh, stringResource(R.string.monitor_refresh))
-                }
+            MonitoringRefreshButton(refreshing) {
+                if (target == null) services.monitoring.refreshNetworkStatus() else refreshStrategy()
             }
         },
     ) { contentPadding ->
@@ -292,11 +284,6 @@ private fun PublicAddressFamilyLayout(
 }
 
 @Composable
-private fun NetworkRefreshIndicator() {
-    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.5.dp)
-}
-
-@Composable
 private fun ProxyIpProbeState.Measurement.displayResult(): PublicAddressProbeResult = result.copy(
     errorMessage = message?.let { stringResource(it) }.orEmpty(),
 )
@@ -358,7 +345,7 @@ private fun PublicAddressFamilyCard(
                     ) {
                         if (retrying) {
                             Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                                NetworkRefreshIndicator()
+                                MonitoringRefreshIndicator()
                             }
                         } else {
                             TextButton(onClick = onRetry, enabled = retryEnabled && !refreshing) {

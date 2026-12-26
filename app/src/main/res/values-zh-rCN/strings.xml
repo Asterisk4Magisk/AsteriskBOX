@@ -113,6 +113,41 @@
     <string name="sing_box_mode_global">全局</string>
     <string name="sing_box_mode_rule">规则</string>
 
+    <!-- Tailscale -->
+    <string name="tailscale_action_failed">操作失败，请刷新状态后重试。</string>
+    <string name="tailscale_active_exit">当前出口</string>
+    <string name="tailscale_approval">等待设备批准</string>
+    <string name="tailscale_connected">已连接</string>
+    <string name="tailscale_connecting">连接中…</string>
+    <string name="tailscale_connection_type">连接方式</string>
+    <string name="tailscale_current">当前端点</string>
+    <string name="tailscale_device_info">设备详情</string>
+    <string name="tailscale_devices_title">Tailscale 设备</string>
+    <string name="tailscale_exit">出口节点</string>
+    <string name="tailscale_exit_capable">出口</string>
+    <string name="tailscale_expires">密钥到期时间</string>
+    <string name="tailscale_find">搜索设备</string>
+    <string name="tailscale_host">设备名称</string>
+    <string name="tailscale_last_seen">最后在线</string>
+    <string name="tailscale_lock">等待设备签名</string>
+    <string name="tailscale_login_needed">未登录</string>
+    <string name="tailscale_magic">MagicDNS</string>
+    <string name="tailscale_missing">暂无可用的 Tailscale 端点</string>
+    <string name="tailscale_no_candidates">暂无可用的出口节点</string>
+    <string name="tailscale_no_devices">暂无其他设备</string>
+    <string name="tailscale_no_exit">不使用</string>
+    <string name="tailscale_offline">离线（%1$d）</string>
+    <string name="tailscale_online">在线（%1$d）</string>
+    <string name="tailscale_os">操作系统</string>
+    <string name="tailscale_relayed">中继</string>
+    <string name="tailscale_self_info">本机信息</string>
+    <string name="tailscale_stopped">未连接</string>
+    <string name="tailscale_switching">切换中…</string>
+    <string name="tailscale_title">Tailscale</string>
+    <string name="tailscale_unknown">无法获取 Tailscale 状态</string>
+    <string name="tailscale_unreachable">离线</string>
+    <string name="tailscale_unsupported">当前核心不支持 Tailscale 管理</string>
+
     <!-- Monitoring - Overview -->
     <string name="monitor_copy_value">复制数值</string>
     <string name="monitor_data_stale">数据可能已过期</string>

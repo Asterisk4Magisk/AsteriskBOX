@@ -67,9 +67,9 @@ internal object DiagnosticRedaction {
     // Some core errors quote a complete rule between the index and the parser's reason.
     private val rule = Regex("""(?i)(\brules\[\d+\])\s+\[.*?\]\s+(?=error:)""")
     private val secret = Regex(
-        """(?i)(\b(?:password|passwd|pass|token|secret|private[-_]?key|pre[-_]?shared[-_]?key|api[-_]?key|auth|uuid|authorization|age[-_]?secret[-_]?key)["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|(?:Bearer\s+|Basic\s+)?[^\s,;}]+)""",
+        """(?i)(\b(?:password|passwd|pass|token|secret|private[-_]?key|pre[-_]?shared[-_]?key|api[-_]?key|auth(?:[-_]?key)?|uuid|authorization|age[-_]?secret[-_]?key)["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|(?:Bearer\s+|Basic\s+)?[^\s,;}]+)""",
     )
-    private val ageKey = Regex("""AGE-SECRET-KEY-[A-Z0-9]+""")
+    private val privateKey = Regex("""AGE-SECRET-KEY-[A-Z0-9]+|tskey-[A-Za-z0-9_-]+""")
 
     // Parsers can append a complete profile or a stack trace after the first error line.
     fun startFailureMessage(error: Throwable): String {
@@ -86,7 +86,7 @@ internal object DiagnosticRedaction {
     fun redact(text: String): String {
         if (text.isEmpty()) return text
         val summary = rule.replace(text) { it.groupValues[1] + " " }
-        val sanitized = ageKey.replace(secret.replace(url.replace(summary, "<url>")) {
+        val sanitized = privateKey.replace(secret.replace(url.replace(summary, "<url>")) {
             it.groupValues[1] + "<redacted>"
         }, "<redacted>")
         return privatePath.replace(sanitized) { match ->

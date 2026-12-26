@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -211,6 +212,22 @@ internal fun formatMonitoringRate(bytesPerSecond: Long?): String =
 internal fun formatMonitoringRatePair(upload: Long?, download: Long?): String {
     if (upload == null && download == null) return "—"
     return stringResource(R.string.monitor_rate_pair, formatMonitoringRate(upload), formatMonitoringRate(download))
+}
+
+@Composable
+internal fun MonitoringRefreshButton(refreshing: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
+    IconButton(onClick = onClick, enabled = enabled && !refreshing) {
+        if (refreshing) {
+            MonitoringRefreshIndicator()
+        } else {
+            Icon(Icons.Rounded.Refresh, stringResource(R.string.monitor_refresh))
+        }
+    }
+}
+
+@Composable
+internal fun MonitoringRefreshIndicator() {
+    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.5.dp)
 }
 
 @Composable
