@@ -4,7 +4,6 @@
 package engine.singbox.plugin
 
 import java.io.File
-import java.io.FileNotFoundException
 
 /** Local listen address every plugin exposes its SOCKS inbound on. */
 internal const val PluginSocksHost = "127.0.0.1"
@@ -21,6 +20,7 @@ internal data class InstalledPlugin(
     val pluginId: String,
     val packageName: String,
     val versionName: String,
+    val versionCode: Long,
     val publisher: String,
     val executable: File,
 )
@@ -33,13 +33,8 @@ internal data class PluginRequirement(
     val downloadUrl: String,
     /** False when the plugin binary cannot hand sockets back (VPN needs mapping). */
     val canSelfProtect: Boolean = true,
+    val minVersionCode: Long = 0,
 )
-
-/** [message] is user-facing: a start fails with it. */
-internal class PluginNotFoundException(
-    val requirement: PluginRequirement,
-    message: String,
-) : FileNotFoundException(message)
 
 /** Latest release of the abox-plugin repository, which carries every plugin APK. */
 internal const val AboxPluginReleases = "https://github.com/Asterisk4Magisk/abox-plugin/releases/latest"
@@ -69,12 +64,14 @@ internal object PluginOutbounds {
         pluginId = "sudoku-plugin",
         displayName = "Sudoku",
         downloadUrl = AboxPluginReleases,
+        minVersionCode = 3,
     )
     val vless = PluginRequirement(
         outboundType = "vless",
         pluginId = "vless-plugin",
         displayName = "VLESS (Xray)",
         downloadUrl = AboxPluginReleases,
+        minVersionCode = 5,
     )
     val hysteria2 = PluginRequirement(
         outboundType = "hysteria2",

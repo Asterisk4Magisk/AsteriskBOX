@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.content.pm.ProviderInfo
 import android.content.pm.Signature
 import android.os.Build
+import androidx.core.content.pm.PackageInfoCompat
 import utils.sha256Hex
 
 /**
@@ -101,6 +102,7 @@ internal fun ProviderInfo.loadMetadataString(packageManager: PackageManager): St
 
 internal data class SignedPackage(
     val versionName: String,
+    val versionCode: Long,
     /** SHA-256 of the certificates that signed the current APK. */
     val certificates: Set<String>,
 )
@@ -126,6 +128,7 @@ internal fun PackageManager.signedPackage(packageName: String): SignedPackage? {
     } ?: emptyArray()
     return SignedPackage(
         versionName = info.versionName.orEmpty(),
+        versionCode = PackageInfoCompat.getLongVersionCode(info),
         certificates = signatures.mapTo(HashSet()) { signature -> signature.toByteArray().sha256Hex() },
     )
 }

@@ -21,7 +21,19 @@ internal fun JsonObject.withCompatibleOutboundConfig(): JsonObject =
     normalizedOutboundOptions().withoutLegacyPacketEncoding()
 
 internal fun JsonObject.normalizedOutboundOptions(): JsonObject =
-    normalizedOutboundTlsFragment().normalizedNaiveReceiveWindow()
+    normalizedOutboundTlsFragment().normalizedNaiveReceiveWindow().withoutObsoleteSudokuOptions()
+
+private val ObsoleteSudokuFields = setOf(
+    "padding_min", "padding_max", "custom_table", "disable_http_mask", "path_root", "private_key",
+)
+
+internal fun JsonObject.withoutObsoleteSudokuOptions(): JsonObject {
+    if (stringOrEmpty("type") != "sudoku") return this
+    val current = JsonObject(filterKeys { it !in ObsoleteSudokuFields && !it.startsWith("http_mask_") })
+    val mask = current["httpmask"] as? JsonObject ?: return current
+    if ("multiplex" !in mask) return current
+    return current.updated("httpmask", JsonObject(mask - "multiplex").takeIf { it.isNotEmpty() })
+}
 
 private fun JsonObject.normalizedNaiveReceiveWindow(): JsonObject {
     val legacy = this["quic_session_receive_window"] ?: return this

@@ -6,20 +6,25 @@ package features.outbound.share
 import engine.singbox.config.SingBoxJson
 import engine.singbox.plugin.decodeMieruTrafficPattern
 import engine.singbox.plugin.encodeMieruTrafficPatternBase64
+import engine.singbox.plugin.invalidSudokuField
 import engine.singbox.plugin.mieruMultiplexingLevel
+import engine.singbox.plugin.sudokuHttphtOptions
 import engine.singbox.plugin.textList
 import features.outbound.model.validateMieruShareFields
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonArray
+import utils.ShareUriEndpoint
 import utils.booleanOrFalse
+import utils.buildShareUri
 import utils.decodeUrlComponentPreservingPlus
+import utils.encodeShareCredentials
 import utils.encodeUrlComponent
 import utils.intOrZero
 import utils.objectValue
 import utils.parseUrlQueryPairs
+import utils.putStringArrayIfNotEmpty
 import utils.stringListValue
 import utils.stringOrEmpty
 import java.net.URI
@@ -30,15 +35,15 @@ import kotlin.io.encoding.Base64
  * Share links of the plugin-backed protocols. Formats follow husi:
  * `mieru://` and `mierus://` (Mieru), `sq://` or `shadowquic://` (ShadowQUIC, community
  * format of RealBikiniBottom/QuicProxy discussion 2) and `juicity://`;
- * `sudoku://` is the Sudoku short link (see [parseSudokuShareLink]).
+ * `sudoku://` carries either version, and `tsudoku://` carries v2.
  */
-internal val PluginShareLinkSchemes = setOf("mieru", "mierus", "sq", "shadowquic", "juicity", "sudoku")
+internal val PluginShareLinkSchemes = setOf("mieru", "mierus", "sq", "shadowquic", "juicity", "sudoku", "tsudoku")
 
 internal fun parsePluginShareLink(link: String): JsonObject? {
     val scheme = link.substringBefore("://").lowercase()
     if (scheme !in PluginShareLinkSchemes) return null
     if (scheme == "mieru") return parseMieruClientLink(link)
-    if (scheme == "sudoku") return parseSudokuShareLink(link)
+    if (scheme == "sudoku" && '@' !in link.substringBefore('#')) return parseSudokuShareLink(link)
     val uri = runCatching { URI(link) }.getOrNull() ?: return null
     val host = (uri.host ?: uri.rawAuthority?.substringAfterLast('@')?.substringBefore(':'))
         ?.removeSurrounding("[", "]")
@@ -59,6 +64,11 @@ internal fun parsePluginShareLink(link: String): JsonObject? {
     }
     val fragment = uri.rawFragment.orEmpty().decodeUrlComponentPreservingPlus()
     return when (scheme) {
+        "sudoku", "tsudoku" -> {
+            require(uri.port != -1 && uri.rawPath.orEmpty() in setOf("", "/"))
+            parseSudokuV2Link(host, port, username, password, query, fragment)
+        }
+
         "mierus" -> buildJsonObject {
             put("type", "mieru")
             // husi writes the name into `profile`; older links use the fragment.
@@ -224,7 +234,11 @@ internal fun encodePluginShareUrl(type: String, outbound: JsonObject, remarks: S
             if (remarks.isNotBlank()) append('#').append(remarks.encodeUrlComponent())
         }
 
-        "sudoku" -> encodeSudokuShareLink(outbound, server, port, remarks)
+        "sudoku" -> when {
+            outbound.invalidSudokuField() != null -> null
+            "server_key" in outbound -> encodeSudokuV2Link(outbound, ShareUriEndpoint(server, port), remarks)
+            else -> encodeSudokuShareLink(outbound, server, port, remarks)
+        }
 
         else -> null
     }
@@ -257,9 +271,8 @@ internal fun mieruMuxLevel(value: String): String = when (mieruMultiplexingLevel
 /**
  * `sudoku://` + unpadded base64url of a JSON payload with short keys, as
  * written by SUDOKU-ASCII/sudoku (`internal/config/shortlink.go`). Missing
- * values take the link's own defaults: AEAD `none`, entropy tables and
- * padding 5-15 %. The node name is the payload's `n`; a `#fragment` is
- * read only when `n` is missing.
+ * AEAD and table mode default to `none` and entropy. The format has no
+ * padding rate. A `#fragment` supplies the name when `n` is missing.
  */
 private fun parseSudokuShareLink(link: String): JsonObject {
     val body = link.substringAfter("://")
@@ -288,9 +301,7 @@ private fun parseSudokuShareLink(link: String): JsonObject {
             },
         )
         val tables = payload.stringListValue("ts").ifEmpty { payload.stringListValue("t") }
-        if (tables.isNotEmpty()) putJsonArray("custom_tables") { tables.forEach { table -> add(table) } }
-        put("padding_min", 5)
-        put("padding_max", 15)
+        putStringArrayIfNotEmpty("custom_tables", tables)
         if (payload.booleanOrFalse("x")) put("enable_pure_downlink", false)
         payload.stringOrEmpty("hx").takeIf(String::isNotBlank)?.let { mode -> put("multiplex", mode.lowercase()) }
         val mask = buildJsonObject {
@@ -305,53 +316,83 @@ private fun parseSudokuShareLink(link: String): JsonObject {
 }
 
 private fun encodeSudokuShareLink(outbound: JsonObject, server: String, port: Int, remarks: String): String? {
-    val key = outbound.stringOrEmpty("key")
-    if (key.isBlank()) return null
-    // sudoku-sing-box: a present `httpmask` object replaces the flat http_mask_* fields.
+    // The v1 link cannot carry a nonzero padding rate. Keep JSON sharing available.
+    if ("padding_rate" in outbound && outbound.stringOrEmpty("padding_rate").toDouble() != 0.0) return null
     val mask = outbound.objectValue("httpmask")
-    val maskDisabled = mask?.booleanOrFalse("disable") ?: outbound.booleanOrFalse("disable_http_mask")
-    val maskMode = mask?.stringOrEmpty("mode") ?: outbound.stringOrEmpty("http_mask_mode").ifBlank {
-        if (outbound.stringOrEmpty("http_mask_strategy").equals("websocket", ignoreCase = true)) "ws" else ""
-    }
-    val maskTls = mask?.booleanOrFalse("tls") ?: outbound.booleanOrFalse("http_mask_tls")
-    val maskHost = mask?.stringOrEmpty("host") ?: outbound.stringOrEmpty("http_mask_host")
-    val maskPath = mask?.stringOrEmpty("path_root")
-        ?: outbound.stringOrEmpty("http_mask_path_root").ifBlank { outbound.stringOrEmpty("path_root") }
-    val multiplex = (mask?.stringOrEmpty("multiplex") ?: outbound.stringOrEmpty("http_mask_multiplex"))
-        .ifBlank { outbound.stringOrEmpty("multiplex") }
-        .lowercase()
+    val multiplex = outbound.stringOrEmpty("multiplex").lowercase()
     val pureDownlink = outbound.stringOrEmpty("enable_pure_downlink").toBooleanStrictOrNull() ?: true
-    val tables = outbound.stringListValue("custom_tables").ifEmpty { outbound.stringListValue("custom_table") }
+    val tables = textList(outbound, "custom_tables")
     val payload = buildJsonObject {
         if (remarks.isNotBlank()) put("n", remarks)
         put("h", server)
         put("p", port)
-        put("k", key)
+        put("k", outbound.stringOrEmpty("key"))
         put(
             "a",
             when (val ascii = outbound.stringOrEmpty("ascii").trim().lowercase()) {
-                // sing-box defaults to ASCII tables, the link to entropy.
-                "", "ascii", "prefer_ascii" -> "ascii"
-                "entropy", "prefer_entropy" -> "entropy"
+                "ascii", "prefer_ascii" -> "ascii"
+                "", "entropy", "prefer_entropy" -> "entropy"
                 else -> ascii
             },
         )
         put("e", outbound.stringOrEmpty("aead").ifBlank { "chacha20-poly1305" })
         put("m", 1080)
         if (!pureDownlink) put("x", true)
-        when (tables.size) {
-            0 -> Unit
-            1 -> put("t", tables.single())
-            else -> putJsonArray("ts") { tables.forEach { table -> add(table) } }
+        if (tables.size == 1) put("t", tables.single()) else putStringArrayIfNotEmpty("ts", tables)
+        if (mask != null) {
+            if (mask.booleanOrFalse("disable")) put("hd", true)
+            mask.stringOrEmpty("mode").lowercase().takeIf { it.isNotBlank() && it != "legacy" }?.let { put("hm", it) }
+            if (mask.booleanOrFalse("tls")) put("ht", true)
+            mask.stringOrEmpty("host").takeIf(String::isNotBlank)?.let { put("hh", it) }
+            mask.stringOrEmpty("path_root").takeIf(String::isNotBlank)?.let { put("hy", it) }
         }
-        if (maskDisabled) put("hd", true)
-        maskMode.lowercase().takeIf { it.isNotBlank() && it != "legacy" }?.let { mode -> put("hm", mode) }
-        if (maskTls) put("ht", true)
-        maskHost.takeIf(String::isNotBlank)?.let { put("hh", it) }
         multiplex.takeIf { it.isNotBlank() && it != "off" }?.let { put("hx", it) }
-        maskPath.takeIf(String::isNotBlank)?.let { put("hy", it) }
     }
     return "sudoku://" + SudokuLinkBase64.encode(payload.toString().encodeToByteArray())
 }
+
+// The official v2 URI puts the server public key and the user's private key
+// in userinfo. Routing, DNS and local listeners belong to BOX.
+private fun parseSudokuV2Link(
+    server: String,
+    port: Int,
+    serverKey: String,
+    privateKey: String,
+    query: Map<String, String>,
+    tag: String,
+): JsonObject = buildJsonObject {
+    require("expose" !in query) { "Sudoku reverse proxy is unsupported" }
+    put("type", "sudoku")
+    if (tag.isNotBlank()) put("tag", tag)
+    put("server", server)
+    put("server_port", port)
+    put("server_key", serverKey)
+    put("key", privateKey)
+    query["udp"]?.let { put("udp_mode", it) }
+    query["conns"]?.let { put("conns", it.toInt()) }
+    query["padding-rate"]?.let { put("padding_rate", it.toDouble()) }
+    query["low-entropy"]?.let { put("ascii", if (it.toBooleanStrict()) "prefer_entropy" else "prefer_ascii") }
+    query["httpht"]?.let { raw ->
+        put("httpht", sudokuHttphtOptions(SingBoxJson.parseToJsonElement(raw).jsonObject))
+    }
+}.also { require(it.invalidSudokuField() == null) { "Invalid Sudoku v2 link" } }
+
+private fun encodeSudokuV2Link(outbound: JsonObject, endpoint: ShareUriEndpoint, remarks: String): String = buildShareUri(
+    scheme = "sudoku",
+    endpoint = endpoint,
+    encodedUserInfo = encodeShareCredentials(outbound.stringOrEmpty("server_key"), outbound.stringOrEmpty("key")),
+    parameters = buildList {
+        outbound.stringOrEmpty("udp_mode").takeIf(String::isNotBlank)?.let { add("udp" to it) }
+        if ("conns" in outbound) add("conns" to outbound.stringOrEmpty("conns"))
+        if ("padding_rate" in outbound) add("padding-rate" to outbound.stringOrEmpty("padding_rate"))
+        if (outbound.stringOrEmpty("ascii").trim().lowercase() in setOf("prefer_entropy", "entropy")) {
+            add("low-entropy" to "true")
+        }
+        outbound.objectValue("httpht")?.takeIf { it.booleanOrFalse("enable") }?.let { http ->
+            add("httpht" to sudokuHttphtOptions(http).toString())
+        }
+    },
+    remarks = remarks,
+)
 
 private val SudokuLinkBase64 = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL)

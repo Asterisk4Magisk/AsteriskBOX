@@ -111,6 +111,11 @@ internal fun outboundFieldLabelResource(label: String): Int = when (label) {
     "IPv4 bind address" -> R.string.outbound_field_ipv4_bind_address
     "IPv6 bind address" -> R.string.outbound_field_ipv6_bind_address
     "Key" -> R.string.outbound_field_key
+    "Server public key (v2)" -> R.string.outbound_field_server_public_key
+    "Padding rate (0–1)" -> R.string.outbound_field_padding_rate
+    "Session count" -> R.string.outbound_field_session_count
+    "Enable httpht" -> R.string.outbound_field_enable_httpht
+    "httpht URL" -> R.string.outbound_field_httpht_url
     "Keep-alive period" -> R.string.outbound_field_keep_alive_period
     "Key exchange algorithms" -> R.string.outbound_field_key_exchange_algorithms
     "MAC algorithms" -> R.string.outbound_field_mac_algorithms
@@ -118,13 +123,11 @@ internal fun outboundFieldLabelResource(label: String): Int = when (label) {
     "Maximum concurrent streams" -> R.string.outbound_field_maximum_concurrent_streams
     "Maximum early data" -> R.string.outbound_field_maximum_early_data
     "Maximum packet size" -> R.string.outbound_field_maximum_packet_size
-    "Maximum padding (%)" -> R.string.outbound_field_maximum_padding
     "Maximum port hopping interval" -> R.string.outbound_field_maximum_port_hopping_interval
     "Maximum streams" -> R.string.outbound_field_maximum_streams
     "Maximum TLS version" -> R.string.outbound_field_maximum_tls_version
     "Minimum idle sessions" -> R.string.outbound_field_minimum_idle_sessions
     "Minimum packet size" -> R.string.outbound_field_minimum_packet_size
-    "Minimum padding (%)" -> R.string.outbound_field_minimum_padding
     "Minimum streams" -> R.string.outbound_field_minimum_streams
     "Minimum TLS version" -> R.string.outbound_field_minimum_tls_version
     "Multiplex" -> R.string.outbound_field_multiplex

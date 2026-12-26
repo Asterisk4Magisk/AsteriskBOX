@@ -3,6 +3,12 @@
 
 package features.outbound.editor
 
+import engine.singbox.plugin.SudokuAeadMethods
+import engine.singbox.plugin.SudokuHttpMaskModes
+import engine.singbox.plugin.SudokuMultiplexModes
+import engine.singbox.plugin.SudokuUdpModes
+import engine.singbox.plugin.SudokuV1TableModes
+
 internal fun mieruOutboundFields() = listOf(
     outboundField("username", "Username", required = true),
     outboundField("password", "Password", required = true),
@@ -48,30 +54,26 @@ internal fun juicityOutboundFields() = listOf(
     outboundSelect("congestion_control", "Congestion control", listOf("bbr", "cubic")),
 )
 
-/** HTTP mask options appear only while the mask is on. */
-private val SudokuHttpMaskEnabled = listOf(OutboundFieldCondition("httpmask.disable", setOf("", "false")))
+// The version condition follows server_key and is never saved as a separate option.
+private val SudokuV1 = listOf(OutboundFieldCondition("version", setOf("1")))
+private val SudokuV2 = listOf(OutboundFieldCondition("version", setOf("2")))
+private val SudokuHttpMaskEnabled = SudokuV1 + OutboundFieldCondition("httpmask.disable", setOf("", "false"))
 
-/**
- * SUDOKU-ASCII/sudoku-sing-box outbound fields. HTTP mask settings use the
- * `httpmask` object that fork recommends; its legacy flat fields still run.
- * Booleans that default to true are selects, so they can be set to false.
- */
 internal fun sudokuOutboundFields() = listOf(
+    outboundField("server_key", "Server public key (v2)"),
     outboundField("key", "Key", required = true),
-    outboundSelect("aead", "Encryption method", listOf("", "chacha20-poly1305", "aes-128-gcm", "none")),
-    outboundSelect("ascii", "Table mode", listOf("", "prefer_ascii", "prefer_entropy")),
-    outboundField("custom_tables", "Custom tables", OutboundFieldKind.TEXT_LIST),
-    outboundField("padding_min", "Minimum padding (%)", OutboundFieldKind.INTEGER),
-    outboundField("padding_max", "Maximum padding (%)", OutboundFieldKind.INTEGER),
-    outboundSelect("enable_pure_downlink", "Pure downlink", listOf("", "true", "false")),
-    outboundSelect("multiplex", "Multiplex mode", listOf("", "off", "auto", "on")),
-    outboundField("httpmask.disable", "Disable HTTP mask", OutboundFieldKind.BOOLEAN),
-    outboundSelect(
-        "httpmask.mode",
-        "HTTP mask mode",
-        listOf("", "legacy", "stream", "poll", "auto", "ws"),
-        conditions = SudokuHttpMaskEnabled,
-    ),
+    outboundSelect("ascii", "Table mode", SudokuV1TableModes),
+    outboundField("padding_rate", "Padding rate (0–1)"),
+    outboundSelect("udp_mode", "UDP relay mode", SudokuUdpModes, conditions = SudokuV2),
+    outboundField("conns", "Session count", OutboundFieldKind.INTEGER, conditions = SudokuV2),
+    outboundField("httpht.enable", "Enable httpht", OutboundFieldKind.BOOLEAN, conditions = SudokuV2),
+    outboundField("httpht.host", "httpht URL", conditions = SudokuV2 + OutboundFieldCondition("httpht.enable")),
+    outboundSelect("aead", "Encryption method", SudokuAeadMethods, conditions = SudokuV1),
+    outboundField("custom_tables", "Custom tables", OutboundFieldKind.TEXT_LIST, conditions = SudokuV1),
+    outboundSelect("enable_pure_downlink", "Pure downlink", listOf("", "true", "false"), conditions = SudokuV1),
+    outboundSelect("multiplex", "Multiplex mode", SudokuMultiplexModes, conditions = SudokuV1),
+    outboundField("httpmask.disable", "Disable HTTP mask", OutboundFieldKind.BOOLEAN, conditions = SudokuV1),
+    outboundSelect("httpmask.mode", "HTTP mask mode", SudokuHttpMaskModes, conditions = SudokuHttpMaskEnabled),
     outboundField("httpmask.tls", "HTTP mask TLS", OutboundFieldKind.BOOLEAN, conditions = SudokuHttpMaskEnabled),
     outboundField("httpmask.host", "Host", conditions = SudokuHttpMaskEnabled),
     outboundField("httpmask.path_root", "Path", conditions = SudokuHttpMaskEnabled),

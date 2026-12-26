@@ -89,7 +89,7 @@ internal object ProxyUrlOutboundParser {
         """(?i)(?<![a-z0-9+._-])(?:socks(?:4a?|5h?)?|https?|ss|vmess|vless|trojan|hysteria|hy1|""" +
             """shadowtls|tuic|(?:hysteria2|hy2)(?:\+realm(?:\+http)?)?|anytls|snell|ssh|tor|""" +
             """naive(?:\+(?:https|quic))?|wg|wireguard|awg|warp|""" +
-            """mierus?|sq|shadowquic|juicity|sudoku)://[^\s<>"']+""",
+            """mierus?|sq|shadowquic|juicity|tsudoku|sudoku)://[^\s<>"']+""",
     )
 
     fun parseOutcomeOrNull(content: String): ImportOutcome<ImportedSingBoxOutbound>? {

@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ProviderInfo
 import app.R
+import engine.proxy.ProxyStartRequirementException
 import java.io.File
 
 /**
@@ -34,14 +35,14 @@ internal object PluginRegistry {
             .mapValues { [_, candidates] -> preferred(candidates) }
     }
 
-    /** The plugin for every requirement, or the first missing one as a user-facing failure. */
+    /** Check only the plugins needed by this start, before publishing the envelope. */
     fun resolve(context: Context, requirements: List<PluginRequirement>): Map<String, InstalledPlugin> {
         val installed = installedPlugins(context)
-        requirements.firstOrNull { requirement -> requirement.pluginId !in installed }?.let { missing ->
-            throw PluginNotFoundException(
-                requirement = missing,
-                message = context.getString(R.string.plugin_missing_message, missing.displayName, missing.pluginId),
-            )
+        for (requirement in requirements) {
+            val plugin = installed[requirement.pluginId]
+            if (plugin == null || plugin.versionCode < requirement.minVersionCode) {
+                throw ProxyStartRequirementException(context, R.string.plugin_required_message, requirement.displayName)
+            }
         }
         return installed
     }
@@ -74,6 +75,7 @@ internal object PluginRegistry {
             pluginId = pluginId,
             packageName = packageName,
             versionName = signed.versionName,
+            versionCode = signed.versionCode,
             publisher = if (KlzgradCertificate in certificates) "klzgrad" else publisher.displayName,
             executable = executable,
         )

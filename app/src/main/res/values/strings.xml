@@ -661,6 +661,11 @@
     <string name="outbound_field_ipv4_bind_address">IPv4 bind address</string>
     <string name="outbound_field_ipv6_bind_address">IPv6 bind address</string>
     <string name="outbound_field_key">Key</string>
+    <string name="outbound_field_server_public_key">Server public key (v2)</string>
+    <string name="outbound_field_padding_rate">Padding rate (0–1)</string>
+    <string name="outbound_field_session_count">Session count</string>
+    <string name="outbound_field_enable_httpht">Enable httpht</string>
+    <string name="outbound_field_httpht_url">httpht URL</string>
     <string name="outbound_field_keep_alive_period">Keep-alive period</string>
     <string name="outbound_field_key_exchange_algorithms">Key exchange algorithms</string>
     <string name="outbound_field_mac_algorithms">MAC algorithms</string>
@@ -668,13 +673,11 @@
     <string name="outbound_field_maximum_connections">Maximum connections</string>
     <string name="outbound_field_maximum_early_data">Maximum early data</string>
     <string name="outbound_field_maximum_packet_size">Maximum packet size</string>
-    <string name="outbound_field_maximum_padding">Maximum padding (%)</string>
     <string name="outbound_field_maximum_port_hopping_interval">Maximum port hopping interval</string>
     <string name="outbound_field_maximum_streams">Maximum streams</string>
     <string name="outbound_field_maximum_tls_version">Maximum TLS version</string>
     <string name="outbound_field_minimum_idle_sessions">Minimum idle sessions</string>
     <string name="outbound_field_minimum_packet_size">Minimum packet size</string>
-    <string name="outbound_field_minimum_padding">Minimum padding (%)</string>
     <string name="outbound_field_minimum_streams">Minimum streams</string>
     <string name="outbound_field_minimum_tls_version">Minimum TLS version</string>
     <string name="outbound_field_multiplex">Multiplex</string>
@@ -777,7 +780,7 @@
     <string name="plugin_use_plugin">Use the %1$s plugin</string>
     <string name="plugin_use_hysteria2_summary">Replaces the built-in implementation; port hopping is not supported</string>
     <string name="plugin_use_naive_summary">Replaces the built-in implementation; QUIC is not supported</string>
-    <string name="plugin_missing_message">The %1$s plugin (%2$s) is not installed. Install it from Advanced settings → Plugins and try again.</string>
+    <string name="plugin_required_message">Install or update the %1$s plugin and try again.</string>
 
     <!-- Selectors -->
     <string name="selector_add">Add selector</string>

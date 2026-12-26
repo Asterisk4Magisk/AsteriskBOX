@@ -52,31 +52,58 @@ internal fun JsonObjectBuilder.putMihomoShadowQuic(proxy: Map<*, *>): Unit = wit
 
 internal fun JsonObjectBuilder.putMihomoSudoku(proxy: Map<*, *>): Unit = with(proxy) {
     put("key", requiredScalar("key"))
-    putIfNotBlank("aead", stringOrEmpty("aead-method"))
-    val table = stringOrEmpty("table-type")
-    require(table in setOf("", "prefer_ascii", "prefer_entropy"))
-    putIfNotBlank("ascii", table)
-    putStringArrayIfNotEmpty("custom_tables", stringList("custom-tables").ifEmpty { stringList("custom-table") })
-    for (name in listOf("padding-min", "padding-max")) {
-        if (containsKey(name)) {
-            val value = requiredScalar(name).toInt()
-            require(value in 0..100)
-            put(name.replace('-', '_'), value)
-        }
+    val v2 = containsKey("server-key")
+    val table = when (val mode = stringOrEmpty("table-type").lowercase()) {
+        "" -> if (v2) "prefer_ascii" else "prefer_entropy"
+        "ascii", "prefer_ascii" -> "prefer_ascii"
+        "entropy", "prefer_entropy" -> "prefer_entropy"
+        "up_ascii_down_entropy", "up_entropy_down_ascii" -> mode.also { require(!v2) }
+        else -> error("Invalid Sudoku table type")
     }
+    put("ascii", table)
+    if (containsKey("padding-rate")) {
+        val rate = requiredScalar("padding-rate").toDouble()
+        require(rate in 0.0..1.0)
+        put("padding_rate", rate)
+    }
+    val mask = if ("httpmask" in proxy) {
+        val options = get("httpmask") as? Map<*, *> ?: error("Invalid Sudoku httpmask")
+        // An explicit empty object enables v2 HTTP, a discarded alias alone must not.
+        options.takeUnless { it.size == 1 && "multiplex" in it }
+    } else null
+    if (v2) {
+        put("server_key", requiredScalar("server-key"))
+        putIfNotBlank("udp_mode", stringOrEmpty("udp-mode"))
+        if (containsKey("conns")) put("conns", requiredScalar("conns").toInt())
+        if (mask != null && !mask.bool("disable")) {
+            require(listOf("mode", "path-root").all { mask.stringOrEmpty(it).isBlank() })
+            require("host" !in mask || mask["host"] is String)
+            val scheme = if (mask.bool("tls")) "https" else "http"
+            val host = mask.stringOrEmpty("host").ifBlank {
+                val server = requiredScalar("server").removeSurrounding("[", "]")
+                val port = requiredScalar("port")
+                if (':' in server) "[$server]:$port" else "$server:$port"
+            }
+            require('/' !in host)
+            putJsonObject("httpht") {
+                put("enable", true)
+                put("host", "$scheme://$host")
+            }
+        }
+        return@with
+    }
+    require(!containsKey("udp-mode") && !containsKey("conns"))
+    putIfNotBlank("aead", stringOrEmpty("aead-method"))
+    putStringArrayIfNotEmpty("custom_tables", stringList("custom-tables"))
     if (containsKey("enable-pure-downlink")) put("enable_pure_downlink", bool("enable-pure-downlink"))
-    val mask = map("httpmask")
-    val multiplex = mask.stringOrEmpty("multiplex")
-        .ifBlank { stringOrEmpty("http-mask-multiplex") }.ifBlank { stringOrEmpty("multiplex") }
-    putIfNotBlank("multiplex", multiplex)
-    if (mask.isNotEmpty() || keys.any { it.toString().startsWith("http-mask") || it == "path-root" }) {
+    putIfNotBlank("multiplex", stringOrEmpty("multiplex"))
+    if (!mask.isNullOrEmpty()) {
         putJsonObject("httpmask") {
-            val disabled = if ("httpmask" in proxy) mask.bool("disable") else "http-mask" in proxy && !bool("http-mask")
-            put("disable", disabled)
-            putIfNotBlank("mode", mask.stringOrEmpty("mode").ifBlank { stringOrEmpty("http-mask-mode") })
-            putIfNotBlank("host", mask.stringOrEmpty("host").ifBlank { stringOrEmpty("http-mask-host") })
-            putIfNotBlank("path_root", mask.stringOrEmpty("path-root").ifBlank { stringOrEmpty("path-root") })
-            put("tls", if ("httpmask" in proxy) mask.bool("tls") else bool("http-mask-tls"))
+            if ("disable" in mask) put("disable", mask.bool("disable"))
+            putIfNotBlank("mode", mask.stringOrEmpty("mode"))
+            putIfNotBlank("host", mask.stringOrEmpty("host"))
+            putIfNotBlank("path_root", mask.stringOrEmpty("path-root"))
+            if ("tls" in mask) put("tls", mask.bool("tls"))
         }
     }
 }

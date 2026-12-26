@@ -150,10 +150,10 @@ internal fun OutboundEditorField(
             isError = error != null,
             singleLine = true,
             keyboardOptions = KeyboardOptions(
-                keyboardType = if (field.kind == OutboundFieldKind.INTEGER) {
-                    KeyboardType.Number
-                } else {
-                    KeyboardType.Text
+                keyboardType = when {
+                    field.kind == OutboundFieldKind.INTEGER -> KeyboardType.Number
+                    field.path == "padding_rate" -> KeyboardType.Decimal
+                    else -> KeyboardType.Text
                 },
             ),
             shape = AsteriskShapeTokens.InnerContainer,
