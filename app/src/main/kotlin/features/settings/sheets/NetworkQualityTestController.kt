@@ -25,6 +25,24 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import ui.feedback.AndroidToastTipNotifier
 
+internal data class NetworkQualityReport(
+    val idleLatencyMs: Int = 0,
+    val downloadCapacityBitsPerSecond: Long = 0L,
+    val uploadCapacityBitsPerSecond: Long = 0L,
+    val downloadRpm: Int = 0,
+    val uploadRpm: Int = 0,
+    val elapsedMs: Long = 0L,
+    val downloadCapacityAccuracy: Int = -1,
+    val uploadCapacityAccuracy: Int = -1,
+    val downloadRpmAccuracy: Int = -1,
+    val uploadRpmAccuracy: Int = -1,
+)
+
+private const val NETWORK_QUALITY_DEFAULT_CONFIG_URL: String =
+    "https://mensura.cdn-apple.com/api/v1/gm/config"
+
+private const val NETWORK_QUALITY_DEFAULT_MAX_RUNTIME_SECONDS: Int = 20
+
 /**
  * In-memory controller for the network quality popup. Owns the live test
  * state (parameters, outbound selection, running job, progress report) and

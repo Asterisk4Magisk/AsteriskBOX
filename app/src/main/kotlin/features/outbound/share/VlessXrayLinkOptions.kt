@@ -3,6 +3,7 @@
 
 package features.outbound.share
 
+import engine.singbox.normalizeCertificateFingerprint
 import engine.singbox.plugin.normalizedVlessTransport
 import engine.singbox.plugin.vlessListValues
 import engine.singbox.plugin.withoutXrayVlessExtensions
@@ -15,7 +16,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 import utils.booleanOrFalse
-import utils.normalizeCertificateFingerprint
 import utils.param
 import utils.putIfNotBlank
 import utils.stringOrEmpty

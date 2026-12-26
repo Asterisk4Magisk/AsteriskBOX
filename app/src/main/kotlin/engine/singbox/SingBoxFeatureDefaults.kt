@@ -14,6 +14,18 @@ import app.managedDnsServerTag
 import engine.singbox.config.APP_DIRECT_OUTBOUND
 import engine.singbox.config.APP_GLOBAL_SELECTOR
 
+internal const val DefaultSingBoxLogLevel = "error"
+
+internal val SingBoxLogLevels = listOf(
+    "trace",
+    "debug",
+    "info",
+    "warn",
+    "error",
+    "fatal",
+    "panic",
+)
+
 val DefaultSingBoxDnsFinal = managedDnsServerTag(2, "proxy")
 val DefaultSingBoxRouteDefaultDomainResolver = managedDnsServerTag(1, "direct")
 const val DefaultSingBoxDnsCacheCapacity = ""

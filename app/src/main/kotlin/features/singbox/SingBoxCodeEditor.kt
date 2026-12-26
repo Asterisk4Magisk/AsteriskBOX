@@ -204,11 +204,12 @@ internal fun SoraCodeEditor(
                     if (editor.colorScheme !== colorScheme) {
                         editor.colorScheme = colorScheme
                     }
-                    val behavior = SingBoxCodeEditorBehavior(readOnly)
-                    editor.isEnabled = behavior.enabled
-                    editor.isFocusable = behavior.selectionEnabled
-                    editor.isFocusableInTouchMode = behavior.selectionEnabled
-                    if (editor.isEditable != behavior.editable) editor.isEditable = behavior.editable
+                    val editable = !readOnly
+                    editor.isEnabled = true
+                    editor.isFocusable = true
+                    editor.isFocusableInTouchMode = true
+                    // isEditable also becomes false during layout. Compare the configured flag instead.
+                    if (editor.editable != editable) editor.isEditable = editable
                     searchState?.updateEditable(editor)
                 },
                 onRelease = { editor ->

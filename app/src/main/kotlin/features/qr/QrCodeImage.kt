@@ -1,8 +1,9 @@
 // Copyright 2026, AsteriskBOX contributors
 // SPDX-License-Identifier: GPL-3.0
 
-package utils
+package features.qr
 
+import android.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.createBitmap
@@ -11,15 +12,10 @@ import com.google.zxing.EncodeHintType
 import com.google.zxing.MultiFormatWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 
-internal data class QrCodePixels(
-    val size: Int,
-    val values: IntArray,
-)
-
-internal fun generateQrCodePixels(
+internal fun generateQrCodeImageBitmap(
     text: String,
     sizePx: Int,
-): QrCodePixels {
+): ImageBitmap {
     require(text.isNotBlank()) { "QR code text is required" }
     require(sizePx > 0) { "QR code size must be positive" }
     val matrix = MultiFormatWriter().encode(
@@ -37,31 +33,10 @@ internal fun generateQrCodePixels(
     for (y in 0 until sizePx) {
         val offset = y * sizePx
         for (x in 0 until sizePx) {
-            pixels[offset + x] = if (matrix[x, y]) QrBlack else QrWhite
+            pixels[offset + x] = if (matrix[x, y]) Color.BLACK else Color.WHITE
         }
     }
-    return QrCodePixels(size = sizePx, values = pixels)
-}
-
-internal fun generateQrCodeImageBitmap(
-    text: String,
-    sizePx: Int,
-): ImageBitmap {
-    val pixels = generateQrCodePixels(text, sizePx)
-    return createBitmap(pixels.size, pixels.size)
-        .apply {
-            setPixels(
-                pixels.values,
-                0,
-                pixels.size,
-                0,
-                0,
-                pixels.size,
-                pixels.size,
-            )
-        }
+    return createBitmap(sizePx, sizePx)
+        .apply { setPixels(pixels, 0, sizePx, 0, 0, sizePx, sizePx) }
         .asImageBitmap()
 }
-
-private const val QrBlack = -0x1000000
-private const val QrWhite = -0x1

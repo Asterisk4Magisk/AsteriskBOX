@@ -26,6 +26,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import ui.components.AsteriskOverflowMenuButton
+import ui.components.AsteriskCountedTitle
 import ui.components.AsteriskSearchTopAppBar
 import ui.components.AsteriskScaffold
 import androidx.compose.runtime.Composable
@@ -41,7 +42,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -115,7 +115,7 @@ internal fun EndpointListPage(padding: PaddingValues) {
     val stateChangedMessage = stringResource(R.string.endpoint_import_state_changed)
     val emptyClipboardMessage = stringResource(R.string.common_clipboard_empty)
     val copiedMessage = stringResource(R.string.common_copied)
-    val countEffectsMotion = AsteriskMotion.fastEffects<Float>()
+    val importEffectsMotion = AsteriskMotion.fastEffects<Float>()
 
     suspend fun importContent(
         content: String,
@@ -228,20 +228,12 @@ internal fun EndpointListPage(padding: PaddingValues) {
                     onQueryChange = { query = it },
                     placeholder = stringResource(R.string.endpoint_search),
                     title = {
-                        Column {
-                            Text(stringResource(R.string.settings_endpoint_management))
-                            AnimatedContent(
-                                targetState = visibleEndpoints.size,
-                                transitionSpec = AsteriskMotion.fadeThrough(countEffectsMotion),
-                                label = "endpoint-count",
-                            ) { count ->
-                                Text(
-                                    pluralStringResource(R.plurals.endpoint_count, count, count),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
+                        AsteriskCountedTitle(
+                            title = stringResource(R.string.settings_endpoint_management),
+                            count = visibleEndpoints.size,
+                            countRes = R.plurals.endpoint_count,
+                            animationLabel = "endpoint-count",
+                        )
                     },
                     navigationIcon = {
                         IconButton(onClick = navigator::pop) {
@@ -259,7 +251,7 @@ internal fun EndpointListPage(padding: PaddingValues) {
                             ) {
                                 AnimatedContent(
                                     targetState = importing,
-                                    transitionSpec = AsteriskMotion.fadeThrough(countEffectsMotion),
+                                    transitionSpec = AsteriskMotion.fadeThrough(importEffectsMotion),
                                     label = "endpoint-import-progress",
                                 ) { inProgress ->
                                     if (inProgress) {

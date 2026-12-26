@@ -3,6 +3,11 @@
 
 package features.outbound.share
 
+import engine.singbox.ShareUriEndpoint
+import engine.singbox.buildShareUri
+import engine.singbox.encodeShareComponent
+import engine.singbox.isMeaningfulShareValue
+import engine.singbox.requireOnlyShareFields
 import features.outbound.model.VmessEncryptionMethods
 import engine.singbox.config.SingBoxJson
 import kotlinx.serialization.json.JsonArray
@@ -13,16 +18,11 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
-import utils.ShareUriEndpoint
 import utils.booleanOrFalse
-import utils.buildShareUri
 import utils.decodeUrlComponentPreservingPlus
 import utils.encodeBase64
-import utils.encodeShareComponent
 import utils.intOrZero
-import utils.isMeaningfulShareValue
 import utils.objectValue
-import utils.requireOnlyShareFields
 import utils.stringListValue
 import utils.stringOrEmpty
 import utils.stringOrNull

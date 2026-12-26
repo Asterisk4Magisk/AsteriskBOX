@@ -34,7 +34,7 @@ import app.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import ui.theme.AsteriskShapeTokens
-import utils.generateQrCodeImageBitmap
+import features.qr.generateQrCodeImageBitmap
 
 @Composable
 internal fun OutboundQrCodeDialog(

@@ -99,7 +99,7 @@ import ui.layout.pageContentPaddingWithCutout
 import ui.layout.pageListPadding
 import ui.layout.pageReadableWidth
 import ui.theme.AsteriskMotion
-import utils.disambiguateName
+import features.subscription.disambiguateName
 import java.util.concurrent.atomic.AtomicBoolean
 import ui.icons.AsteriskIcons as Icons
 

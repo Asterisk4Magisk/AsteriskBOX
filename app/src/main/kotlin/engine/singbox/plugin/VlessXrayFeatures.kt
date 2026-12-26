@@ -3,8 +3,11 @@
 
 package engine.singbox.plugin
 
+import engine.singbox.SingBoxTlsFingerprints
+import engine.singbox.canonicalTlsFingerprint
 import engine.singbox.config.encodeSingBoxJson
 import engine.singbox.config.updated
+import engine.singbox.echLinkValue
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -18,10 +21,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
-import utils.SingBoxTlsFingerprints
 import utils.booleanOrNull
-import utils.canonicalTlsFingerprint
-import utils.echLinkValue
 import utils.intOrNull
 import utils.putIfNotBlank
 import utils.stringListValue

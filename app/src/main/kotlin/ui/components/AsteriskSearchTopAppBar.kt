@@ -3,6 +3,7 @@
 
 package ui.components
 
+import androidx.annotation.PluralsRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +19,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
@@ -33,6 +36,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -174,6 +178,30 @@ private fun AsteriskSearchTopBarTransition(
         transitionSpec = { fadeTransition().using(null) },
     ) { showSearch ->
         content(showSearch, searchSettled)
+    }
+}
+
+@Composable
+internal fun AsteriskCountedTitle(
+    title: String,
+    count: Int,
+    @PluralsRes countRes: Int,
+    animationLabel: String,
+) {
+    Column {
+        Text(title)
+        val countMotion = AsteriskMotion.fastEffects<Float>()
+        AnimatedContent(
+            targetState = count,
+            transitionSpec = AsteriskMotion.fadeThrough(countMotion),
+            label = animationLabel,
+        ) { visibleCount ->
+            Text(
+                text = pluralStringResource(countRes, visibleCount, visibleCount),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

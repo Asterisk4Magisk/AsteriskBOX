@@ -3,6 +3,8 @@
 
 package features.outbound.usecase.importer
 
+import engine.singbox.echPem
+import engine.singbox.normalizeCertificateFingerprint
 import engine.singbox.plugin.requireSupportedByVlessPlugin
 import engine.singbox.plugin.withPreferredVlessImportFlow
 import engine.singbox.plugin.xrayOnlyVlessFeatures
@@ -21,9 +23,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.snakeyaml.engine.v2.api.Load
 import utils.decodePaddedBase64OrNull
-import utils.echPem
 import utils.encodeBase64
-import utils.normalizeCertificateFingerprint
 import utils.putIfNotBlank
 import utils.putIfPositive
 import utils.putIfTrue

@@ -3,7 +3,10 @@
 
 package features.outbound.share
 
+import engine.singbox.ShareUriEndpoint
+import engine.singbox.buildShareUri
 import engine.singbox.config.SingBoxJson
+import engine.singbox.encodeShareCredentials
 import engine.singbox.plugin.decodeMieruTrafficPattern
 import engine.singbox.plugin.encodeMieruTrafficPatternBase64
 import engine.singbox.plugin.invalidSudokuField
@@ -15,11 +18,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
-import utils.ShareUriEndpoint
 import utils.booleanOrFalse
-import utils.buildShareUri
 import utils.decodeUrlComponentPreservingPlus
-import utils.encodeShareCredentials
 import utils.encodeUrlComponent
 import utils.intOrZero
 import utils.objectValue

@@ -24,7 +24,7 @@ import features.subscription.usecase.SubscriptionSyncStage
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
-import utils.decodeContentDispositionFilename
+import features.subscription.decodeContentDispositionFilename
 import utils.encodeBase64
 import utils.runCancellableHttpRequest
 import java.net.HttpURLConnection

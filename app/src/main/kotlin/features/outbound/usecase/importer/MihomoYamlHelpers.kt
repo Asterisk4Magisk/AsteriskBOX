@@ -3,12 +3,12 @@
 
 package features.outbound.usecase.importer
 
+import engine.singbox.checkedTlsFingerprint
 import features.outbound.share.vlessMkcpTransport
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import utils.checkedTlsFingerprint
 import utils.isHttpHeaderName
 import utils.isHttpHeaderValue
 import utils.putIfNotBlank

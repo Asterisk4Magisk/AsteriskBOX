@@ -3,19 +3,19 @@
 
 package features.outbound.share
 
+import engine.singbox.buildShareUri
+import engine.singbox.encodeShareComponent
+import engine.singbox.encodeShareCredentials
+import engine.singbox.isMeaningfulShareValue
+import engine.singbox.requireOnlyShareFields
 import features.outbound.model.NaiveQuicCongestionControls
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import utils.booleanOrFalse
-import utils.buildShareUri
-import utils.encodeShareComponent
-import utils.encodeShareCredentials
 import utils.encodeUrlSafeBase64NoPadding
 import utils.intOrZero
-import utils.isMeaningfulShareValue
 import utils.objectValue
-import utils.requireOnlyShareFields
 import utils.stringOrEmpty
 
 internal fun encodeStandardOutboundShareUrl(

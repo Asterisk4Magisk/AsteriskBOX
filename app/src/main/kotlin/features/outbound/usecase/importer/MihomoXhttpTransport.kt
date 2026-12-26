@@ -3,6 +3,7 @@
 
 package features.outbound.usecase.importer
 
+import engine.singbox.normalizeCertificateFingerprint
 import features.outbound.model.XhttpModes
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
@@ -10,7 +11,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import utils.isHttpHeaderName
-import utils.normalizeCertificateFingerprint
 import utils.putIfNotBlank
 import utils.putStringArrayIfNotEmpty
 

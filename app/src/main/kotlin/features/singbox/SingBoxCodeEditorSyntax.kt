@@ -3,14 +3,6 @@
 
 package features.singbox
 
-internal data class SingBoxCodeEditorBehavior(
-    val readOnly: Boolean,
-) {
-    val editable: Boolean = !readOnly
-    val enabled: Boolean = true
-    val selectionEnabled: Boolean = true
-}
-
 internal enum class SingBoxCodeLanguage {
     JavaScript,
     Json,

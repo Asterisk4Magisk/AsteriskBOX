@@ -28,6 +28,24 @@ import engine.singbox.runtime.delayTestLeaf
 import features.proxy.ProxyLocateTarget
 import features.proxy.proxyNodeTarget
 
+internal enum class SingBoxProxyContentState {
+    ServiceStopped,
+    Loading,
+    Empty,
+    Ready,
+}
+
+internal fun resolveSingBoxProxyContentState(
+    serviceRunning: Boolean,
+    hasProxyGroups: Boolean,
+    refreshing: Boolean,
+): SingBoxProxyContentState = when {
+    !serviceRunning -> SingBoxProxyContentState.ServiceStopped
+    hasProxyGroups -> SingBoxProxyContentState.Ready
+    refreshing -> SingBoxProxyContentState.Loading
+    else -> SingBoxProxyContentState.Empty
+}
+
 internal enum class SingBoxProxyDelayStatus {
     NotTested,
     Testing,

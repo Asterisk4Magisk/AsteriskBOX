@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import app.R
 import engine.singbox.EbpfDnsModes
 import engine.singbox.EbpfSharedDataPlanes
+import features.settings.SettingsDropdownRow
 import features.settings.SettingsSearchProvider
 import ui.components.AsteriskCancelButton
 import ui.components.AsteriskSaveButton
@@ -83,7 +84,7 @@ internal fun TunSharedNetworkBottomSheet(
             ) {
                 if (showEbpfOptions) {
                     item("ebpf-data-plane") {
-                        WindowDropdownPreference(
+                        SettingsDropdownRow(
                             title = stringResource(R.string.settings_ebpf_data_plane),
                             icon = Icons.Rounded.AccountTree,
                             items = EbpfSharedDataPlanes,
@@ -95,7 +96,7 @@ internal fun TunSharedNetworkBottomSheet(
                         )
                     }
                     item("ebpf-dns-mode") {
-                        WindowDropdownPreference(
+                        SettingsDropdownRow(
                             title = stringResource(R.string.settings_ebpf_dns_mode),
                             icon = Icons.Rounded.Dns,
                             items = EbpfDnsModes,

@@ -40,8 +40,8 @@ import engine.singbox.plugin.PluginRegistry
 import engine.singbox.plugin.PluginRequirement
 import features.settings.SettingsActionRow
 import features.settings.SettingsSectionCard
-import features.settings.SmallTitle
-import features.settings.SwitchPreference
+import features.settings.SettingsSectionTitle
+import features.settings.SettingsSwitchRow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import ui.components.AsteriskScaffold
@@ -92,7 +92,7 @@ internal fun SingBoxPluginPage(padding: PaddingValues) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item(key = "plugin_packages") {
-                SmallTitle(text = stringResource(R.string.plugin_packages_title))
+                SettingsSectionTitle(text = stringResource(R.string.plugin_packages_title))
                 SettingsSectionCard(bottomPadding = 0.dp) {
                     PluginOutbounds.all.forEach { requirement ->
                         PluginPackageRow(
@@ -112,11 +112,11 @@ internal fun SingBoxPluginPage(padding: PaddingValues) {
                 )
             }
             item(key = "plugin_implementations") {
-                SmallTitle(text = stringResource(R.string.plugin_implementations_title))
+                SettingsSectionTitle(text = stringResource(R.string.plugin_implementations_title))
                 SettingsSectionCard {
                     PluginOutbounds.switchable.forEach { requirement ->
                         val enabled = requirement.outboundType in appState.pluginProtocols
-                        SwitchPreference(
+                        SettingsSwitchRow(
                             title = stringResource(R.string.plugin_use_plugin, requirement.displayName),
                             summary = stringResource(requirement.implementationSummary()),
                             icon = Icons.Rounded.Tune,

@@ -9,9 +9,9 @@ import androidx.work.WorkerParameters
 import app.AppState
 import app.AsteriskApplication
 import features.importing.ImportStage
-import features.subscription.isTransientSubscriptionFailure
 import features.subscription.usecase.OutboundSubscriptionUpdateResult
 import features.subscription.usecase.SubscriptionUpdateTrigger
+import utils.isTransientDownloadFailure
 
 internal enum class SubscriptionWorkerResult {
     SUCCESS,
@@ -75,3 +75,6 @@ internal class OutboundSubscriptionWorker(
         const val MissingGroupId = Int.MIN_VALUE
     }
 }
+
+private fun isTransientSubscriptionFailure(error: Throwable): Boolean =
+    generateSequence(error) { it.cause }.any(Throwable::isTransientDownloadFailure)

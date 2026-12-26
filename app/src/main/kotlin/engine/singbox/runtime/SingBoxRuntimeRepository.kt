@@ -147,18 +147,7 @@ internal class SingBoxRuntimeRepository(
             if (resetSnapshots) {
                 SingBoxRuntimeState()
             } else {
-                current.copy(
-                    running = false,
-                    serviceStartedAtMillis = 0L,
-                    traffic = current.traffic.copy(connected = false),
-                    proxiesRefreshing = false,
-                    delayTestingTarget = null,
-                    delayTestingCompleted = 0,
-                    delayTestingTotal = 0,
-                    delayTestingBaselines = emptyMap(),
-                    nodeDelayTesting = emptyMap(),
-                    lastError = "",
-                )
+                current.disconnected("")
             }
         }
     }
@@ -459,18 +448,7 @@ internal class SingBoxRuntimeRepository(
                     if (isCurrentLocked(listenerGeneration, target)) session.also { session = null } else null
                 }
                 updateIfCurrent(listenerGeneration) { current ->
-                    current.copy(
-                        running = false,
-                        serviceStartedAtMillis = 0L,
-                        traffic = current.traffic.copy(connected = false),
-                        proxiesRefreshing = false,
-                        delayTestingTarget = null,
-                        delayTestingCompleted = 0,
-                        delayTestingTotal = 0,
-                        delayTestingBaselines = emptyMap(),
-                        nodeDelayTesting = emptyMap(),
-                        lastError = message,
-                    )
+                    current.disconnected(message)
                 }
                 if (disconnected != null) {
                     appScope.launch(Dispatchers.IO) {
@@ -883,6 +861,19 @@ internal fun <T> updateStateIfGenerationCurrent(
         true
     }
 }
+
+private fun SingBoxRuntimeState.disconnected(message: String): SingBoxRuntimeState = copy(
+    running = false,
+    serviceStartedAtMillis = 0L,
+    traffic = traffic.copy(connected = false),
+    proxiesRefreshing = false,
+    delayTestingTarget = null,
+    delayTestingCompleted = 0,
+    delayTestingTotal = 0,
+    delayTestingBaselines = emptyMap(),
+    nodeDelayTesting = emptyMap(),
+    lastError = message,
+)
 
 internal fun SingBoxRuntimeState.withProxySnapshot(
     proxies: SingBoxProxiesState,

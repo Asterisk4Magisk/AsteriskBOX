@@ -9,7 +9,7 @@ import app.OutboundGroupUpdateStatus
 import app.SubscriptionInfo
 import features.importing.ImportOutcome
 import features.importing.ImportStage
-import utils.resolveSubscriptionName
+import features.subscription.resolveSubscriptionName
 import features.importing.sanitizePersistedImportSummary
 import features.outbound.model.ImportedSingBoxOutbound
 import features.outbound.usecase.planOutboundImport
@@ -525,7 +525,7 @@ internal class OutboundSubscriptionUpdater(
     ): String? {
         if (currentName.isNotBlank()) return null
         // `remoteName` is the already-decoded `Content-Disposition` filename
-        // when the server supplied one; see utils.SubscriptionNaming for the
+        // when the server supplied one; see features.subscription.SubscriptionNaming for the
         // full resolution order and the (N) disambiguation.
         return resolveSubscriptionName(
             preferredName = remoteName,

@@ -3,20 +3,20 @@
 
 package features.outbound.share
 
+import engine.singbox.ShareUriEndpoint
+import engine.singbox.buildShareUri
+import engine.singbox.encodeShareComponent
+import engine.singbox.isMeaningfulShareValue
+import engine.singbox.requireOnlyShareFields
 import features.outbound.model.HYSTERIA2_DISABLE_CHROME_PARROT
 import features.outbound.model.Hysteria2DefaultStunServers
 import features.outbound.model.encodeHysteriaPortRange
 import features.outbound.model.hysteria2HopSeconds
 import features.outbound.model.validateGeckoPacketSizes
 import kotlinx.serialization.json.JsonObject
-import utils.ShareUriEndpoint
 import utils.booleanOrFalse
-import utils.buildShareUri
-import utils.encodeShareComponent
 import utils.intOrZero
-import utils.isMeaningfulShareValue
 import utils.objectValue
-import utils.requireOnlyShareFields
 import utils.stringListValue
 import utils.stringOrEmpty
 import java.net.URI

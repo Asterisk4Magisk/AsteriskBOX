@@ -7,6 +7,7 @@ import engine.singbox.config.SingBoxDeprecatedConfigValidator
 import engine.singbox.config.SingBoxJson
 import engine.singbox.config.withoutObsoleteSudokuOptions
 import engine.singbox.isNonNegativeSingBoxDuration
+import engine.singbox.normalizeCertificateFingerprint
 import engine.singbox.plugin.SudokuV2TableModes
 import engine.singbox.plugin.invalidSudokuField
 import engine.singbox.plugin.normalizedVlessTransport
@@ -24,7 +25,6 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
-import utils.normalizeCertificateFingerprint
 
 internal data class OutboundEditorValidationError(
     val path: String,

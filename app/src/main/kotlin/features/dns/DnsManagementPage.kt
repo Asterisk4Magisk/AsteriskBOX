@@ -5,19 +5,11 @@ package features.dns
 
 import engine.singbox.config.DnsConfigurationServerTypes
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import ui.components.AsteriskScaffold
-import androidx.compose.material3.Text
+import ui.components.AsteriskCountedTitle
 import ui.components.AsteriskTopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,10 +17,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.AppState
@@ -56,12 +46,12 @@ import app.R
 import ui.components.AsteriskInfoChip
 import ui.components.WarningConfirmDialog
 import ui.components.RuleManagementCard
+import ui.components.RuleManagementEmptyState
 import ui.components.RuleManagementGrid
 import ui.components.reorderByIds
 import ui.components.managedInboundChoices
 import ui.layout.pageContentPaddingWithCutout
 import ui.layout.pageListPadding
-import ui.theme.AsteriskMotion
 import ui.icons.AsteriskIcons as Icons
 
 @Composable
@@ -150,21 +140,12 @@ internal fun DnsManagementPage(
         topBar = {
             AsteriskTopAppBar(
                 title = {
-                    Column {
-                        Text(stringResource(R.string.settings_dns_management))
-                        val countMotion = AsteriskMotion.fastEffects<Float>()
-                        AnimatedContent(
-                            targetState = appState.dnsRules.size,
-                            transitionSpec = AsteriskMotion.fadeThrough(countMotion),
-                            label = "dns-rule-count",
-                        ) { count ->
-                            Text(
-                                text = pluralStringResource(R.plurals.dns_rule_count, count, count),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+                    AsteriskCountedTitle(
+                        title = stringResource(R.string.settings_dns_management),
+                        count = appState.dnsRules.size,
+                        countRes = R.plurals.dns_rule_count,
+                        animationLabel = "dns-rule-count",
+                    )
                 },
                 navigationIcon = {
                     IconButton(onClick = navigator::pop) {
@@ -316,7 +297,13 @@ private fun DnsRuleGrid(
                 )
             }
         },
-        emptyState = { DnsRuleEmptyState() },
+        emptyState = {
+            RuleManagementEmptyState(
+                icon = Icons.Rounded.Policy,
+                title = stringResource(R.string.dns_rules_empty),
+                summary = stringResource(R.string.dns_rules_empty_summary),
+            )
+        },
     ) { rule, isDragging, dragHandle ->
         DnsRuleCard(
             rule = rule,
@@ -329,37 +316,6 @@ private fun DnsRuleGrid(
             onEdit = { onEdit(rule) },
             onDelete = { onDelete(rule) },
             modifier = dragHandle,
-        )
-    }
-}
-
-@Composable
-private fun DnsRuleEmptyState() {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 240.dp)
-            .padding(horizontal = 28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.Policy,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(48.dp),
-        )
-        Text(
-            text = stringResource(R.string.dns_rules_empty),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 16.dp),
-        )
-        Text(
-            text = stringResource(R.string.dns_rules_empty_summary),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 6.dp),
         )
     }
 }

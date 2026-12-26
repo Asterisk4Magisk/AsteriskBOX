@@ -22,6 +22,7 @@ import engine.singbox.SingBoxSnifferProtocols
 import engine.singbox.isNonNegativeSingBoxDuration
 import engine.singbox.sanitizedSnifferProtocols
 import engine.singbox.sanitizedSnifferTimeout
+import features.settings.SettingsSwitchRow
 import features.settings.SnifferSettingsDraft
 import ui.components.AsteriskCancelButton
 import ui.components.AsteriskFilterChip
@@ -94,7 +95,7 @@ internal fun SnifferSettingsBottomSheet(
         key(show) {
             SettingsSheetContent {
                 SettingsSheetSection(title = stringResource(R.string.settings_sniffer_section_behavior)) {
-                    SwitchPreference(
+                    SettingsSwitchRow(
                         title = stringResource(R.string.settings_sniffer_enable),
                         icon = Icons.Rounded.TravelExplore,
                         summary = stringResource(R.string.settings_sniffer_enable_summary),

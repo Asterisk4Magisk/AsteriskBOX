@@ -4,8 +4,8 @@
 package features.outbound.editor
 
 import androidx.annotation.StringRes
+import engine.singbox.TlsFingerprints
 import features.outbound.model.XhttpModes
-import utils.TlsFingerprints
 
 internal enum class OutboundFieldKind {
     TEXT,

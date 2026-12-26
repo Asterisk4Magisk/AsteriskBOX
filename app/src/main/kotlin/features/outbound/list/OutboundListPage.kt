@@ -26,7 +26,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -102,6 +101,7 @@ import ui.clipboard.getPlainText
 import ui.clipboard.setPlainText
 import ui.components.AsteriskFilterChip
 import ui.components.AsteriskScaffold
+import ui.components.AsteriskCountedTitle
 import ui.components.AsteriskSearchTopAppBar
 import ui.components.AsteriskTopBarControls
 import ui.components.WarningConfirmDialog
@@ -442,21 +442,12 @@ internal fun OutboundListPage(
                     onQueryChange = { query = it },
                     placeholder = stringResource(R.string.outbound_search),
                     title = {
-                        Column {
-                            Text(stringResource(R.string.settings_outbound_management))
-                            val countEffectsMotion = AsteriskMotion.fastEffects<Float>()
-                            AnimatedContent(
-                                targetState = visibleCount,
-                                transitionSpec = AsteriskMotion.fadeThrough(countEffectsMotion),
-                                label = "outbound-count",
-                            ) { count ->
-                                Text(
-                                    text = pluralStringResource(R.plurals.outbound_count, count, count),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
+                        AsteriskCountedTitle(
+                            title = stringResource(R.string.settings_outbound_management),
+                            count = visibleCount,
+                            countRes = R.plurals.outbound_count,
+                            animationLabel = "outbound-count",
+                        )
                     },
                     navigationIcon = {
                         if (!embeddedInProxyTab) {

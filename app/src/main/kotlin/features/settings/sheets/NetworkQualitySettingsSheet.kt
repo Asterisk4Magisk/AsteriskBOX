@@ -20,6 +20,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.R
+import features.settings.SettingsSwitchRow
 import ui.components.AsteriskCancelButton
 import ui.components.AsteriskSaveButton
 import ui.icons.AsteriskIcons as Icons
@@ -135,14 +136,14 @@ internal fun NetworkQualitySettingsSheet(
                 title = stringResource(R.string.monitor_network_quality_section_options),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                    SwitchPreference(
+                    SettingsSwitchRow(
                         title = stringResource(R.string.monitor_network_quality_serial),
                         icon = Icons.Rounded.Speed,
                         summary = stringResource(R.string.monitor_network_quality_serial_summary),
                         checked = serial,
                         onCheckedChange = { serial = it },
                     )
-                    SwitchPreference(
+                    SettingsSwitchRow(
                         title = stringResource(R.string.monitor_network_quality_http3),
                         icon = Icons.Rounded.Lock,
                         summary = stringResource(R.string.monitor_network_quality_http3_summary),

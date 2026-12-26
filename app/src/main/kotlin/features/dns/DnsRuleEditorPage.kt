@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -39,6 +40,11 @@ import ui.components.EditorPagePane
 import ui.components.managedInboundChoices
 import ui.layout.EditorListItem
 import java.util.UUID
+
+private val DnsRuleSaver = Saver<SingBoxDnsRuleState, String>(
+    save = { Json.encodeToString(SingBoxDnsRuleState.serializer(), it) },
+    restore = { Json.decodeFromString(SingBoxDnsRuleState.serializer(), it) },
+)
 
 @Composable
 internal fun DnsRuleEditorPage(
@@ -69,11 +75,10 @@ internal fun DnsRuleEditorPage(
             .takeIf(serverTags::contains)
             ?: serverTags.firstOrNull().orEmpty(),
     )
-    var editorRuleJson by rememberSaveable(activeRuleId, initialDraft, resultKey) {
-        mutableStateOf(encodeDnsRule(initial))
+    var editorRule by rememberSaveable(activeRuleId, initialDraft, resultKey, stateSaver = DnsRuleSaver) {
+        mutableStateOf(initial)
     }
     val editorSessionId = rememberSaveable { UUID.randomUUID().toString() }
-    val editorRule = remember(editorRuleJson) { decodeDnsRule(editorRuleJson) }
     var childSession by rememberSaveable { mutableIntStateOf(0) }
     var childResultKey by rememberSaveable { mutableStateOf<String?>(null) }
     var saving by remember(activeRuleId) { mutableStateOf(false) }
@@ -122,20 +127,14 @@ internal fun DnsRuleEditorPage(
             return@LaunchedEffect
         }
         val saved = navigator.observeResult<SingBoxDnsRuleState>(key).first()
-        editorRuleJson = encodeDnsRule(
-            decodeDnsRule(editorRuleJson).withSavedLogicalRule(saved),
-        )
+        editorRule = editorRule.withSavedLogicalRule(saved)
         navigator.clearResult(key)
         childResultKey = null
     }
 
-    fun editChild(
-        parent: SingBoxDnsRuleState,
-        child: SingBoxDnsRuleState,
-    ) {
-        editorRuleJson = encodeDnsRule(parent)
+    fun editChild(child: SingBoxDnsRuleState) {
         childSession += 1
-        val key = "dns-rule:$editorSessionId:${parent.id}:child:${child.id}:$childSession"
+        val key = "dns-rule:$editorSessionId:${editorRule.id}:child:${child.id}:$childSession"
         childResultKey = key
         navigator.navigateForResult(
             Route.DnsRuleEdit(
@@ -198,7 +197,7 @@ internal fun DnsRuleEditorPage(
         matchResponseChoices = matchResponseChoices,
         ruleSetChoices = ruleSetChoices,
         saving = saving,
-        onEditorChange = { editorRuleJson = encodeDnsRule(it) },
+        onEditorChange = { editorRule = it },
         onDismissRequest = navigator::pop,
         onSave = ::save,
         onEditChild = ::editChild,
@@ -219,9 +218,3 @@ internal fun DnsRuleEditorPage(
         ),
     )
 }
-
-private fun encodeDnsRule(rule: SingBoxDnsRuleState): String =
-    Json.encodeToString(SingBoxDnsRuleState.serializer(), rule)
-
-private fun decodeDnsRule(encoded: String): SingBoxDnsRuleState =
-    Json.decodeFromString(SingBoxDnsRuleState.serializer(), encoded)
