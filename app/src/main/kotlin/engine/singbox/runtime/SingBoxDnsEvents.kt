@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 private sealed interface DnsCallbackUpdate {
     data object Ready : DnsCallbackUpdate
@@ -38,7 +39,7 @@ internal fun CommandClient.streamDnsEvents(token: String): Flow<DnsEventUpdate> 
 
 private fun CommandClient.dnsEventCallbacks(token: String): Flow<DnsCallbackUpdate> = callbackFlow {
     val handshake = launch {
-        delay(DnsHandshakeTimeoutMillis)
+        delay(DnsHandshakeTimeoutMillis.milliseconds)
         close(IOException("DNS events handshake timed out"))
     }
     val handler = object : DnsEventsHandler {

@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.time.Duration.Companion.milliseconds
 
 internal data class DnsMonitorTarget(
     val runMode: Int,
@@ -103,7 +104,7 @@ internal class DnsMonitorCollector(context: Context) {
                                     unpublished = true
                                     if (pendingPublish == null) {
                                         pendingPublish = launch {
-                                            delay(PublishIntervalMillis)
+                                            delay(PublishIntervalMillis.milliseconds)
                                             mutableState.value = MonitoringDnsSummary(
                                                 status = ConnectionMonitorStatus.Available,
                                                 records = records.toList(),
@@ -136,7 +137,7 @@ internal class DnsMonitorCollector(context: Context) {
                         unsupported = false,
                     )
                 }
-                delay(ReconnectDelayMillis)
+                delay(ReconnectDelayMillis.milliseconds)
             }
         }
     }

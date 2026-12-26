@@ -38,6 +38,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import ui.icons.AsteriskIcons as Icons
 
 @Composable
@@ -104,7 +106,7 @@ internal fun TailscalePage(padding: PaddingValues) {
             failures++
             failed = failures >= 3
             refreshing = !failed
-            delay(if (failed) 5_000 else 750)
+            delay(if (failed) 5.seconds else 750.milliseconds)
         }
     }
 
@@ -124,7 +126,7 @@ internal fun TailscalePage(padding: PaddingValues) {
             scope.launch {
                 try {
                     manager.setExitNode(store.state.value, session, node.tag, peerId)
-                    val confirmed = withTimeoutOrNull(10_000) {
+                    val confirmed = withTimeoutOrNull(10.seconds) {
                         snapshotFlow {
                             statuses?.any { it.tag == node.tag && it.exitNodeId == peerId } == true
                         }.first { it }

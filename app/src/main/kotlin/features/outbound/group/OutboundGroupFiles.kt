@@ -24,7 +24,7 @@ internal data class GroupImportFile(
 )
 
 internal fun Context.readGroupImportFile(uri: Uri): GroupImportFile {
-    val (content, displayName) = readImportFile(uri, "Unable to open the import file")
+    val [content, displayName] = readImportFile(uri, "Unable to open the import file")
     require(content.isNotBlank()) { "The import file is empty" }
     val groupName = displayName
         ?.substringBeforeLast('.', missingDelimiterValue = displayName)

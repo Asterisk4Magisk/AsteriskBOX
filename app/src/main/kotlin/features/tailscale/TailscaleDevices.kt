@@ -85,7 +85,7 @@ internal fun TailscaleDevices(
             .filterNot { it.id == self?.id }
             .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER, TailscalePeer::name).thenBy(TailscalePeer::id))
     }
-    val (online, offline) = remember(peers, query) {
+    val [online, offline] = remember(peers, query) {
         val search = query.trim()
         peers.filter { it.matches(search) }.partition { it.online }
     }

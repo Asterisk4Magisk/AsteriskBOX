@@ -179,7 +179,7 @@ internal fun resolveExpandableProxyLocateTarget(
     isExpanded: (SingBoxProxyGroup) -> Boolean,
 ): ProxyLocateTarget? {
     var itemIndex = 0
-    for ((group, nodes) in sections) {
+    for ([group, nodes] in sections) {
         if (group.name == targetGroupName) {
             val nodeIndex = currentNodeName
                 ?.takeIf(String::isNotBlank)
