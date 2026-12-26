@@ -29,11 +29,16 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.LocalIsWideScreen
 
+internal val LocalRailHandlesHorizontalInsets = staticCompositionLocalOf { false }
 internal val LocalSheetHandlesHorizontalInsets = staticCompositionLocalOf { false }
 
 @Composable
 private fun pageCutoutPadding(): PaddingValues =
-    if (LocalSheetHandlesHorizontalInsets.current) PaddingValues() else WindowInsets.displayCutout.asPaddingValues()
+    if (LocalRailHandlesHorizontalInsets.current || LocalSheetHandlesHorizontalInsets.current) {
+        PaddingValues()
+    } else {
+        WindowInsets.displayCutout.asPaddingValues()
+    }
 
 fun Modifier.pageReadableWidth(maxWidth: Dp = 1120.dp): Modifier = this
     .fillMaxWidth()

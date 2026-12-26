@@ -121,3 +121,17 @@ sealed interface Route : NavKey {
     data object NetworkMonitor : Route
 
 }
+
+internal val NavKey.isFullScreenEditor: Boolean
+    get() = when (this) {
+        is Route.ResourceCidrEdit,
+        Route.ConfigOverrideScript,
+        is Route.ResourceTextEdit,
+        Route.OutboundGroupCreate,
+        is Route.DnsRuleEdit,
+        is Route.SelectorEdit,
+        is Route.RouteRuleEdit,
+        is Route.OutboundEdit,
+        is Route.EndpointEdit -> true
+        else -> false
+    }

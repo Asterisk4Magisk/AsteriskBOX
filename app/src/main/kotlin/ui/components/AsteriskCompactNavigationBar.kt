@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import ui.theme.AsteriskMotion
 
-internal data class AsteriskCompactNavigationTab(
+internal data class AsteriskNavigationTab(
     val icon: ImageVector,
     val label: String,
     val selected: Boolean,
@@ -57,7 +57,7 @@ internal data class AsteriskCompactNavigationTab(
  */
 @Composable
 internal fun AsteriskCompactNavigationBar(
-    tabs: List<AsteriskCompactNavigationTab>,
+    tabs: List<AsteriskNavigationTab>,
     modifier: Modifier = Modifier,
     trailingAction: (@Composable () -> Unit)? = null,
 ) {

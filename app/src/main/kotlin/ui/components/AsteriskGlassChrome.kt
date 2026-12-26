@@ -266,7 +266,7 @@ internal fun floatingActionContentColor(selected: Boolean): Color {
 }
 
 @Composable
-private fun floatingNavigationContentColor(selected: Boolean): Color {
+internal fun navigationItemContentColor(selected: Boolean): Color {
     val color by animateColorAsState(
         targetValue = if (selected) {
             MaterialTheme.colorScheme.primary
@@ -358,7 +358,7 @@ internal fun RowScope.AsteriskFloatingNavigationItem(
     icon: ImageVector,
     label: String,
 ) {
-    val contentColor = floatingNavigationContentColor(selected)
+    val contentColor = navigationItemContentColor(selected)
     val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier

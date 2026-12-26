@@ -15,14 +15,14 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -31,18 +31,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,6 +50,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -67,7 +64,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -91,6 +88,7 @@ import app.navigation.MainDestination
 import app.navigation.MainDestinationState
 import app.navigation.Navigator
 import app.navigation.Route
+import app.navigation.isFullScreenEditor
 import app.navigation.rememberMainDestinationState
 import engine.proxy.ProxyServiceResult
 import features.about.AboutPage
@@ -126,10 +124,11 @@ import features.singbox.SingBoxPluginPage
 import features.singbox.SingBoxProxyDestination
 import kotlinx.coroutines.launch
 import ui.components.AsteriskCompactNavigationBar
-import ui.components.AsteriskCompactNavigationTab
 import ui.components.AsteriskFloatingNavigationAction
 import ui.components.AsteriskFloatingNavigationBar
 import ui.components.AsteriskFloatingNavigationItem
+import ui.components.AsteriskNavigationRail
+import ui.components.AsteriskNavigationTab
 import ui.components.AsteriskScaffold
 import ui.components.asteriskNavigationSelection
 import ui.components.floatingActionChrome
@@ -137,6 +136,7 @@ import ui.components.floatingActionContentColor
 import ui.icons.AsteriskIcons as Icons
 import ui.layout.FoldAdaptiveLayout
 import ui.layout.LocalAdaptiveWindow
+import ui.layout.LocalRailHandlesHorizontalInsets
 import ui.layout.avoidFold
 import ui.layout.pageWindowPadding
 import ui.layout.rememberAdaptiveWindow
@@ -190,6 +190,8 @@ fun AppContent(
     MainScreenBackHandler(mainDestinationState, navigator)
 
     val window = rememberAdaptiveWindow()
+    // An editor hides the rail during its transition, but Home must not switch to the bottom bar.
+    val homeUsesRail by rememberUpdatedState(window.showNavigationRail)
 
     CompositionLocalProvider(
         LocalNavigator provides navigator,
@@ -214,6 +216,7 @@ fun AppContent(
                     Home(
                         padding = padding,
                         mainDestinationState = mainDestinationState,
+                        showNavigationRail = homeUsesRail,
                     )
                 }
                 entry<Route.Tailscale> {
@@ -359,10 +362,12 @@ fun AppContent(
                 entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator()),
                 entryProvider = entryProvider,
             )
-            AsteriskNavDisplay(
-                entries = entries,
-                onBack = { navigator.pop() },
-            )
+            MainNavigationLayout(mainDestinationState, navigator) {
+                AsteriskNavDisplay(
+                    entries = entries,
+                    onBack = { navigator.pop() },
+                )
+            }
 
             // Global error dialog — visible across every nav destination so the user sees the
             // diagnostic immediately on the home page after a failed proxy start, regardless of
@@ -417,12 +422,73 @@ private fun AppFoldOverview() {
 }
 
 @Composable
+private fun MainNavigationLayout(
+    mainDestinationState: MainDestinationState,
+    navigator: Navigator,
+    content: @Composable () -> Unit,
+) {
+    val window = LocalAdaptiveWindow.current
+    // Keep nested requests inside an editor full screen until the editor itself is closed.
+    val showRail = window.showNavigationRail && navigator.backStack.none { it.isFullScreenEditor }
+    val expandByDefault = window.width >= 1200.dp
+    var expanded by rememberSaveable(expandByDefault) { mutableStateOf(expandByDefault) }
+    val safeInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+    val sizeMotion = AsteriskMotion.fastSpatial<IntSize>()
+    val fadeMotion = AsteriskMotion.fastEffects<Float>()
+
+    Row(Modifier.fillMaxSize()) {
+        AnimatedVisibility(
+            visible = showRail,
+            enter = expandHorizontally(sizeMotion, expandFrom = Alignment.Start) + fadeIn(fadeMotion),
+            exit = shrinkHorizontally(sizeMotion, shrinkTowards = Alignment.Start) + fadeOut(fadeMotion),
+        ) {
+            val appState by LocalAppStateStore.current.collectAppState()
+            val focus = LocalFocusManager.current
+            AsteriskNavigationRail(
+                tabs = mainNavigationItems().map { item ->
+                    AsteriskNavigationTab(
+                        icon = item.icon,
+                        label = item.label,
+                        selected = navigator.current() == Route.Main && mainDestinationState.current == item.destination,
+                        onClick = {
+                            if (showRail) {
+                                focus.clearFocus()
+                                while (navigator.backStackSize() > 1) navigator.pop()
+                                mainDestinationState.select(item.destination)
+                            }
+                        },
+                    )
+                },
+                expanded = expanded,
+                onToggle = { expanded = !expanded },
+                serviceAction = if (appState.mainSwitchLocation == MainSwitchLocationNavigationBar) {
+                    { HomeServicePowerButton() }
+                } else null,
+            )
+        }
+
+        val insets = if (showRail) {
+            Modifier.consumeWindowInsets(safeInsets.only(WindowInsetsSides.Start))
+                .windowInsetsPadding(safeInsets.only(WindowInsetsSides.End))
+        } else Modifier
+        BoxWithConstraints(Modifier.weight(1f).fillMaxSize().then(insets).clipToBounds()) {
+            val pane = window.copy(width = maxWidth)
+            CompositionLocalProvider(
+                LocalAdaptiveWindow provides pane,
+                LocalIsWideScreen provides pane.supportsWideContent,
+                LocalRailHandlesHorizontalInsets provides showRail,
+                content = content,
+            )
+        }
+    }
+}
+
+@Composable
 private fun Home(
     padding: PaddingValues,
     mainDestinationState: MainDestinationState,
+    showNavigationRail: Boolean,
 ) {
-    val showNavigationRail = LocalAdaptiveWindow.current.showNavigationRail
-    val layoutDirection = LocalLayoutDirection.current
     val navigationItems = mainNavigationItems()
     val appState by LocalAppStateStore.current.collectAppState()
     val showServicePowerButton = appState.mainSwitchLocation == MainSwitchLocationNavigationBar
@@ -452,79 +518,37 @@ private fun Home(
     val sizeMotion = AsteriskMotion.fastSpatial<IntSize>()
     val fadeMotion = AsteriskMotion.fastEffects<Float>()
 
-    Row(Modifier.fillMaxSize()) {
-        AnimatedVisibility(
-            visible = showNavigationRail,
-            enter = expandHorizontally(sizeMotion, expandFrom = Alignment.Start) + fadeIn(fadeMotion),
-            exit = shrinkHorizontally(sizeMotion, shrinkTowards = Alignment.Start) + fadeOut(fadeMotion),
-        ) {
-            NavigationRail {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
+    AsteriskScaffold(
+        modifier = Modifier.fillMaxSize().nestedScroll(nestedScrollConnection),
+        bottomBar = {
+            AnimatedVisibility(
+                visible = !showNavigationRail,
+                enter = expandVertically(sizeMotion, expandFrom = Alignment.Bottom) + fadeIn(fadeMotion),
+                exit = shrinkVertically(sizeMotion, shrinkTowards = Alignment.Bottom) + fadeOut(fadeMotion),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .graphicsLayer {
+                            translationY = bottomBarOffsetFraction * size.height
+                            alpha = (1f - bottomBarOffsetFraction * 0.85f).coerceIn(0f, 1f)
+                        },
                 ) {
-                    if (showServicePowerButton) {
-                        HomeServicePowerButton(modifier = Modifier.padding(vertical = 12.dp))
-                    }
-                    navigationItems.forEach { item ->
-                        NavigationRailItem(
-                            selected = mainDestinationState.current == item.destination,
-                            onClick = { mainDestinationState.select(item.destination) },
-                            icon = { Icon(imageVector = item.icon, contentDescription = null) },
-                            label = { Text(item.label) },
-                        )
-                    }
+                    MainNavigationBar(
+                        navigationItems = navigationItems,
+                        mainDestinationState = mainDestinationState,
+                        navigationBarStyle = appState.navigationBarStyle,
+                        showServicePowerButton = showServicePowerButton,
+                    )
                 }
             }
-        }
-        AsteriskScaffold(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxSize()
-                .nestedScroll(nestedScrollConnection),
-            contentWindowInsets = if (showNavigationRail) {
-                WindowInsets.systemBars.union(
-                    WindowInsets.displayCutout.exclude(
-                        WindowInsets.displayCutout.only(WindowInsetsSides.Start),
-                    ),
-                )
-            } else {
-                ScaffoldDefaults.contentWindowInsets
-            },
-            bottomBar = {
-                AnimatedVisibility(
-                    visible = !showNavigationRail,
-                    enter = expandVertically(sizeMotion, expandFrom = Alignment.Bottom) + fadeIn(fadeMotion),
-                    exit = shrinkVertically(sizeMotion, shrinkTowards = Alignment.Bottom) + fadeOut(fadeMotion),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .graphicsLayer {
-                                translationY = bottomBarOffsetFraction * size.height
-                                alpha = (1f - bottomBarOffsetFraction * 0.85f).coerceIn(0f, 1f)
-                            },
-                    ) {
-                        MainNavigationBar(
-                            navigationItems = navigationItems,
-                            mainDestinationState = mainDestinationState,
-                            navigationBarStyle = appState.navigationBarStyle,
-                            showServicePowerButton = showServicePowerButton,
-                        )
-                    }
-                }
-            },
-        ) { innerPadding ->
-            MainDestinationContent(
-                padding = if (showNavigationRail) PaddingValues(top = innerPadding.calculateTopPadding()) else innerPadding,
-                mainDestinationState = mainDestinationState,
-                modifier = if (showNavigationRail) {
-                    Modifier.padding(end = innerPadding.calculateEndPadding(layoutDirection))
-                } else {
-                    Modifier.pageWindowPadding(padding)
-                },
-            )
-        }
+        },
+    ) { innerPadding ->
+        MainDestinationContent(
+            padding = if (showNavigationRail) PaddingValues(top = innerPadding.calculateTopPadding()) else innerPadding,
+            mainDestinationState = mainDestinationState,
+            modifier = if (showNavigationRail) Modifier else Modifier.pageWindowPadding(padding),
+        )
     }
 }
 
@@ -546,7 +570,7 @@ private fun MainNavigationBar(
     if (compact) {
         AsteriskCompactNavigationBar(
             tabs = navigationItems.map { item ->
-                AsteriskCompactNavigationTab(
+                AsteriskNavigationTab(
                     icon = item.icon,
                     label = item.label,
                     selected = selectedDestination == item.destination,

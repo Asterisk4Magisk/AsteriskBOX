@@ -74,7 +74,9 @@
     <string name="string_list_pending_value">请先完成当前值的添加或编辑，再保存</string>
 
     <!-- Navigation -->
+    <string name="nav_collapse_sidebar">收起侧栏</string>
     <string name="nav_dashboard">首页</string>
+    <string name="nav_expand_sidebar">展开侧栏</string>
     <string name="nav_groups">分组</string>
     <string name="nav_proxies">代理</string>
 

@@ -80,7 +80,9 @@
     <string name="string_list_pending_value">Finish adding or editing this value before saving</string>
 
     <!-- Navigation -->
+    <string name="nav_collapse_sidebar">Collapse sidebar</string>
     <string name="nav_dashboard">Home</string>
+    <string name="nav_expand_sidebar">Expand sidebar</string>
     <string name="nav_groups">Groups</string>
     <string name="nav_proxies">Proxies</string>
 
