@@ -10,6 +10,7 @@ import app.SingBoxRouteRuleActionResolve
 import app.SingBoxRouteRuleLogicalModeOr
 import app.SingBoxRouteRuleState
 import app.SingBoxRouteRuleTypeLogical
+import app.modes.RunModeVpnService
 import app.sanitizedRouteNetworkTypes
 import engine.singbox.isNonNegativeSingBoxDuration
 import engine.singbox.sanitizedSnifferProtocols
@@ -42,11 +43,13 @@ internal data class SingBoxManagedRuleSet(
 internal object SingBoxRouteCompiler {
     fun compile(
         appState: AppState,
+        runMode: Int,
         managedRuleSets: List<SingBoxManagedRuleSet>,
         availableOutboundTags: Set<String>,
         dnsEnabled: Boolean,
         defaultDomainResolver: String?,
     ): JsonObject {
+        val vpn = runMode == RunModeVpnService
         val finalOutbound = resolveRouteFinal(appState, availableOutboundTags)
         val networkStrategy = appState.routeDefaultNetworkStrategy
             .trim()
@@ -109,9 +112,9 @@ internal object SingBoxRouteCompiler {
                 if (defaultDomainResolver != null) {
                     put("default_domain_resolver", JsonPrimitive(defaultDomainResolver))
                 }
-                if (appState.routeAutoDetectInterface) {
+                if (vpn || appState.routeAutoDetectInterface) {
                     put("auto_detect_interface", JsonPrimitive(true))
-                    if (appState.routeOverrideAndroidVpn) {
+                    if (!vpn && appState.routeOverrideAndroidVpn) {
                         put("override_android_vpn", JsonPrimitive(true))
                     }
                     if (networkStrategy.isNotEmpty()) {

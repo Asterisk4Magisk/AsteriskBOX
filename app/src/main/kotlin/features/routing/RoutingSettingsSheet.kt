@@ -63,12 +63,13 @@ internal fun RoutingSettingsEntryCard(
 internal fun RoutingSettingsSheet(
     show: Boolean,
     initialDraft: RoutingSettingsDraft,
+    isVpnServiceMode: Boolean,
     saving: Boolean,
     onDismiss: () -> Unit,
     onSave: (RoutingSettingsDraft) -> Unit,
 ) {
     var draft by remember { mutableStateOf(initialDraft) }
-    LaunchedEffect(show) {
+    LaunchedEffect(show, isVpnServiceMode) {
         if (show) draft = initialDraft
     }
 
@@ -91,41 +92,43 @@ internal fun RoutingSettingsSheet(
         },
     ) {
         SettingsSheetContent {
-            RoutingSettingsSectionTitle(
-                stringResource(R.string.routing_settings_section_interface),
-            )
-            SettingsSectionCard(
-                modifier = Modifier.padding(horizontal = 16.dp),
-            ) {
-                SettingsSwitchRow(
-                    title = routingSettingLabel(
-                        R.string.routing_settings_auto_detect_interface,
-                        "auto_detect_interface",
-                    ),
-                    summary = stringResource(
-                        R.string.routing_settings_auto_detect_interface_summary,
-                    ),
-                    icon = Icons.Rounded.SettingsInputComponent,
-                    checked = draft.routeAutoDetectInterface,
-                    onCheckedChange = { checked ->
-                        draft = draft.copy(routeAutoDetectInterface = checked)
-                    },
+            if (!isVpnServiceMode) {
+                RoutingSettingsSectionTitle(
+                    stringResource(R.string.routing_settings_section_interface),
                 )
-                SettingsSwitchRow(
-                    title = routingSettingLabel(
-                        R.string.routing_settings_override_android_vpn,
-                        "override_android_vpn",
-                    ),
-                    summary = stringResource(
-                        R.string.routing_settings_override_android_vpn_summary,
-                    ),
-                    icon = Icons.Rounded.VpnLock,
-                    checked = draft.routeOverrideAndroidVpn,
-                    enabled = draft.routeAutoDetectInterface,
-                    onCheckedChange = { checked ->
-                        draft = draft.copy(routeOverrideAndroidVpn = checked)
-                    },
-                )
+                SettingsSectionCard(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                ) {
+                    SettingsSwitchRow(
+                        title = routingSettingLabel(
+                            R.string.routing_settings_auto_detect_interface,
+                            "auto_detect_interface",
+                        ),
+                        summary = stringResource(
+                            R.string.routing_settings_auto_detect_interface_summary,
+                        ),
+                        icon = Icons.Rounded.SettingsInputComponent,
+                        checked = draft.routeAutoDetectInterface,
+                        onCheckedChange = { checked ->
+                            draft = draft.copy(routeAutoDetectInterface = checked)
+                        },
+                    )
+                    SettingsSwitchRow(
+                        title = routingSettingLabel(
+                            R.string.routing_settings_override_android_vpn,
+                            "override_android_vpn",
+                        ),
+                        summary = stringResource(
+                            R.string.routing_settings_override_android_vpn_summary,
+                        ),
+                        icon = Icons.Rounded.VpnLock,
+                        checked = draft.routeOverrideAndroidVpn,
+                        enabled = draft.routeAutoDetectInterface,
+                        onCheckedChange = { checked ->
+                            draft = draft.copy(routeOverrideAndroidVpn = checked)
+                        },
+                    )
+                }
             }
 
             AnimatedVisibility(

@@ -58,6 +58,7 @@ import app.SingBoxRouteRuleTypeLogical
 import app.collectAppState
 import app.managedInboundTags
 import app.managedRuleSetChoices
+import app.modes.RunModeVpnService
 import app.selectablePreferredByRouteEndpoints
 import engine.singbox.singBoxRuleMatcherValueError
 import app.selectableManagedOutbounds
@@ -235,6 +236,7 @@ internal fun RoutingManagementPage(
         RoutingSettingsSheet(
             show = editingRouteSettings,
             initialDraft = appState.toRoutingSettingsDraft(),
+            isVpnServiceMode = appState.runMode == RunModeVpnService,
             saving = savingRouteSettings,
             onDismiss = { editingRouteSettings = false },
             onSave = { saved ->
