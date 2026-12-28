@@ -8,6 +8,7 @@ import android.content.pm.ApplicationInfo
 import android.os.Build
 import engine.singbox.plugin.PluginEnvelopeFileName
 import features.logs.AndroidAppLogger
+import features.resources.runtime.singBoxResourceFilesDir
 import io.nekohasekai.libbox.CommandServer
 import io.nekohasekai.libbox.CommandServerHandler
 import io.nekohasekai.libbox.OverrideOptions
@@ -28,7 +29,7 @@ internal object AndroidLibboxRuntime {
         if (initialized) return
 
         val appContext = context.applicationContext
-        val baseDir = File(appContext.filesDir, "sing-box").apply { mkdirs() }
+        val baseDir = appContext.singBoxResourceFilesDir().apply { mkdirs() }
         val workingDir = File(baseDir, "runtime").apply { mkdirs() }
         val tempDir = File(appContext.cacheDir, "sing-box").apply { mkdirs() }
         val debuggable = appContext.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0

@@ -4,6 +4,7 @@
 package features.logs
 
 import android.content.Context
+import features.resources.runtime.singBoxResourceFilesDir
 import java.io.File
 
 internal fun Context.androidCoreLogErrorFile(): File {
@@ -15,9 +16,7 @@ internal fun Context.androidAppLogcatFile(): File {
 }
 
 private fun Context.androidSingBoxLogDirectory(): File {
-    return File(filesDir, AndroidSingBoxLogDirectoryPath).apply {
+    return File(singBoxResourceFilesDir(), "logs").apply {
         mkdirs()
     }
 }
-
-private const val AndroidSingBoxLogDirectoryPath = "sing-box/logs"

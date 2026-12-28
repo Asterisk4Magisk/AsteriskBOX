@@ -6,6 +6,7 @@ package engine.vpn
 import android.content.Context
 import engine.proxy.LocalProxyOptions
 import features.logs.AndroidAppLogger
+import features.resources.runtime.singBoxResourceFilesDir
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -189,5 +190,5 @@ internal object VpnSession {
             .put(KeyPassword, password)
     }
 
-    private fun file(context: Context): File = File(File(context.filesDir, "sing-box"), FileName)
+    private fun file(context: Context): File = File(context.singBoxResourceFilesDir(), FileName)
 }
