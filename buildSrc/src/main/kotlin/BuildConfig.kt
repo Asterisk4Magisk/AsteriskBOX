@@ -13,7 +13,7 @@ object ProjectConfig {
     const val VERSION_NAME = "1.2.8-dev"
     const val PACKAGE_NAME = "org.asterisk.zcc.abox"
     const val ASTERISKD_VERSION = "v2.5.10"
-    const val BPF2SOCKS_VERSION = "v1.2.9"
+    const val BPF2SOCKS_VERSION = "v1.2.10"
     const val BPF_MATCHER_VERSION = "v1.0.4"
     const val ENHANCE_VERSION = "v1.0.13"
     const val ANDROID_LIB_BOX_LITE_VERSION = "v1.15.0-beta.6-reF1nd-android.1"
