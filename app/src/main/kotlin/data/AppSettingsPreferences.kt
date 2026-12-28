@@ -298,9 +298,9 @@ internal class AppSettingsPreferences(
                 },
                 defaults.tunBypassRuleSetTags,
             ),
-            enableRootDeepSleep = preferences.getBoolean(
-                KeyEnableRootDeepSleep,
-                defaults.enableRootDeepSleep,
+            enableRootSleepSupport = preferences.getBoolean(
+                KeyEnableRootSleepSupport,
+                defaults.enableRootSleepSupport,
             ),
             enableRootFakeIcmp = preferences.getBoolean(
                 KeyEnableRootFakeIcmp,
@@ -569,7 +569,7 @@ internal const val KeyEbpfLocalDnsMode = "ebpf_local_dns_mode"
 internal const val KeyEbpfSharedDnsMode = "ebpf_shared_dns_mode"
 internal const val KeyTunBypassRuleSetTags = "tun_bypass_rule_set_tags"
 private const val LegacyKeyEbpfBypassRuleSetTags = "ebpf_bypass_rule_set_tags"
-internal const val KeyEnableRootDeepSleep = "enable_root_deep_sleep"
+internal const val KeyEnableRootSleepSupport = "enable_root_sleep_support"
 internal const val KeyEnableRootFakeIcmp = "enable_root_fake_icmp"
 internal const val KeyEnableRootIpv6Disabler = "enable_root_ipv6_disabler"
 internal const val KeySocks5ProxyPort = "socks5_proxy_port"

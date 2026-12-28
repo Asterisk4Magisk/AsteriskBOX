@@ -178,7 +178,7 @@ data class AppState(
     val ebpfLocalDnsMode: String = DefaultEbpfDnsMode,
     val ebpfSharedDnsMode: String = DefaultEbpfDnsMode,
     val tunBypassRuleSetTags: List<String> = emptyList(),
-    val enableRootDeepSleep: Boolean = false,
+    val enableRootSleepSupport: Boolean = false,
     val enableRootFakeIcmp: Boolean = false,
     val enableRootIpv6Disabler: Boolean = false,
     val socks5ProxyPort: String = DefaultRootSocks5Port.toString(),

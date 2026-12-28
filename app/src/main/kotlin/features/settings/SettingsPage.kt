@@ -471,7 +471,7 @@ private fun SettingsContent(
                     enableRootEbpfPrivateAddressBypass = appState.enableRootEbpfPrivateAddressBypass,
                     tunBypassRuleSetsSummary = tunBypassRuleSetsSummary,
                     enableIpv6 = appState.enableIpv6,
-                    enableRootDeepSleep = appState.enableRootDeepSleep,
+                    enableRootSleepSupport = appState.enableRootSleepSupport,
                     enableRootFakeIcmp = appState.enableRootFakeIcmp,
                     enableRootIpv6Disabler = appState.enableRootIpv6Disabler,
                     externalInterfacesSummary = externalInterfacesSummary,
@@ -586,8 +586,8 @@ private fun SettingsContent(
                     onOpenTunBypassRuleSets = {
                         sheetState.openTunBypassRuleSets(appState)
                     },
-                    onEnableRootDeepSleepChange = { enabled ->
-                        updateAppState { state -> state.copy(enableRootDeepSleep = enabled) }
+                    onEnableRootSleepSupportChange = { enabled ->
+                        updateAppState { state -> state.copy(enableRootSleepSupport = enabled) }
                     },
                     onEnableRootFakeIcmpChange = { enabled ->
                         updateAppState { state -> state.copy(enableRootFakeIcmp = enabled) }

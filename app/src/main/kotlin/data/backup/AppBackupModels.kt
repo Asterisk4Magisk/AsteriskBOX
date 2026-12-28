@@ -135,7 +135,7 @@ internal data class AppBackupSettings(
     @SerialName("ebpfBypassRuleSetTags")
     val legacyEbpfBypassRuleSetTags: List<String> = emptyList(),
     val tunBypassRuleSetTags: List<String>? = null,
-    val enableRootDeepSleep: Boolean = BackupDefaults.enableRootDeepSleep,
+    val enableRootSleepSupport: Boolean = BackupDefaults.enableRootSleepSupport,
     val enableRootFakeIcmp: Boolean = BackupDefaults.enableRootFakeIcmp,
     val enableRootIpv6Disabler: Boolean = BackupDefaults.enableRootIpv6Disabler,
     val socks5ProxyPort: String = BackupDefaults.socks5ProxyPort,
