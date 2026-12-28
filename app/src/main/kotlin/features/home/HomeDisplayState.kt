@@ -13,12 +13,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-internal enum class HomeServiceStatus {
-    Enabled,
-    Disabled,
-    Error,
-}
-
 internal enum class HomeNetworkRowKind {
     Ipv4,
     Ipv6,
@@ -30,7 +24,7 @@ internal data class HomeNetworkRow(
 )
 
 internal data class HomeControllerState(
-    val serviceStatus: HomeServiceStatus,
+    val serviceEnabled: Boolean,
     val runMode: Int,
     val singBoxMode: Int,
 )
@@ -41,10 +35,7 @@ internal data class HomeNetworkActivityState(
     val uploadBytesPerSecond: Long?,
     val downloadBytesPerSecond: Long?,
     val networkSamples: List<SingBoxTrafficSample>,
-) {
-    val hasNetworkSamples: Boolean
-        get() = networkSamples.isNotEmpty()
-}
+)
 
 internal data class HomeMonitoringOverviewState(
     val serviceRunning: Boolean,
@@ -59,7 +50,7 @@ internal data class HomeMonitoringOverviewState(
 internal fun buildHomeControllerState(
     appState: AppState,
 ): HomeControllerState = HomeControllerState(
-    serviceStatus = if (appState.proxyRunning) HomeServiceStatus.Enabled else HomeServiceStatus.Disabled,
+    serviceEnabled = appState.proxyRunning,
     runMode = appState.runMode,
     singBoxMode = appState.singBoxMode,
 )
