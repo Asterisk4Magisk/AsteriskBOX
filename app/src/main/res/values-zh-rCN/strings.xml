@@ -45,7 +45,7 @@
     <string name="common_export_to_clipboard">导出到剪贴板</string>
     <string name="common_failed">失败</string>
     <string name="common_import_from_clipboard">从剪贴板导入</string>
-    <string name="common_merge_import">合并导入</string>
+    <string name="common_merge">合并</string>
     <string name="common_more">更多</string>
     <string name="common_more_actions">更多操作</string>
     <string name="common_no_matches">无匹配结果</string>
@@ -53,7 +53,6 @@
     <string name="common_ok">确定</string>
     <string name="common_remarks">别名</string>
     <string name="common_replace">替换</string>
-    <string name="common_replace_existing">替换现有</string>
     <string name="common_restore">恢复</string>
     <string name="common_retry">重试</string>
     <string name="common_save">保存</string>
@@ -64,10 +63,9 @@
     <string name="common_unknown">未知</string>
     <string name="common_update">更新</string>
     <string name="editor_switch_cancel">继续编辑</string>
-    <string name="editor_switch_discard">放弃修改并切换</string>
-    <string name="editor_switch_save">保存并切换</string>
-    <string name="editor_switch_unsaved_message">切换到其他条目前，请保存或放弃当前修改。</string>
-    <string name="editor_switch_unsaved_title">有未保存的修改</string>
+    <string name="editor_switch_discard">放弃</string>
+    <string name="editor_switch_unsaved_message">未保存的修改将丢失。</string>
+    <string name="editor_switch_unsaved_title">切换条目？</string>
     <string name="string_list_empty">还没有添加条目</string>
     <string name="string_list_item_empty">条目不能为空</string>
     <string name="string_list_line_error">第 %1$d 行：%2$s</string>
@@ -1447,7 +1445,7 @@
     <string name="proxy_app_list_help_global">全应用模式：所有应用均使用代理。</string>
     <string name="proxy_app_list_help_title">分应用代理模式</string>
     <string name="proxy_app_list_help_whitelist">白名单模式：仅名单中的应用使用代理，其他应用均不使用代理。</string>
-    <string name="proxy_app_list_import_clipboard_message">检测到 {count} 个应用，请选择导入方式</string>
+    <string name="proxy_app_list_import_clipboard_message">检测到 {count} 个应用</string>
     <string name="proxy_app_list_import_clipboard_title">导入应用名单</string>
     <string name="proxy_app_list_import_invalid_entry">应用名单条目无效</string>
     <string name="proxy_app_list_import_invalid_user">应用用户 ID 无效</string>

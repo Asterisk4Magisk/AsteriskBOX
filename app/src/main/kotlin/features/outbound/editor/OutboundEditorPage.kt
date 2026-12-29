@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -30,7 +29,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import app.LocalAppServices
 import app.LocalAppStateStore
 import app.LocalIsWideScreen
@@ -48,6 +46,7 @@ import features.settings.SettingsDropdownRow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import ui.clipboard.setPlainText
+import ui.components.AsteriskAlertDialog
 import ui.components.AsteriskCodeActionButton
 import ui.components.EditorPageScaffold
 import ui.components.localizedLabel
@@ -319,20 +318,22 @@ internal fun OutboundEditorPage(
         }
     }
     pendingSwitchId?.let { targetId ->
-        AlertDialog(
+        AsteriskAlertDialog(
             onDismissRequest = { if (!saving) pendingSwitchId = null },
-            properties = DialogProperties(dismissOnBackPress = !saving, dismissOnClickOutside = !saving),
-            title = { Text(stringResource(R.string.editor_switch_unsaved_title)) },
+            dismissible = !saving,
+            title = stringResource(R.string.editor_switch_unsaved_title),
             text = { Text(stringResource(R.string.editor_switch_unsaved_message)) },
             confirmButton = {
                 TextButton(onClick = { save(targetId) }, enabled = !saving) {
-                    Text(stringResource(R.string.editor_switch_save))
+                    Text(stringResource(R.string.common_save))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { pendingSwitchId = null }, enabled = !saving) {
-                    Text(stringResource(R.string.editor_switch_cancel))
+                    Text(stringResource(R.string.common_cancel))
                 }
+            },
+            alternativeButton = {
                 TextButton(
                     onClick = {
                         pendingSwitchId = null

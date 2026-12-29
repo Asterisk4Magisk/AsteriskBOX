@@ -48,7 +48,7 @@
     <string name="common_import_from_clipboard">Import from clipboard</string>
     <string name="common_ipv4" translatable="false">IPv4</string>
     <string name="common_ipv6" translatable="false">IPv6</string>
-    <string name="common_merge_import">Merge import</string>
+    <string name="common_merge">Merge</string>
     <string name="common_more">More</string>
     <string name="common_more_actions">More actions</string>
     <string name="common_no_matches">No matches</string>
@@ -57,7 +57,6 @@
     <string name="common_progress_count" translatable="false">%1$d/%2$d</string>
     <string name="common_remarks">Remarks</string>
     <string name="common_replace">Replace</string>
-    <string name="common_replace_existing">Replace existing</string>
     <string name="common_restore">Restore</string>
     <string name="common_retry">Retry</string>
     <string name="common_save">Save</string>
@@ -70,10 +69,9 @@
     <string name="common_unknown">Unknown</string>
     <string name="common_update">Update</string>
     <string name="editor_switch_cancel">Keep editing</string>
-    <string name="editor_switch_discard">Discard and switch</string>
-    <string name="editor_switch_save">Save and switch</string>
-    <string name="editor_switch_unsaved_message">Save or discard your changes before switching to another entry.</string>
-    <string name="editor_switch_unsaved_title">Unsaved changes</string>
+    <string name="editor_switch_discard">Discard</string>
+    <string name="editor_switch_unsaved_message">Unsaved changes will be lost.</string>
+    <string name="editor_switch_unsaved_title">Switch entries?</string>
     <string name="string_list_empty">No entries added</string>
     <string name="string_list_item_empty">Entry cannot be empty</string>
     <string name="string_list_line_error">Line %1$d: %2$s</string>
@@ -1535,7 +1533,7 @@
     <string name="proxy_app_list_help_global">All-app mode: every app uses the proxy.</string>
     <string name="proxy_app_list_help_title">App proxy modes</string>
     <string name="proxy_app_list_help_whitelist">Whitelist mode: only apps on the whitelist use the proxy; everything else bypasses it.</string>
-    <string name="proxy_app_list_import_clipboard_message">Detected {count} apps. Choose how to import.</string>
+    <string name="proxy_app_list_import_clipboard_message">{count} detected</string>
     <string name="proxy_app_list_import_clipboard_title">Import app list</string>
     <string name="proxy_app_list_import_invalid_entry">Invalid app list entry</string>
     <string name="proxy_app_list_import_invalid_user">Invalid app user ID</string>
