@@ -126,6 +126,7 @@ internal class AndroidLibboxPlatformInterface(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             builder.setMetered(false)
         }
+        if (config.allowBypass) builder.allowBypass()
         (inet4Addresses + inet6Addresses).forEach { prefix ->
             builder.addAddress(prefix.address, prefix.prefix)
         }

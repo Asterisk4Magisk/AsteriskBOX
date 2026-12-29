@@ -157,6 +157,10 @@ internal class AppSettingsPreferences(
                 KeyEnableVpnPrivateAddressBypass,
                 defaults.enableVpnPrivateAddressBypass,
             ),
+            enableVpnAppBypass = preferences.getBoolean(
+                KeyEnableVpnAppBypass,
+                defaults.enableVpnAppBypass,
+            ),
             enableVpnAppendHttpProxy = preferences.getBoolean(
                 KeyEnableVpnAppendHttpProxy,
                 defaults.enableVpnAppendHttpProxy,
@@ -514,6 +518,7 @@ internal const val KeyLocalProxyListenAllInterfaces = "local_proxy_listen_all_in
 internal const val KeyLocalProxyUsername = "local_proxy_username"
 internal const val KeyLocalProxyPassword = "local_proxy_password"
 internal const val KeyEnableVpnPrivateAddressBypass = "enable_vpn_private_address_bypass"
+internal const val KeyEnableVpnAppBypass = "enable_vpn_app_bypass"
 internal const val KeyEnableVpnAppendHttpProxy = "enable_vpn_append_http_proxy"
 internal const val KeyEnableVpnHevTun = "enable_vpn_hev_tun"
 internal const val KeyTunMtu = "tun_mtu"
