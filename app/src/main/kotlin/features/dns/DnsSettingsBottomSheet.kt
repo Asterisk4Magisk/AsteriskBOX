@@ -2063,6 +2063,7 @@ private fun dnsRuleMatcherLabelResource(field: String): Int = when (field) {
     "wifi_ssid" -> R.string.rule_matcher_wifi_ssid
     "wifi_bssid" -> R.string.rule_matcher_wifi_bssid
     "match_response" -> R.string.settings_dns_matcher_match_response
+    "ip_match_ptr" -> R.string.settings_dns_matcher_ip_match_ptr
     "ip_cidr" -> R.string.settings_dns_matcher_ip_cidr
     "ip_is_private" -> R.string.settings_dns_matcher_ip_is_private
     "ip_accept_any" -> R.string.settings_dns_matcher_ip_accept_any

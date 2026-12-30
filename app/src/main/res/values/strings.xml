@@ -1073,9 +1073,10 @@
     <string name="settings_dns_logical_invalid_condition">Every condition must contain a valid matcher.</string>
     <string name="settings_dns_management">DNS management</string>
     <string name="settings_dns_match_response_unavailable">No evaluation result selected</string>
-    <string name="settings_dns_matcher_ip_accept_any">Response contains an IP address</string>
-    <string name="settings_dns_matcher_ip_cidr">Response IP CIDRs</string>
-    <string name="settings_dns_matcher_ip_is_private">Private response IP</string>
+    <string name="settings_dns_matcher_ip_accept_any">Any IP address</string>
+    <string name="settings_dns_matcher_ip_cidr">IP CIDRs</string>
+    <string name="settings_dns_matcher_ip_is_private">Private IP address</string>
+    <string name="settings_dns_matcher_ip_match_ptr">Match the IP in a PTR query</string>
     <string name="settings_dns_matcher_match_response">Match response</string>
     <string name="settings_dns_matcher_query_client_subnet">Query client subnet</string>
     <string name="settings_dns_matcher_query_dnssec">Query requests DNSSEC</string>
@@ -1097,14 +1098,14 @@
     <string name="settings_dns_prefer_go">Prefer Go resolver</string>
     <string name="settings_dns_resolved_service">Resolved service</string>
     <string name="settings_dns_response_code">Response code</string>
-    <string name="settings_dns_response_ip_match_summary">Select an evaluated response to match its addresses.</string>
+    <string name="settings_dns_response_ip_match_summary">Match IP addresses in an evaluated response or a PTR query.</string>
     <string name="settings_dns_rewrite_ttl">Rewrite TTL (optional)</string>
     <string name="settings_dns_rule_map_values_summary">Add entries as name=address,address</string>
     <string name="settings_dns_rule_match">Match</string>
     <string name="settings_dns_rule_match_all">Matches all requests</string>
     <string name="settings_dns_rule_match_pair">%1$s + %2$s</string>
     <string name="settings_dns_rule_match_summary">%1$s: %2$s</string>
-    <string name="settings_dns_rule_section_response">Response</string>
+    <string name="settings_dns_rule_section_response">IP addresses and responses</string>
     <string name="settings_dns_rule_timeout">Rule timeout (optional)</string>
     <string name="settings_dns_rule_value_invalid">Invalid match value</string>
     <string name="settings_dns_search_domain_match_summary">Enter full search domains. Case and trailing dots are ignored. Each selected server must match at least one value.</string>

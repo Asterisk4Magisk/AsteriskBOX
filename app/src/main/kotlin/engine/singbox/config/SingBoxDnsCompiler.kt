@@ -43,6 +43,7 @@ internal val DnsRuleBooleanMatchers = setOf(
     "query_dnssec",
     "source_ip_is_private",
     "network_is_expensive",
+    "ip_match_ptr",
     "ip_is_private",
     "ip_accept_any",
 )
@@ -159,7 +160,7 @@ internal fun SingBoxDnsRuleState.hasValidDnsRuleStructure(
                 }
         }
         SingBoxDnsRuleTypeDefault ->
-            (!nested || hasDefaultDnsMatchers()) && hasValidDnsResponseIpMatchers()
+            (!nested || hasDefaultDnsMatchers()) && hasValidDnsAddressMatchers()
         else -> false
     }
 }
@@ -175,20 +176,25 @@ private fun compileManagedDnsRules(rules: List<SingBoxDnsRuleState>): List<JsonO
         }
         .map(SingBoxDnsRuleState::toJson)
 
-private fun SingBoxDnsRuleState.hasValidDnsResponseIpMatchers(): Boolean {
-    val hasResponseIpMatcher = matches.any { match ->
-        when (match.field) {
-            "ip_cidr" -> match.values.isNotEmpty()
-            "ip_is_private", "ip_accept_any" -> match.values.any { it == "true" }
-            else -> false
-        }
-    }
-    // Address filters without match_response use the deprecated legacy DNS path.
-    return !hasResponseIpMatcher || matches.any { match ->
+private fun SingBoxDnsRuleState.hasValidDnsAddressMatchers(): Boolean {
+    val matchResponse = matches.any { match ->
         match.field == "match_response" && match.values.singleOrNull()?.let { value ->
             value.isNotBlank() && (match.encodeAsString || value != "false")
         } == true
     }
+    val matchPtr = matches.any { it.field == "ip_match_ptr" && it.values.singleOrNull() == "true" }
+    if (matchResponse) return !matchPtr
+    if (matches.any { it.field.startsWith("response_") && it.values.isNotEmpty() }) return false
+    val hasIpMatcher = matches.any { match ->
+        when (match.field) {
+            "ip_cidr" -> match.values.isNotEmpty()
+            "ip_is_private", "ip_accept_any" -> "true" in match.values
+            else -> false
+        }
+    }
+    // ip_match_ptr supplies an address to matchers. On its own it would match every query.
+    if (matchPtr) return hasIpMatcher || matches.any { it.field == "rule_set" && it.values.isNotEmpty() }
+    return !hasIpMatcher
 }
 
 private fun SingBoxDnsRuleState.hasDefaultDnsMatchers(): Boolean =

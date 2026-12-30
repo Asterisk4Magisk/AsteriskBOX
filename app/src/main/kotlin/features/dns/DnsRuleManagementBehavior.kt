@@ -64,10 +64,11 @@ internal val DnsRuleMatcherGroups = listOf(
     ),
     listOf(
         "match_response",
-        "response_rcode",
+        "ip_match_ptr",
         "ip_is_private",
         "ip_accept_any",
         "ip_cidr",
+        "response_rcode",
         "response_answer",
         "response_ns",
         "response_extra",
@@ -154,6 +155,10 @@ internal fun SingBoxDnsRuleState.withDnsRuleMatchValues(
         .associateBy(SingBoxDnsRuleMatchState::field)
         .toMutableMap()
     if (normalizedValues.isNotEmpty()) {
+        when (field) {
+            "ip_match_ptr" -> if (normalizedValues.singleOrNull() == "true") valuesByField.remove("match_response")
+            "match_response" -> valuesByField.remove("ip_match_ptr")
+        }
         valuesByField[field] = SingBoxDnsRuleMatchState(
             field = field,
             values = normalizedValues,

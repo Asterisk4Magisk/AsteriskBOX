@@ -1019,9 +1019,10 @@
     <string name="settings_dns_logical_invalid_condition">每个条件都必须包含有效的匹配项。</string>
     <string name="settings_dns_management">DNS 管理</string>
     <string name="settings_dns_match_response_unavailable">未选择评估结果</string>
-    <string name="settings_dns_matcher_ip_accept_any">响应包含 IP 地址</string>
-    <string name="settings_dns_matcher_ip_cidr">响应 IP 网段</string>
-    <string name="settings_dns_matcher_ip_is_private">响应 IP 为私有地址</string>
+    <string name="settings_dns_matcher_ip_accept_any">任意 IP 地址</string>
+    <string name="settings_dns_matcher_ip_cidr">IP 网段</string>
+    <string name="settings_dns_matcher_ip_is_private">私有 IP 地址</string>
+    <string name="settings_dns_matcher_ip_match_ptr">匹配 PTR 查询中的 IP 地址</string>
     <string name="settings_dns_matcher_match_response">匹配响应</string>
     <string name="settings_dns_matcher_query_client_subnet">查询客户端子网</string>
     <string name="settings_dns_matcher_query_dnssec">查询请求 DNSSEC</string>
@@ -1043,14 +1044,14 @@
     <string name="settings_dns_prefer_go">优先使用 Go 解析器</string>
     <string name="settings_dns_resolved_service">Resolved 服务</string>
     <string name="settings_dns_response_code">响应码</string>
-    <string name="settings_dns_response_ip_match_summary">请选择已评估的响应，以匹配其中的地址。</string>
+    <string name="settings_dns_response_ip_match_summary">匹配已评估的响应或 PTR 查询中的 IP 地址。</string>
     <string name="settings_dns_rewrite_ttl">重写 TTL（可选）</string>
     <string name="settings_dns_rule_map_values_summary">按「名称=地址,地址」格式添加条目</string>
     <string name="settings_dns_rule_match">匹配条件</string>
     <string name="settings_dns_rule_match_all">匹配所有请求</string>
     <string name="settings_dns_rule_match_pair">%1$s + %2$s</string>
     <string name="settings_dns_rule_match_summary">%1$s：%2$s</string>
-    <string name="settings_dns_rule_section_response">响应</string>
+    <string name="settings_dns_rule_section_response">IP 地址与响应</string>
     <string name="settings_dns_rule_timeout">规则超时时间（可选）</string>
     <string name="settings_dns_rule_value_invalid">无效的匹配值</string>
     <string name="settings_dns_search_domain_match_summary">填写完整搜索域，忽略大小写和末尾的点。每个已选服务器均须匹配至少一个值。</string>

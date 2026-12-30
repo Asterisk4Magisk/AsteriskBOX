@@ -413,6 +413,7 @@ val SingBoxDnsRuleMatchers = listOf(
     "wifi_ssid",
     "wifi_bssid",
     "match_response",
+    "ip_match_ptr",
     "response_rcode",
     "response_answer",
     "response_ns",

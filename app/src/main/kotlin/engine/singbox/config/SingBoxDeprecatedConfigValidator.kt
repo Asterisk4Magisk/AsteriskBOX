@@ -119,6 +119,7 @@ internal object SingBoxDeprecatedConfigValidator {
                 DeprecatedDnsRuleFields.forEach { field -> rejectField(item, field, itemPointer) }
                 if (
                     item["match_response"] == null &&
+                    item["ip_match_ptr"] != JsonPrimitive(true) &&
                     (item["ip_cidr"] != null || item["ip_is_private"] != null)
                 ) {
                     val field = if (item["ip_cidr"] != null) "ip_cidr" else "ip_is_private"

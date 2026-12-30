@@ -386,7 +386,7 @@ internal class AndroidLibboxPlatformInterface(
         return WIFIState(ssid, wifiInfo.bssid.orEmpty())
     }
 
-    override fun tailscaleHostname(): String = "${Build.MANUFACTURER} ${Build.MODEL}"
+    override fun deviceHostname(): String = "${Build.MANUFACTURER} ${Build.MODEL}"
 
     // Notification titles and bodies may contain profile data.
     override fun sendNotification(notification: Notification) = Unit

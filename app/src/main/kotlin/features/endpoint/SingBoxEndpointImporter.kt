@@ -185,6 +185,8 @@ internal object SingBoxEndpointImporter {
     }
 }
 
+private fun tailscaleStateDirectory(id: Int): String = "tailscale-$id"
+
 internal fun AppState.withImportedEndpoints(
     imported: List<ImportedSingBoxEndpoint>,
 ): AppState {
@@ -216,12 +218,19 @@ internal fun AppState.withImportedEndpoints(
     val dnsServerReferences = buildSet {
         addAll(dnsServers.map { server -> server.tag })
     }
+    // Persist separate identities when adding peers. Reordering or deleting another
+    // endpoint must never change which Tailscale login this endpoint uses.
+    val hasMultipleTailscaleEndpoints = endpoints.any { it.type == "tailscale" } ||
+        imported.count { it.type == "tailscale" } > 1
     val added = assigned.map { [endpoint, endpointId] ->
         val source = SingBoxJson.parseToJsonElement(endpoint.json) as? JsonObject
             ?: throw IllegalArgumentException("Endpoint must be a JSON object")
         val normalized = source.toMutableMap().apply {
             put("type", JsonPrimitive(endpoint.type))
             put("tag", JsonPrimitive(managedEndpointTag(endpointId, endpoint.remarks)))
+            if (hasMultipleTailscaleEndpoints && endpoint.type == "tailscale" && "state_directory" !in source) {
+                put("state_directory", JsonPrimitive(tailscaleStateDirectory(endpointId)))
+            }
             rewriteManagedReference(
                 field = "detour",
                 importedTagMap = importedTagMap,
@@ -258,8 +267,18 @@ internal data class EndpointImportPlan(
 internal fun AppState.planEndpointImport(
     parsed: ImportOutcome<ImportedSingBoxEndpoint>,
 ): EndpointImportPlan {
-    val existing = endpoints.mapTo(mutableSetOf()) { endpoint ->
-        importFingerprint(endpoint.type, endpoint.remarks, endpoint.json)
+    val existing = buildSet {
+        for (endpoint in endpoints) {
+            val json = SingBoxJson.parseToJsonElement(endpoint.json)
+            add(importFingerprint(endpoint.type, endpoint.remarks, json))
+            // A repeat import can omit the directory we assigned on the first import.
+            if (
+                endpoint.type == "tailscale" && json is JsonObject &&
+                json.stringOrNull("state_directory") == tailscaleStateDirectory(endpoint.id)
+            ) {
+                add(importFingerprint(endpoint.type, endpoint.remarks, JsonObject(json - "state_directory")))
+            }
+        }
     }
     val deduplicated = deduplicateImportCandidates(
         candidates = parsed.accepted.map { endpoint ->
