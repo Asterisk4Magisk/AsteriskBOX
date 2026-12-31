@@ -169,86 +169,69 @@ private fun compileOutbounds(appState: AppState, endpointTags: List<String>): Li
     ) {
         // Resolve selectors from concrete members outward until no more are emit-able.
     }
-    val customSelectorTags = managedSelectors
-        .filter { selector -> selector.type == SingBoxSelectorTypeSelector }
-        .map { selector -> selector.tag }
-        .filter(emittableManagedSelectorTags::contains)
-        .distinct()
-    val customUrlTestTags = managedSelectors
-        .filter { selector -> selector.type == SingBoxSelectorTypeUrlTest }
-        .map { selector -> selector.tag }
-        .filter(emittableManagedSelectorTags::contains)
-        .distinct()
+    val emittableSelectors = managedSelectors.filter { it.tag in emittableManagedSelectorTags }
     val globalSelectorMembers = (
         listOf(APP_DIRECT_OUTBOUND) +
             managedGroupTags +
-            customSelectorTags +
-            customUrlTestTags +
+            emittableSelectors.map(SingBoxSelectorState::tag) +
             endpointTags
         ).distinct()
+    // Keep the existing type order inside custom selectors, where it can determine failover priority.
+    val [customSelectors, customUrlTests] = emittableSelectors.partition { it.type == SingBoxSelectorTypeSelector }
     val availableCustomMembers = (
         managedGroupTags +
-            customSelectorTags +
+            customSelectors.map(SingBoxSelectorState::tag) +
             candidateSelectorTags +
-            customUrlTestTags +
+            customUrlTests.map(SingBoxSelectorState::tag) +
             candidateUrlTestTags +
             APP_DIRECT_OUTBOUND +
             APP_GLOBAL_SELECTOR +
             ordinaryCandidateTags +
             landingTags.values
         ).distinct()
-    managedSelectors
-        .asSequence()
-        .filter { selector -> selector.tag in emittableManagedSelectorTags }
-        .forEach { selector ->
-            val members = expandSelectorMemberReferences(
-                references = selector.outbounds,
-                availableMemberTags = availableCustomMembers,
-                groups = managedGroupMembers,
-                landingTags = landingTags,
-            ).filter { member -> member != selector.tag }
-            if (members.isNotEmpty()) {
-                when (selector.type) {
-                    SingBoxSelectorTypeSelector -> {
-                        outbounds += buildSelectorOutbound(
-                            tag = selector.tag,
+    emittableSelectors.forEach { selector ->
+        val members = expandSelectorMemberReferences(
+            references = selector.outbounds,
+            availableMemberTags = availableCustomMembers,
+            groups = managedGroupMembers,
+            landingTags = landingTags,
+        ).filter { member -> member != selector.tag }
+        if (members.isNotEmpty()) {
+            when (selector.type) {
+                SingBoxSelectorTypeSelector -> {
+                    outbounds += buildSelectorOutbound(
+                        tag = selector.tag,
+                        members = members,
+                        default = appState.selectorDefault(
+                            selectorTag = selector.tag,
                             members = members,
-                            default = appState.selectorDefault(
-                                selectorTag = selector.tag,
-                                members = members,
-                                fallback = selector.default.trim()
-                                    .availableSelectorMember(members, landingTags) ?: members.first(),
-                                landingTags = landingTags,
-                            ),
-                            interruptExistConnections = selector.interruptExistConnections,
-                        )
-                    }
-                    SingBoxSelectorTypeUrlTest -> {
-                        outbounds += buildUrlTestOutbound(
-                            selector = selector,
-                            members = members,
-                            appState = appState,
-                        )
-                    }
+                            fallback = selector.default.trim()
+                                .availableSelectorMember(members, landingTags) ?: members.first(),
+                            landingTags = landingTags,
+                        ),
+                        interruptExistConnections = selector.interruptExistConnections,
+                    )
+                }
+                SingBoxSelectorTypeUrlTest -> {
+                    outbounds += buildUrlTestOutbound(
+                        selector = selector,
+                        members = members,
+                        appState = appState,
+                    )
                 }
             }
         }
-    outbounds += buildJsonObject {
-        put("type", "selector")
-        put("tag", APP_GLOBAL_SELECTOR)
-        putJsonArray("outbounds") {
-            globalSelectorMembers.forEach(::add)
-        }
-        put(
-            "default",
-            appState.selectorDefault(
-                selectorTag = APP_GLOBAL_SELECTOR,
-                members = globalSelectorMembers,
-                fallback = globalSelectorMembers.first(),
-            ),
-        )
-        put("interrupt_exist_connections", true)
     }
+    outbounds += buildSelectorOutbound(
+        tag = APP_GLOBAL_SELECTOR,
+        members = globalSelectorMembers,
+        default = appState.selectorDefault(
+            selectorTag = APP_GLOBAL_SELECTOR,
+            members = globalSelectorMembers,
+            fallback = globalSelectorMembers.first(),
+        ),
+        interruptExistConnections = true,
+    )
     return outbounds
 }
 
