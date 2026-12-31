@@ -754,16 +754,10 @@ internal fun OutboundListPage(
                     }
                 }
             }
-            val dragScrollThresholdBottomPadding =
-                pageListPadding(contentPadding).calculateBottomPadding()
             OutboundPage(
                 onInteractionCountChange = onChildInteractionChange,
                 preview = preview,
-                contentPadding = pageListPadding(
-                    contentPadding = contentPadding,
-                    bottomExtra = OutboundListBaseBottomExtraDp.dp,
-                ),
-                dragScrollThresholdBottomPadding = dragScrollThresholdBottomPadding,
+                contentPadding = pageListPadding(contentPadding),
                 hasQuery = query.isNotBlank(),
                 columns = columns,
                 reorderEnabled = reorderEnabled,
