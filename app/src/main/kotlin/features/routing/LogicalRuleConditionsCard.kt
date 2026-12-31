@@ -33,6 +33,7 @@ import app.R
 import ui.components.AsteriskExpressiveCard
 import ui.components.AsteriskOverflowMenuButton
 import ui.components.EditDeleteDropdownMenu
+import ui.components.ReorderableEditorColumn
 import ui.components.ruleEditorAnimatedListContentKey
 import ui.theme.AsteriskMotion
 import ui.icons.AsteriskIcons as Icons
@@ -50,6 +51,7 @@ internal fun <T> LogicalRuleConditionsCard(
     isLogical: (T) -> Boolean,
     remarks: (T) -> String,
     summary: @Composable (T) -> String,
+    onReorder: (List<T>) -> Unit,
     onAdd: () -> Unit,
     onEdit: (T) -> Unit,
     onEnabledChange: (T, Boolean) -> Unit,
@@ -119,8 +121,13 @@ internal fun <T> LogicalRuleConditionsCard(
                                 color = MaterialTheme.colorScheme.error,
                             )
                         }
-                        visibleRules.forEachIndexed { index, child ->
+                        ReorderableEditorColumn(
+                            items = visibleRules,
+                            onReorder = onReorder,
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) { index, child, dragModifier ->
                             LogicalRuleConditionCard(
+                                modifier = dragModifier,
                                 title = remarks(child).takeIf(String::isNotBlank)
                                     ?: stringResource(R.string.routing_condition_number, index + 1),
                                 summary = summary(child),
@@ -140,6 +147,7 @@ internal fun <T> LogicalRuleConditionsCard(
 
 @Composable
 private fun LogicalRuleConditionCard(
+    modifier: Modifier,
     title: String,
     summary: String,
     enabled: Boolean,
@@ -151,7 +159,7 @@ private fun LogicalRuleConditionCard(
     var menuExpanded by remember { mutableStateOf(false) }
     AsteriskExpressiveCard(
         onClick = onEdit,
-        modifier = Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.68f),
+        modifier = modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.68f),
         // Nested inside the section card, so it stays one step below it.
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) {

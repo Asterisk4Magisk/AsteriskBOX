@@ -87,6 +87,7 @@ import ui.components.AsteriskSaveButton
 import ui.components.EditorPagePane
 import ui.components.EditorPageScaffold
 import ui.components.ReferenceSelectionCard
+import ui.components.ReorderableEditorColumn
 import ui.components.RuleEditorChipGroupCard
 import ui.components.RuleEditorChoice
 import ui.components.RuleEditorChoiceCard
@@ -406,8 +407,13 @@ internal fun DnsSettingsBottomSheet(
                             showServerEditor = true
                         },
                     ) {
-                        draft.dnsServers.forEachIndexed { index, server ->
+                        ReorderableEditorColumn(
+                            items = draft.dnsServers,
+                            onReorder = { onDraftChange(draft.copy(dnsServers = it)) },
+                            enabled = show && !saving && !showServerEditor,
+                        ) { index, server, dragModifier ->
                             DnsObjectRow(
+                                modifier = Modifier.padding(top = 6.dp).then(dragModifier),
                                 title = server.remarks.ifBlank { dnsServerTypeLabel(server.type) },
                                 summary = dnsServerSummary(server, endpointLabels, unavailableLabel),
                                 onEdit = {
@@ -1151,6 +1157,7 @@ internal fun DnsRuleEditorScaffold(
                     item(key = "logic-conditions") {
                         DnsLogicalChildrenCard(
                             rules = rule.logicalRules,
+                            onReorder = { onEditorChange(rule.copy(logicalRules = it)) },
                             onAdd = {
                                 onEditChild(SingBoxDnsRuleState(id = rule.nextLogicalDnsRuleId()))
                             },
@@ -1861,15 +1868,14 @@ private fun DnsObjectList(
 
 @Composable
 private fun DnsObjectRow(
+    modifier: Modifier,
     title: String,
     summary: String,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 6.dp),
+        modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
         shape = AsteriskShapeTokens.InnerContainer,
     ) {

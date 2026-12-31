@@ -703,6 +703,7 @@ internal fun RouteRuleEditorScaffold(
                     item(key = "logic-conditions") {
                         RouteLogicalChildrenCard(
                             rules = current.logicalRules,
+                            onReorder = { onEditorChange(current.copy(logicalRules = it)) },
                             onAdd = {
                                 onEditChild(SingBoxRouteRuleState(id = current.nextLogicalRouteRuleId()))
                             },
@@ -1213,6 +1214,7 @@ private fun RouteResolveFields(
 @Composable
 private fun RouteLogicalChildrenCard(
     rules: List<SingBoxRouteRuleState>,
+    onReorder: (List<SingBoxRouteRuleState>) -> Unit,
     onAdd: () -> Unit,
     onEdit: (SingBoxRouteRuleState) -> Unit,
     onEnabledChange: (SingBoxRouteRuleState, Boolean) -> Unit,
@@ -1221,6 +1223,7 @@ private fun RouteLogicalChildrenCard(
     LogicalRuleConditionsCard(
         rules = rules,
         stableId = SingBoxRouteRuleState::id,
+        onReorder = onReorder,
         animationLabel = "routing-logical-conditions",
         isEnabled = SingBoxRouteRuleState::enabled,
         isLogical = { rule -> rule.type == SingBoxRouteRuleTypeLogical },

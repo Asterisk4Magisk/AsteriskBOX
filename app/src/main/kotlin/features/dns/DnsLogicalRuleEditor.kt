@@ -16,6 +16,7 @@ import features.routing.LogicalRuleConditionsCard
 @Composable
 internal fun DnsLogicalChildrenCard(
     rules: List<SingBoxDnsRuleState>,
+    onReorder: (List<SingBoxDnsRuleState>) -> Unit,
     onAdd: () -> Unit,
     onEdit: (SingBoxDnsRuleState) -> Unit,
     onEnabledChange: (SingBoxDnsRuleState, Boolean) -> Unit,
@@ -24,6 +25,7 @@ internal fun DnsLogicalChildrenCard(
     LogicalRuleConditionsCard(
         rules = rules,
         stableId = SingBoxDnsRuleState::id,
+        onReorder = onReorder,
         animationLabel = "dns-logical-conditions",
         isEnabled = SingBoxDnsRuleState::enabled,
         isLogical = { rule -> rule.type == SingBoxDnsRuleTypeLogical },

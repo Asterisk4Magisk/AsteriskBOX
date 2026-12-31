@@ -39,7 +39,7 @@ import ui.theme.AsteriskShapeTokens
 internal fun <T, K> ruleEditorAnimatedListContentKey(
     items: List<T>,
     stableId: (T) -> K,
-): List<K> = items.map(stableId)
+): Set<K> = items.mapTo(mutableSetOf(), stableId)
 
 internal data class RuleEditorChoice(
     val value: String,
