@@ -88,7 +88,7 @@ internal fun outboundFieldLabelResource(label: String): Int = when (label) {
     "XDRIVE extra (JSON)" -> R.string.outbound_field_xdrive_extra
     "XHTTP extra (JSON)" -> R.string.outbound_field_xhttp_extra
     "Storage service" -> R.string.outbound_field_storage_service
-    "Remote folder" -> R.string.outbound_field_remote_folder
+    "Storage endpoint" -> R.string.outbound_field_storage_endpoint
     "Storage secrets" -> R.string.outbound_field_storage_secrets
     "XHTTP mode" -> R.string.outbound_field_xhttp_mode
     "Xray finalmask (JSON)" -> R.string.outbound_field_xray_finalmask

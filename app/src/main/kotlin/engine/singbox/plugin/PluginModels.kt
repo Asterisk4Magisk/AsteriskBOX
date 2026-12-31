@@ -71,7 +71,7 @@ internal object PluginOutbounds {
         pluginId = "vless-plugin",
         displayName = "VLESS (Xray)",
         downloadUrl = AboxPluginReleases,
-        minVersionCode = 5,
+        minVersionCode = 6,
     )
     val hysteria2 = PluginRequirement(
         outboundType = "hysteria2",

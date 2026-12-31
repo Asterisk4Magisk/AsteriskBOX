@@ -700,7 +700,7 @@
     <string name="outbound_field_reality_public_key">Reality 公钥</string>
     <string name="outbound_field_reality_short_id">Reality Short ID</string>
     <string name="outbound_field_reality_spider_x">Reality SpiderX</string>
-    <string name="outbound_field_remote_folder">远程目录</string>
+    <string name="outbound_field_storage_endpoint">存储端点</string>
     <string name="outbound_field_request_path">请求路径</string>
     <string name="outbound_field_reuse_address">复用地址</string>
     <string name="outbound_field_routing_mark">路由标记</string>

@@ -389,7 +389,7 @@ internal object ProxyUrlOutboundParser {
                     }
                 }
                 "vless" -> {
-                    putIfNotBlank("uuid", credentials.first)
+                    putIfNotBlank("uuid", authentication)
                     putIfNotBlank("flow", query.param("flow"))
                     putPacketEncoding(
                         query.param("packetEncoding", "packet_encoding"),

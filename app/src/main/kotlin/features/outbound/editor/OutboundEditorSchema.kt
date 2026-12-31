@@ -385,10 +385,10 @@ internal object OutboundEditorRegistry {
                 select(
                     "transport.service",
                     "Storage service",
-                    listOf("", "google-drive", "s3", "template", "local"),
+                    listOf("", "google-drive", "s3", "db", "template", "local"),
                     conditions = onType("xdrive"),
                 ),
-                field("transport.remote_folder", "Remote folder", conditions = onType("xdrive")),
+                field("transport.endpoint", "Storage endpoint", conditions = onType("xdrive")),
                 field(
                     "transport.secrets",
                     "Storage secrets",

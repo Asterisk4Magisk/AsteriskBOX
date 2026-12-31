@@ -78,10 +78,6 @@ internal fun JsonObject.normalizedVlessTransport(): JsonObject {
             val raw = transport.takeIf { it.hasTransportHeader() }?.updated("type", JsonPrimitive("raw"))
             return updated("transport", raw)
         }
-        "xdrive" -> {
-            if (transport.stringOrEmpty("service") != "Google Drive") return this
-            return updated("transport", transport.updated("service", JsonPrimitive("google-drive")))
-        }
         "mkcp", "kcp" -> Unit
         else -> return this
     }
@@ -129,6 +125,7 @@ internal fun JsonObject.xrayOnlyVlessTransportFeatures(): List<String> = buildLi
 }
 
 private const val XrayVisionUdp443 = "xtls-rprx-vision-udp443"
+private val VlessRouteSuffix = Regex(":[0-9a-fA-F]{4}$")
 
 /** Prefer native Vision on import unless another option already requires Xray. */
 internal fun JsonObject.withPreferredVlessImportFlow(): JsonObject {
@@ -140,6 +137,7 @@ internal fun JsonObject.withPreferredVlessImportFlow(): JsonObject {
 /** The Xray-only features [this] vless outbound uses; empty when the built-in core can run it. */
 internal fun JsonObject.xrayOnlyVlessFeatures(): List<String> = buildList {
     addAll(xrayOnlyVlessTransportFeatures())
+    if (VlessRouteSuffix.containsMatchIn(stringOrEmpty("uuid"))) add("vlessRoute")
     if (stringOrEmpty("flow") == XrayVisionUdp443) add(XrayVisionUdp443)
     val encryption = stringOrEmpty("encryption")
     if (encryption.isNotBlank() && !encryption.equals("none", ignoreCase = true)) add("VLESS Encryption")
@@ -304,7 +302,7 @@ internal fun buildVlessConfig(
                 transport.jsonObjectField("extra", tag)?.let { extra -> put("extra", extra) }
                 if (usesXdrive) {
                     copyString(transport, "service")
-                    copyString(transport, "remote_folder")
+                    copyString(transport, "endpoint")
                     val secrets = transport["secrets"].vlessXdriveSecrets()
                     if (secrets.isNotEmpty()) {
                         putJsonArray("secrets") { secrets.forEach { value -> add(value) } }

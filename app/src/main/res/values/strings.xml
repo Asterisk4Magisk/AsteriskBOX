@@ -740,7 +740,7 @@
     <string name="outbound_field_reality_public_key">Reality public key</string>
     <string name="outbound_field_reality_short_id">Reality short ID</string>
     <string name="outbound_field_reality_spider_x">Reality spider X</string>
-    <string name="outbound_field_remote_folder">Remote folder</string>
+    <string name="outbound_field_storage_endpoint">Storage endpoint</string>
     <string name="outbound_field_request_path">Request path</string>
     <string name="outbound_field_reuse_address">Reuse address</string>
     <string name="outbound_field_routing_mark">Routing mark</string>
