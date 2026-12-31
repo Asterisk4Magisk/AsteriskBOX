@@ -57,14 +57,6 @@ internal const val APP_DIRECT_OUTBOUND = ManagedDirectOutboundTag
 internal const val APP_ROOT_INBOUND = ManagedRootInboundTag
 
 internal object SingBoxConfigCompiler {
-    fun compile(
-        context: Context,
-        appState: AppState,
-        runMode: Int = appState.runMode,
-        exposePorts: Boolean = true,
-        customResourceFileOverrides: Map<Int, File> = emptyMap(),
-    ): String = compileForRuntime(context, appState, runMode, exposePorts, customResourceFileOverrides).config
-
     internal data class CompiledSingBoxConfig(
         val config: String,
         /** Plugin processes the config's plugin outbounds hand off to; empty without any. */
@@ -80,11 +72,9 @@ internal object SingBoxConfigCompiler {
     fun compileForRuntime(
         context: Context,
         appState: AppState,
-        runMode: Int = appState.runMode,
-        exposePorts: Boolean = true,
-        customResourceFileOverrides: Map<Int, File> = emptyMap(),
     ): CompiledSingBoxConfig {
-        val generated = generate(context, appState, runMode, exposePorts, customResourceFileOverrides)
+        val runMode = appState.runMode
+        val generated = generate(context, appState)
         val overridden = applySingBoxConfigOverride(
             generated, appState.enableConfigOverrideScript, appState.configOverrideScript,
         )
@@ -95,7 +85,7 @@ internal object SingBoxConfigCompiler {
         }
         // Plugin outbounds are compiled after the script so it can add them like any other outbound.
         val pluginTarget = context.pluginTarget(runMode)
-        val bridge = if (exposePorts) appState.flowMetadataPort(runMode)?.let(context::flowMetadataOptions) else null
+        val bridge = appState.flowMetadataPort(runMode)?.let(context::flowMetadataOptions)
         val reservedPorts = buildSet {
             bridge?.port?.let(::add)
             if (runMode == RunModeBpf2Socks) add(appState.bpf2SocksBridgePortValue())
@@ -112,10 +102,10 @@ internal object SingBoxConfigCompiler {
     internal fun generate(
         context: Context,
         appState: AppState,
-        runMode: Int = appState.runMode,
         exposePorts: Boolean = true,
         customResourceFileOverrides: Map<Int, File> = emptyMap(),
     ): JsonObject {
+        val runMode = appState.runMode
         val canonicalState = appState.withCanonicalManagedTagReferences()
         val filesByName = context.singBoxRuleSetFiles(canonicalState.customResourceFiles)
             .associateByTo(linkedMapOf()) { file -> file.name.lowercase() }

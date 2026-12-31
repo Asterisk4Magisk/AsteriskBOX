@@ -264,9 +264,7 @@ private fun buildPluginOutboundPlan(
             val fileName = "mieru_$socksPort.json"
             PluginOutboundPlan(
                 requirement = requirement,
-                tag = tag,
                 socksPort = socksPort,
-                mappingPort = mappingPort,
                 commandArguments = listOf("run"),
                 files = listOf(PluginFile(fileName, buildMieruConfig(outbound, tag, dialAddress, socksPort))),
                 environment = buildMap {
@@ -282,9 +280,7 @@ private fun buildPluginOutboundPlan(
             val fileName = "juicity_$socksPort.json"
             PluginOutboundPlan(
                 requirement = requirement,
-                tag = tag,
                 socksPort = socksPort,
-                mappingPort = mappingPort,
                 commandArguments = listOf("run", "-c", $$"${file:$$fileName}"),
                 files = listOf(
                     PluginFile(
@@ -319,9 +315,7 @@ private fun buildPluginOutboundPlan(
             )
             PluginOutboundPlan(
                 requirement = requirement,
-                tag = tag,
                 socksPort = socksPort,
-                mappingPort = mappingPort,
                 commandArguments = listOf("client", "--config", $$"${file:$$fileName}"),
                 files = files,
                 environment = buildMap {
@@ -334,9 +328,7 @@ private fun buildPluginOutboundPlan(
             val fileName = "sudoku_$socksPort.json"
             PluginOutboundPlan(
                 requirement = requirement,
-                tag = tag,
                 socksPort = socksPort,
-                mappingPort = mappingPort,
                 commandArguments = listOf("-c", $$"${file:$$fileName}"),
                 files = listOf(
                     PluginFile(
@@ -359,9 +351,7 @@ private fun buildPluginOutboundPlan(
             val fileName = "vless_$socksPort.json"
             PluginOutboundPlan(
                 requirement = requirement,
-                tag = tag,
                 socksPort = socksPort,
-                mappingPort = mappingPort,
                 commandArguments = listOf("-c", $$"${file:$$fileName}"),
                 files = listOf(
                     PluginFile(
@@ -384,9 +374,7 @@ private fun buildPluginOutboundPlan(
             val fileName = "naive_$socksPort.json"
             PluginOutboundPlan(
                 requirement = requirement,
-                tag = tag,
                 socksPort = socksPort,
-                mappingPort = mappingPort,
                 commandArguments = listOf($$"${file:$$fileName}"),
                 files = listOf(
                     PluginFile(
@@ -420,9 +408,7 @@ private fun buildPluginOutboundPlan(
             )
             PluginOutboundPlan(
                 requirement = requirement,
-                tag = tag,
                 socksPort = socksPort,
-                mappingPort = mappingPort,
                 commandArguments = listOf("-c", $$"${file:$$fileName}"),
                 files = files,
                 environment = emptyMap(),

@@ -4,6 +4,7 @@
 package features.outbound.editor
 
 import androidx.annotation.StringRes
+import app.SingBoxRouteNetworkTypes
 import engine.singbox.TlsFingerprints
 import features.outbound.model.XhttpModes
 
@@ -50,7 +51,6 @@ internal data class OutboundSectionSpec(
 )
 
 internal data class OutboundEditorSchema(
-    val type: String,
     val title: String,
     val sections: List<OutboundSectionSpec>,
 ) {
@@ -181,7 +181,6 @@ internal object OutboundEditorRegistry {
         transportFieldSpecs: List<OutboundFieldSpec>? = null,
         additionalQuicFields: List<OutboundFieldSpec> = emptyList(),
     ): OutboundEditorSchema = OutboundEditorSchema(
-        type = type,
         title = title,
         sections = buildList {
             add(OutboundSectionSpec(OutboundEditorSection.SERVER, serverFields()))
@@ -214,76 +213,76 @@ internal object OutboundEditorRegistry {
     )
 
     private fun serverFields() = listOf(
-        field("server", "Server", required = true),
-        field("server_port", "Server port", OutboundFieldKind.INTEGER, required = true),
+        outboundField("server", "Server", required = true),
+        outboundField("server_port", "Server port", OutboundFieldKind.INTEGER, required = true),
     )
 
     private fun tlsFields() = listOf(
-        field("tls.enabled", "TLS", OutboundFieldKind.BOOLEAN),
-        field("tls.disable_sni", "Disable SNI", OutboundFieldKind.BOOLEAN, conditions = on("tls.enabled")),
-        field("tls.server_name", "Server name", conditions = on("tls.enabled")),
-        field("tls.insecure", "Allow insecure", OutboundFieldKind.BOOLEAN, conditions = on("tls.enabled")),
-        field("tls.alpn", "ALPN", OutboundFieldKind.TEXT_LIST, conditions = on("tls.enabled")),
-        select(
+        outboundField("tls.enabled", "TLS", OutboundFieldKind.BOOLEAN),
+        outboundField("tls.disable_sni", "Disable SNI", OutboundFieldKind.BOOLEAN, conditions = on("tls.enabled")),
+        outboundField("tls.server_name", "Server name", conditions = on("tls.enabled")),
+        outboundField("tls.insecure", "Allow insecure", OutboundFieldKind.BOOLEAN, conditions = on("tls.enabled")),
+        outboundField("tls.alpn", "ALPN", OutboundFieldKind.TEXT_LIST, conditions = on("tls.enabled")),
+        outboundSelect(
             "tls.min_version",
             "Minimum TLS version",
             TlsVersions,
             conditions = on("tls.enabled"),
         ),
-        select(
+        outboundSelect(
             "tls.max_version",
             "Maximum TLS version",
             TlsVersions,
             conditions = on("tls.enabled"),
         ),
-        field(
+        outboundField(
             "tls.cipher_suites",
             "Cipher suites",
             OutboundFieldKind.MULTI_SELECT,
             options = SingBoxTlsCipherSuites,
             conditions = on("tls.enabled"),
         ),
-        field(
+        outboundField(
             "tls.curve_preferences",
             "Curve preferences",
             OutboundFieldKind.MULTI_SELECT,
             options = SingBoxTlsCurvePreferences,
             conditions = on("tls.enabled"),
         ),
-        field("tls.certificate_path", "CA certificate path", conditions = on("tls.enabled")),
-        field(
+        outboundField("tls.certificate_path", "CA certificate path", conditions = on("tls.enabled")),
+        outboundField(
             "tls.certificate",
             "CA certificate",
             OutboundFieldKind.MULTILINE,
             conditions = on("tls.enabled"),
         ),
-        field(
+        outboundField(
             "tls.certificate_public_key_sha256",
             "Certificate public key SHA-256",
             OutboundFieldKind.TEXT_LIST,
             conditions = on("tls.enabled"),
         ),
-        field("tls.client_certificate_path", "Client certificate path", conditions = on("tls.enabled")),
-        field("tls.client_key_path", "Client key path", conditions = on("tls.enabled")),
-        field(
+        outboundField("tls.client_certificate_path", "Client certificate path", conditions = on("tls.enabled")),
+        outboundField("tls.client_key_path", "Client key path", conditions = on("tls.enabled")),
+        outboundField(
             "tls.client_certificate",
             "Client certificate",
             OutboundFieldKind.MULTILINE,
             conditions = on("tls.enabled"),
         ),
-        field(
+        outboundField(
             "tls.client_key",
             "Client key",
             OutboundFieldKind.MULTILINE,
             conditions = on("tls.enabled"),
         ),
-        select(
+        outboundSelect(
             "tls.fragment",
             "TLS fragmentation",
             listOf("", "segment", "disorder", "record"),
             conditions = on("tls.enabled"),
         ),
-        field(
+        outboundField(
             "tls.fragment_fallback_delay",
             "TLS fragment fallback delay",
             conditions = listOf(
@@ -291,9 +290,9 @@ internal object OutboundEditorRegistry {
                 OutboundFieldCondition("tls.fragment", setOf("segment")),
             ),
         ),
-        field("tls.handshake_timeout", "TLS handshake timeout", conditions = on("tls.enabled")),
-        field("tls.ech.enabled", "ECH", OutboundFieldKind.BOOLEAN, conditions = on("tls.enabled")),
-        field(
+        outboundField("tls.handshake_timeout", "TLS handshake timeout", conditions = on("tls.enabled")),
+        outboundField("tls.ech.enabled", "ECH", OutboundFieldKind.BOOLEAN, conditions = on("tls.enabled")),
+        outboundField(
             "tls.ech.config",
             "ECH config",
             OutboundFieldKind.TEXT_LIST,
@@ -302,7 +301,7 @@ internal object OutboundEditorRegistry {
                 OutboundFieldCondition("tls.ech.enabled"),
             ),
         ),
-        field(
+        outboundField(
             "tls.ech.config_path",
             "ECH config path",
             conditions = listOf(
@@ -310,7 +309,7 @@ internal object OutboundEditorRegistry {
                 OutboundFieldCondition("tls.ech.enabled"),
             ),
         ),
-        field(
+        outboundField(
             "tls.ech.query_server_name",
             "ECH query server name",
             conditions = listOf(
@@ -318,8 +317,8 @@ internal object OutboundEditorRegistry {
                 OutboundFieldCondition("tls.ech.enabled"),
             ),
         ),
-        field("tls.utls.enabled", "uTLS", OutboundFieldKind.BOOLEAN, conditions = on("tls.enabled")),
-        select(
+        outboundField("tls.utls.enabled", "uTLS", OutboundFieldKind.BOOLEAN, conditions = on("tls.enabled")),
+        outboundSelect(
             "tls.utls.fingerprint",
             "uTLS fingerprint",
             listOf("") + TlsFingerprints,
@@ -328,8 +327,8 @@ internal object OutboundEditorRegistry {
                 OutboundFieldCondition("tls.utls.enabled"),
             ),
         ),
-        field("tls.reality.enabled", "Reality", OutboundFieldKind.BOOLEAN, conditions = on("tls.enabled")),
-        field(
+        outboundField("tls.reality.enabled", "Reality", OutboundFieldKind.BOOLEAN, conditions = on("tls.enabled")),
+        outboundField(
             "tls.reality.public_key",
             "Reality public key",
             conditions = listOf(
@@ -337,7 +336,7 @@ internal object OutboundEditorRegistry {
                 OutboundFieldCondition("tls.reality.enabled"),
             ),
         ),
-        field(
+        outboundField(
             "tls.reality.short_id",
             "Reality short ID",
             conditions = listOf(
@@ -355,13 +354,13 @@ internal object OutboundEditorRegistry {
         val grpcIndex = shared.indexOfFirst { it.path == "transport.service_name" }
         return shared.take(hostIndex) +
             listOf(
-                select(
+                outboundSelect(
                     "transport.header_type",
                     "Header type",
                     listOf("", "none", "http"),
                     conditions = onType("raw"),
                 ),
-                select(
+                outboundSelect(
                     "transport.mode",
                     "XHTTP mode",
                     XhttpModes,
@@ -370,50 +369,50 @@ internal object OutboundEditorRegistry {
             ) +
             shared.subList(hostIndex, grpcIndex) +
             listOf(
-                field("transport.multi_mode", "gRPC multi mode", OutboundFieldKind.BOOLEAN, conditions = onType("grpc")),
+                outboundField("transport.multi_mode", "gRPC multi mode", OutboundFieldKind.BOOLEAN, conditions = onType("grpc")),
                 shared[grpcIndex],
-                field("transport.authority", "gRPC authority", conditions = onType("grpc")),
+                outboundField("transport.authority", "gRPC authority", conditions = onType("grpc")),
             ) +
             shared.drop(grpcIndex + 1) +
             listOf(
-                field(
+                outboundField(
                     "transport.extra",
                     "XHTTP extra (JSON)",
                     OutboundFieldKind.MULTILINE,
                     conditions = onType("xhttp"),
                 ),
-                select(
+                outboundSelect(
                     "transport.service",
                     "Storage service",
                     listOf("", "google-drive", "s3", "db", "template", "local"),
                     conditions = onType("xdrive"),
                 ),
-                field("transport.endpoint", "Storage endpoint", conditions = onType("xdrive")),
-                field(
+                outboundField("transport.endpoint", "Storage endpoint", conditions = onType("xdrive")),
+                outboundField(
                     "transport.secrets",
                     "Storage secrets",
                     OutboundFieldKind.TEXT_LIST,
                     conditions = onType("xdrive"),
                 ),
-                field(
+                outboundField(
                     "transport.extra",
                     "XDRIVE extra (JSON)",
                     OutboundFieldKind.MULTILINE,
                     conditions = onType("xdrive"),
                 ),
-                field("transport.mtu", "MTU", OutboundFieldKind.INTEGER, conditions = onType("mkcp")),
-                field("transport.tti", "TTI", OutboundFieldKind.INTEGER, conditions = onType("mkcp")),
+                outboundField("transport.mtu", "MTU", OutboundFieldKind.INTEGER, conditions = onType("mkcp")),
+                outboundField("transport.tti", "TTI", OutboundFieldKind.INTEGER, conditions = onType("mkcp")),
             )
     }
 
     /** vless only: TLS and REALITY options the VLESS (Xray) plugin adds. */
     private fun vlessXrayTlsFields() = listOf(
-        field(
+        outboundField(
             "tls.pinned_peer_cert_sha256",
             "Pinned peer certificate SHA-256",
             conditions = on("tls.enabled"),
         ),
-        field(
+        outboundField(
             "tls.reality.spider_x",
             "Reality spider X",
             conditions = listOf(
@@ -421,7 +420,7 @@ internal object OutboundEditorRegistry {
                 OutboundFieldCondition("tls.reality.enabled"),
             ),
         ),
-        field(
+        outboundField(
             "tls.reality.mldsa65_verify",
             "Reality ML-DSA-65 verify",
             conditions = listOf(
@@ -432,13 +431,13 @@ internal object OutboundEditorRegistry {
     )
 
     private fun transportFields(xray: Boolean = false) = listOf(
-        select(
+        outboundSelect(
             "transport.type",
             "Transport",
             listOf("", "http", "ws", "quic", "grpc", "httpupgrade") +
                 if (xray) listOf("xhttp", "mkcp", "raw", "xdrive") else emptyList(),
         ),
-        field(
+        outboundField(
             "transport.host",
             "Host",
             conditions = listOf(
@@ -448,7 +447,7 @@ internal object OutboundEditorRegistry {
                 ),
             ),
         ),
-        field(
+        outboundField(
             "transport.path",
             "Path",
             conditions = listOf(
@@ -458,44 +457,44 @@ internal object OutboundEditorRegistry {
                 ),
             ),
         ),
-        field(
+        outboundField(
             "transport.method",
             "HTTP method",
             conditions = listOf(OutboundFieldCondition("transport.type", setOf("http"))),
         ),
-        field(
+        outboundField(
             "transport.headers",
             "Headers",
             OutboundFieldKind.KEY_VALUE,
             conditions = listOf(OutboundFieldCondition("transport.type", setOf("http", "ws", "httpupgrade"))),
         ),
-        field(
+        outboundField(
             "transport.max_early_data",
             "Maximum early data",
             OutboundFieldKind.INTEGER,
             conditions = listOf(OutboundFieldCondition("transport.type", setOf("ws", "httpupgrade"))),
         ),
-        field(
+        outboundField(
             "transport.early_data_header_name",
             "Early data header",
             conditions = listOf(OutboundFieldCondition("transport.type", setOf("ws", "httpupgrade"))),
         ),
-        field(
+        outboundField(
             "transport.service_name",
             "gRPC service name",
             conditions = listOf(OutboundFieldCondition("transport.type", setOf("grpc"))),
         ),
-        field(
+        outboundField(
             "transport.idle_timeout",
             "Idle timeout",
             conditions = listOf(OutboundFieldCondition("transport.type", setOf("http", "grpc"))),
         ),
-        field(
+        outboundField(
             "transport.ping_timeout",
             "Ping timeout",
             conditions = listOf(OutboundFieldCondition("transport.type", setOf("http", "grpc"))),
         ),
-        field(
+        outboundField(
             "transport.permit_without_stream",
             "Permit without stream",
             OutboundFieldKind.BOOLEAN,
@@ -504,39 +503,39 @@ internal object OutboundEditorRegistry {
     )
 
     private fun multiplexFields() = listOf(
-        field("multiplex.enabled", "Multiplex", OutboundFieldKind.BOOLEAN),
-        select(
+        outboundField("multiplex.enabled", "Multiplex", OutboundFieldKind.BOOLEAN),
+        outboundSelect(
             "multiplex.protocol",
             "Multiplex protocol",
             listOf("", "smux", "yamux", "h2mux"),
             conditions = on("multiplex.enabled"),
         ),
-        field(
+        outboundField(
             "multiplex.max_connections",
             "Maximum connections",
             OutboundFieldKind.INTEGER,
             conditions = on("multiplex.enabled"),
         ),
-        field(
+        outboundField(
             "multiplex.min_streams",
             "Minimum streams",
             OutboundFieldKind.INTEGER,
             conditions = on("multiplex.enabled"),
         ),
-        field(
+        outboundField(
             "multiplex.max_streams",
             "Maximum streams",
             OutboundFieldKind.INTEGER,
             conditions = on("multiplex.enabled"),
         ),
-        field("multiplex.padding", "Padding", OutboundFieldKind.BOOLEAN, conditions = on("multiplex.enabled")),
-        field(
+        outboundField("multiplex.padding", "Padding", OutboundFieldKind.BOOLEAN, conditions = on("multiplex.enabled")),
+        outboundField(
             "multiplex.brutal.enabled",
             "Brutal",
             OutboundFieldKind.BOOLEAN,
             conditions = on("multiplex.enabled"),
         ),
-        field(
+        outboundField(
             "multiplex.brutal.up_mbps",
             "Brutal upload (Mbps)",
             OutboundFieldKind.INTEGER,
@@ -545,7 +544,7 @@ internal object OutboundEditorRegistry {
                 OutboundFieldCondition("multiplex.brutal.enabled"),
             ),
         ),
-        field(
+        outboundField(
             "multiplex.brutal.down_mbps",
             "Brutal download (Mbps)",
             OutboundFieldKind.INTEGER,
@@ -558,7 +557,7 @@ internal object OutboundEditorRegistry {
 
     private fun httpVersionFields() =
         http2AndQuicFields("Keep-alive period").plus(
-            field("connection_rotation_interval", "Connection rotation interval"),
+            outboundField("connection_rotation_interval", "Connection rotation interval"),
         ).map { field ->
             field.copy(conditions = listOf(OutboundFieldCondition("version", setOf("2", "3"))))
         } + quicOnlyFields().map { field ->
@@ -568,16 +567,16 @@ internal object OutboundEditorRegistry {
     private fun quicFields() = http2AndQuicFields("QUIC keep-alive period") + quicOnlyFields()
 
     private fun http2AndQuicFields(keepAliveLabel: String) = listOf(
-        field("idle_timeout", "Idle timeout"),
-        field("keep_alive_period", keepAliveLabel),
-        field("stream_receive_window", "Stream receive window"),
-        field("connection_receive_window", "Connection receive window"),
-        field("max_concurrent_streams", "Maximum concurrent streams", OutboundFieldKind.INTEGER),
+        outboundField("idle_timeout", "Idle timeout"),
+        outboundField("keep_alive_period", keepAliveLabel),
+        outboundField("stream_receive_window", "Stream receive window"),
+        outboundField("connection_receive_window", "Connection receive window"),
+        outboundField("max_concurrent_streams", "Maximum concurrent streams", OutboundFieldKind.INTEGER),
     )
 
     private fun quicOnlyFields() = listOf(
-        field("initial_packet_size", "Initial packet size", OutboundFieldKind.INTEGER),
-        field(
+        outboundField("initial_packet_size", "Initial packet size", OutboundFieldKind.INTEGER),
+        outboundField(
             "disable_path_mtu_discovery",
             "Disable path MTU discovery",
             OutboundFieldKind.BOOLEAN,
@@ -585,63 +584,40 @@ internal object OutboundEditorRegistry {
     )
 
     private fun dialFields() = listOf(
-        field("detour", "Detour outbound", OutboundFieldKind.REFERENCE),
-        field("bind_interface", "Bind interface"),
-        field("inet4_bind_address", "IPv4 bind address"),
-        field("inet6_bind_address", "IPv6 bind address"),
-        field("bind_address_no_port", "Bind address without port", OutboundFieldKind.BOOLEAN),
-        field("routing_mark", "Routing mark", OutboundFieldKind.INTEGER),
-        field("reuse_addr", "Reuse address", OutboundFieldKind.BOOLEAN),
-        field("connect_timeout", "Connect timeout"),
-        field("tcp_fast_open", "TCP Fast Open", OutboundFieldKind.BOOLEAN),
-        field("tcp_multi_path", "TCP MultiPath", OutboundFieldKind.BOOLEAN),
-        field("disable_tcp_keep_alive", "Disable TCP keep-alive", OutboundFieldKind.BOOLEAN),
-        field("tcp_keep_alive", "TCP keep-alive"),
-        field("tcp_keep_alive_interval", "TCP keep-alive interval"),
-        field("udp_fragment", "UDP fragmentation", OutboundFieldKind.BOOLEAN),
-        field("domain_resolver", "Domain resolver", OutboundFieldKind.REFERENCE),
-        select(
+        outboundField("detour", "Detour outbound", OutboundFieldKind.REFERENCE),
+        outboundField("bind_interface", "Bind interface"),
+        outboundField("inet4_bind_address", "IPv4 bind address"),
+        outboundField("inet6_bind_address", "IPv6 bind address"),
+        outboundField("bind_address_no_port", "Bind address without port", OutboundFieldKind.BOOLEAN),
+        outboundField("routing_mark", "Routing mark", OutboundFieldKind.INTEGER),
+        outboundField("reuse_addr", "Reuse address", OutboundFieldKind.BOOLEAN),
+        outboundField("connect_timeout", "Connect timeout"),
+        outboundField("tcp_fast_open", "TCP Fast Open", OutboundFieldKind.BOOLEAN),
+        outboundField("tcp_multi_path", "TCP MultiPath", OutboundFieldKind.BOOLEAN),
+        outboundField("disable_tcp_keep_alive", "Disable TCP keep-alive", OutboundFieldKind.BOOLEAN),
+        outboundField("tcp_keep_alive", "TCP keep-alive"),
+        outboundField("tcp_keep_alive_interval", "TCP keep-alive interval"),
+        outboundField("udp_fragment", "UDP fragmentation", OutboundFieldKind.BOOLEAN),
+        outboundField("domain_resolver", "Domain resolver", OutboundFieldKind.REFERENCE),
+        outboundSelect(
             "network_strategy",
             "Network strategy",
             listOf("", "default", "hybrid", "fallback"),
         ),
-        field(
+        outboundField(
             "network_type",
             "Network types",
             OutboundFieldKind.MULTI_SELECT,
-            options = SingBoxNetworkTypes,
+            options = SingBoxRouteNetworkTypes,
         ),
-        field(
+        outboundField(
             "fallback_network_type",
             "Fallback network types",
             OutboundFieldKind.MULTI_SELECT,
-            options = SingBoxNetworkTypes,
+            options = SingBoxRouteNetworkTypes,
         ),
-        field("fallback_delay", "Fallback delay"),
+        outboundField("fallback_delay", "Fallback delay"),
     )
-
-    private fun field(
-        path: String,
-        label: String,
-        kind: OutboundFieldKind = OutboundFieldKind.TEXT,
-        required: Boolean = false,
-        options: List<String> = emptyList(),
-        conditions: List<OutboundFieldCondition> = emptyList(),
-    ) = OutboundFieldSpec(
-        path = path,
-        labelRes = outboundFieldLabelResource(label),
-        kind = kind,
-        required = required,
-        options = options,
-        conditions = conditions,
-    )
-
-    private fun select(
-        path: String,
-        label: String,
-        options: List<String>,
-        conditions: List<OutboundFieldCondition> = emptyList(),
-    ) = field(path, label, OutboundFieldKind.SELECT, options = options, conditions = conditions)
 
     private fun on(path: String) = listOf(OutboundFieldCondition(path))
 }
@@ -680,8 +656,6 @@ internal fun outboundSelect(
 internal fun outboundNetworkField() = outboundSelect("network", "Network", listOf("", "tcp", "udp"))
 
 private val TlsVersions = listOf("", "1.0", "1.1", "1.2", "1.3")
-
-private val SingBoxNetworkTypes = listOf("wifi", "cellular", "ethernet", "other")
 
 private val SingBoxTlsCurvePreferences = listOf(
     "P256",

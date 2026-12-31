@@ -4,21 +4,14 @@
 package features.settings
 
 internal enum class SettingsSectionId {
-    Theme,
-    General,
     Core,
     Advanced,
     Proxy,
     Vpn,
     Tproxy,
     Tun,
-    Tun2Socks,
-    Bpf2Socks,
     Apps,
     Privacy,
-    Logs,
-    BackupRestore,
-    About,
 }
 
 internal data class SettingsSearchItem(

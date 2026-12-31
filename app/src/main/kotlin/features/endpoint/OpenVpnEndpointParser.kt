@@ -5,12 +5,9 @@ package features.endpoint
 
 import utils.requireIntIn
 import engine.singbox.config.SingBoxJson
-import features.importing.ImportIssue
 import features.importing.ImportIssueReason
-import features.importing.ImportIssueSeverity
 import features.importing.ImportMutation
 import features.importing.ImportOutcome
-import features.importing.ImportStage
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -19,27 +16,14 @@ import kotlinx.serialization.json.put
 import utils.requireSecondsDuration
 
 internal object OpenVpnEndpointParser {
-    fun parseOutcomeOrNull(content: String): RecognizedEndpointImport? {
+    fun parseOutcomeOrNull(content: String): ImportOutcome<ImportedSingBoxEndpoint>? {
         if (!looksLikeOpenVpn(content)) return null
-        return RecognizedEndpointImport(
-            runCatching { parseOpenVpn(content) }.getOrElse { error ->
-                ImportOutcome(
-                    format = EndpointImportFormat.OPENVPN,
-                    detectedCount = 1,
-                    accepted = emptyList(),
-                    issues = listOf(
-                        ImportIssue(
-                            reason = ImportIssueReason.UNSAFE_EXTERNAL_REFERENCE,
-                            severity = ImportIssueSeverity.ERROR,
-                            stage = ImportStage.PARSE,
-                            sourceIndex = 0,
-                            detectedType = "openvpn-client",
-                            message = error.message ?: "Invalid OpenVPN profile",
-                        ),
-                    ),
-                )
-            },
-        )
+        return runCatching { parseOpenVpn(content) }.getOrElse { error ->
+            endpointImportFailure(
+                reason = ImportIssueReason.UNSAFE_EXTERNAL_REFERENCE,
+                message = error.message ?: "Invalid OpenVPN profile",
+            )
+        }
     }
 }
 
@@ -298,7 +282,6 @@ private fun parseOpenVpn(content: String): ImportOutcome<ImportedSingBoxEndpoint
         }
     }
     return ImportOutcome(
-        format = EndpointImportFormat.OPENVPN,
         detectedCount = 1,
         accepted = listOf(
             ImportedSingBoxEndpoint(

@@ -11,10 +11,7 @@ internal data class SingBoxTrafficSample(
     val totalUp: Long? = null,
     val totalDown: Long? = null,
     val timestampMillis: Long = System.currentTimeMillis(),
-) {
-    val speed: Long
-        get() = up + down
-}
+)
 
 internal data class SingBoxTrafficState(
     val latest: SingBoxTrafficSample = SingBoxTrafficSample(),
@@ -67,7 +64,8 @@ internal data class SingBoxRuntimeState(
     val delayTestingCompleted: Int = 0,
     val delayTestingTotal: Int = 0,
     val delayTestingBaselines: Map<String, Long> = emptyMap(),
-    val nodeDelayTesting: Map<String, SingBoxDelayProgress> = emptyMap(),
+    // A single-node request can track both the selected group and its leaf.
+    val nodeDelayTesting: Map<String, Map<String, Long>> = emptyMap(),
     val delayFailureBaselines: Map<String, Long> = emptyMap(),
     val lastError: String = "",
 )
@@ -88,12 +86,6 @@ internal data class SingBoxLeafDelayResult(
     val sequence: Long,
 )
 
-internal data class SingBoxDelayProgress(
-    val baselines: Map<String, Long>,
-    val total: Int,
-    val completed: Int = 0,
-)
-
 internal data class SingBoxDelayTaskKey(
     val generation: Long,
     val name: String,
@@ -112,8 +104,8 @@ internal fun SingBoxRuntimeState.canStartProxyDelayTest(name: String): Boolean =
 internal val SingBoxRuntimeState.allDelayTestingBaselines: Map<String, Long>
     get() {
         val merged = delayTestingBaselines.toMutableMap()
-        nodeDelayTesting.values.forEach { progress ->
-            progress.baselines.forEach { [name, baseline] ->
+        nodeDelayTesting.values.forEach { baselines ->
+            baselines.forEach { [name, baseline] ->
                 merged[name] = maxOf(merged[name] ?: Long.MIN_VALUE, baseline)
             }
         }

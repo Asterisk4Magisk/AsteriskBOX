@@ -29,12 +29,10 @@ internal enum class CodeTokenKind {
 
 internal data class CodeToken(
     val start: Int,
-    val end: Int,
     val kind: CodeTokenKind,
 )
 
 internal data class CodeLineTokens(
-    val line: String,
     val state: CodeLexState,
     val tokens: List<CodeToken>,
 )
@@ -50,9 +48,9 @@ internal fun tokenizeCodeLine(
         SingBoxCodeLanguage.Hosts -> {
             val text = line.toString()
             val comment = text.indexOf('#').let { if (it < 0) text.length else it }
-            CodeLineTokens(text, state, buildList {
-                add(CodeToken(0, comment, CodeTokenKind.Normal))
-                if (comment < text.length) add(CodeToken(comment, text.length, CodeTokenKind.Comment))
+            CodeLineTokens(state, buildList {
+                add(CodeToken(0, CodeTokenKind.Normal))
+                if (comment < text.length) add(CodeToken(comment, CodeTokenKind.Comment))
             })
         }
     }
@@ -69,14 +67,13 @@ private fun tokenizeJsonLine(line: String): CodeLineTokens {
                 val next = line.nextNonWhitespace(index)
                 tokens += CodeToken(
                     start = start,
-                    end = index,
                     kind = if (next == ':') CodeTokenKind.Key else CodeTokenKind.String,
                 )
             }
             line[index].isDigit() ||
                 (line[index] == '-' && line.getOrNull(index + 1)?.isDigit() == true) -> {
                 index = line.jsonNumberEnd(index)
-                tokens += CodeToken(start, index, CodeTokenKind.Number)
+                tokens += CodeToken(start, CodeTokenKind.Number)
             }
             line[index].isLetter() -> {
                 index += 1
@@ -84,23 +81,22 @@ private fun tokenizeJsonLine(line: String): CodeLineTokens {
                 val value = line.substring(start, index)
                 tokens += CodeToken(
                     start,
-                    index,
                     if (value in JsonLiterals) CodeTokenKind.Literal else CodeTokenKind.Normal,
                 )
             }
             line[index] in JsonOperators -> {
                 index += 1
-                tokens += CodeToken(start, index, CodeTokenKind.Operator)
+                tokens += CodeToken(start, CodeTokenKind.Operator)
             }
             else -> {
                 index += 1
                 while (index < line.length && !line.isJsonTokenStart(index)) index += 1
-                tokens += CodeToken(start, index, CodeTokenKind.Normal)
+                tokens += CodeToken(start, CodeTokenKind.Normal)
             }
         }
     }
-    if (tokens.isEmpty()) tokens += CodeToken(0, 0, CodeTokenKind.Normal)
-    return CodeLineTokens(line, CodeLexState.Normal, tokens)
+    if (tokens.isEmpty()) tokens += CodeToken(0, CodeTokenKind.Normal)
+    return CodeLineTokens(CodeLexState.Normal, tokens)
 }
 
 private fun String.quotedTokenEnd(start: Int, quote: Char = '"'): Int {
@@ -154,20 +150,20 @@ private fun tokenizeJavaScriptLine(
     if (state == CodeLexState.JavaScriptBlockComment) {
         val end = line.indexOf("*/")
         if (end < 0) {
-            tokens += CodeToken(0, line.length, CodeTokenKind.Comment)
-            return CodeLineTokens(line, state, tokens)
+            tokens += CodeToken(0, CodeTokenKind.Comment)
+            return CodeLineTokens(state, tokens)
         }
         index = end + 2
-        tokens += CodeToken(0, index, CodeTokenKind.Comment)
+        tokens += CodeToken(0, CodeTokenKind.Comment)
         state = CodeLexState.Normal
     } else if (state == CodeLexState.JavaScriptTemplateString) {
         val end = line.findUnescaped('`')
         if (end < 0) {
-            tokens += CodeToken(0, line.length, CodeTokenKind.String)
-            return CodeLineTokens(line, state, tokens)
+            tokens += CodeToken(0, CodeTokenKind.String)
+            return CodeLineTokens(state, tokens)
         }
         index = end + 1
-        tokens += CodeToken(0, index, CodeTokenKind.String)
+        tokens += CodeToken(0, CodeTokenKind.String)
         state = CodeLexState.Normal
     }
 
@@ -175,43 +171,43 @@ private fun tokenizeJavaScriptLine(
         val start = index
         when {
             line.startsWith("//", index) -> {
-                tokens += CodeToken(index, line.length, CodeTokenKind.Comment)
+                tokens += CodeToken(index, CodeTokenKind.Comment)
                 index = line.length
             }
 
             line.startsWith("/*", index) -> {
                 val end = line.indexOf("*/", startIndex = index + 2)
                 if (end < 0) {
-                    tokens += CodeToken(index, line.length, CodeTokenKind.Comment)
+                    tokens += CodeToken(index, CodeTokenKind.Comment)
                     state = CodeLexState.JavaScriptBlockComment
                     index = line.length
                 } else {
                     index = end + 2
-                    tokens += CodeToken(start, index, CodeTokenKind.Comment)
+                    tokens += CodeToken(start, CodeTokenKind.Comment)
                 }
             }
 
             line[index] == '`' -> {
                 val end = line.findUnescaped('`', index + 1)
                 if (end < 0) {
-                    tokens += CodeToken(index, line.length, CodeTokenKind.String)
+                    tokens += CodeToken(index, CodeTokenKind.String)
                     state = CodeLexState.JavaScriptTemplateString
                     index = line.length
                 } else {
                     index = end + 1
-                    tokens += CodeToken(start, index, CodeTokenKind.String)
+                    tokens += CodeToken(start, CodeTokenKind.String)
                 }
             }
 
             line[index] == '\'' || line[index] == '"' -> {
                 index = line.quotedTokenEnd(index, line[index])
-                tokens += CodeToken(start, index, CodeTokenKind.String)
+                tokens += CodeToken(start, CodeTokenKind.String)
             }
 
             line[index].isDigit() ||
                 (line[index] == '.' && line.getOrNull(index + 1)?.isDigit() == true) -> {
                 index = line.javaScriptNumberEnd(index)
-                tokens += CodeToken(start, index, CodeTokenKind.Number)
+                tokens += CodeToken(start, CodeTokenKind.Number)
             }
 
             line[index].isJavaScriptIdentifierStart() -> {
@@ -226,7 +222,7 @@ private fun tokenizeJavaScriptLine(
                     line.nextNonWhitespace(index) == '(' -> CodeTokenKind.Function
                     else -> CodeTokenKind.Normal
                 }
-                tokens += CodeToken(start, index, kind)
+                tokens += CodeToken(start, kind)
             }
 
             line[index] in JavaScriptOperators -> {
@@ -234,7 +230,7 @@ private fun tokenizeJavaScriptLine(
                 while (index < line.length && line[index] in JavaScriptOperators) {
                     index += 1
                 }
-                tokens += CodeToken(start, index, CodeTokenKind.Operator)
+                tokens += CodeToken(start, CodeTokenKind.Operator)
             }
 
             else -> {
@@ -245,14 +241,14 @@ private fun tokenizeJavaScriptLine(
                 ) {
                     index += 1
                 }
-                tokens += CodeToken(start, index, CodeTokenKind.Normal)
+                tokens += CodeToken(start, CodeTokenKind.Normal)
             }
         }
     }
     if (tokens.isEmpty()) {
-        tokens += CodeToken(0, 0, CodeTokenKind.Normal)
+        tokens += CodeToken(0, CodeTokenKind.Normal)
     }
-    return CodeLineTokens(line, state, tokens)
+    return CodeLineTokens(state, tokens)
 }
 
 

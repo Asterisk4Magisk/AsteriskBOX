@@ -358,18 +358,13 @@ internal class SingBoxCommandClient(
                 )
             }
             val values = ArrayList<SingBoxConnection>(page.items.size)
-            var uploadTotal = 0L
-            var downloadTotal = 0L
             for (connection in page.items) {
                 val process = connection.processInfo.takeIf { connection.hasProcessInfo }
                 val packages = process?.packageNames.orEmpty()
-                uploadTotal += connection.uplinkTotal
-                downloadTotal += connection.downlinkTotal
                 values += SingBoxConnection(
                     id = connection.id,
                     network = connection.network.lowercase(),
                     protocol = connection.protocol,
-                    inboundType = connection.inboundType,
                     sourceAddress = connection.source,
                     destinationAddress = connection.displayDestination,
                     process = packages.firstOrNull() ?: process?.userName.orEmpty(),
@@ -387,8 +382,6 @@ internal class SingBoxCommandClient(
                 )
             }
             SingBoxConnectionsState(
-                uploadTotalBytes = uploadTotal,
-                downloadTotalBytes = downloadTotal,
                 connections = values,
                 updatedAtMillis = System.currentTimeMillis(),
             )

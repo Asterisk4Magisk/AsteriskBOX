@@ -4,9 +4,9 @@
 package features.outbound.usecase.importer
 
 import engine.singbox.config.SingBoxJson
+import features.importing.ImportIssue
 import features.importing.ImportIssueReason
 import features.importing.ImportOutcome
-import features.importing.importParseError
 import features.outbound.model.ImportedSingBoxOutbound
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -63,23 +63,18 @@ internal class MihomoProviderOptions private constructor(
             try {
                 overrideNode(node)
             } catch (_: IllegalArgumentException) {
-                issues += importParseError(
+                issues += ImportIssue(
                     reason = ImportIssueReason.UNSUPPORTED_OPTION,
                     sourceIndex = node.sourceIndex,
-                    detectedType = node.type,
                     message = "Mihomo provider override is not supported for this outbound",
                 )
                 null
             }
         }
-        return ImportOutcome(
-            format = source.format,
+        return source.copy(
             detectedCount = source.detectedCount - source.accepted.size + selected.size,
             accepted = accepted,
-            duplicateCount = source.duplicateCount,
             issues = issues,
-            mutations = source.mutations,
-            priorOmittedDetailCount = source.omittedDetailCount,
         )
     }
 

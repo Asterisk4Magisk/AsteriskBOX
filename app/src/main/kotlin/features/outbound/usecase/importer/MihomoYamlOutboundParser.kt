@@ -11,12 +11,10 @@ import engine.singbox.plugin.xrayOnlyVlessFeatures
 import features.importing.ImportIssue
 import features.importing.ImportIssueReason
 import features.importing.ImportOutcome
-import features.importing.importParseError
 import features.importing.requireImportCandidateCount
 import features.outbound.model.Hysteria2DefaultStunServers
 import features.outbound.model.ImportedSingBoxOutbound
 import features.outbound.model.NaiveQuicCongestionControls
-import features.outbound.model.OutboundImportFormat
 import features.outbound.model.hysteria2HopSeconds
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -58,7 +56,6 @@ internal object MihomoYamlOutboundParser {
         }
         val root = loaded as? Map<*, *> ?: return if (MihomoProxiesHeader.containsMatchIn(content)) {
             invalidRecognizedOutboundDocument(
-                format = OutboundImportFormat.YAML,
                 message = "Invalid Mihomo YAML import document",
             )
         } else {
@@ -70,7 +67,6 @@ internal object MihomoYamlOutboundParser {
         }
         val proxies = if ("proxies" !in root) emptyList<Any>() else root["proxies"] as? List<*>
             ?: return invalidRecognizedOutboundDocument(
-                format = OutboundImportFormat.YAML,
                 message = "Mihomo YAML proxies must be a list",
             )
         val direct = parseProxies(proxies, providerContext.options, jsonFormatter)
@@ -89,7 +85,7 @@ internal object MihomoYamlOutboundParser {
             if (value is Map<*, *>) {
                 IndexedValue(index, value)
             } else {
-                issues += importParseError(
+                issues += ImportIssue(
                     reason = ImportIssueReason.INVALID_ENTRY,
                     sourceIndex = index,
                     message = "Mihomo proxy entry must be a mapping",
@@ -103,29 +99,26 @@ internal object MihomoYamlOutboundParser {
             val sourceType = proxy.stringOrEmpty("type").lowercase()
             val type = canonicalMihomoOutboundType(sourceType)
             if (type !in MihomoOutboundTypes) {
-                issues += importParseError(
+                issues += ImportIssue(
                     reason = ImportIssueReason.UNSUPPORTED_TYPE,
                     sourceIndex = index,
-                    detectedType = sourceType.ifBlank { null },
                     message = "Mihomo proxy type is not supported",
                 )
                 return@mapNotNull null
             }
             val converted = runCatching { proxy.toSingBoxOutbound(sourceType, type) }
                 .getOrElse {
-                    issues += importParseError(
+                    issues += ImportIssue(
                         reason = ImportIssueReason.INVALID_FIELD,
                         sourceIndex = index,
-                        detectedType = type,
                         message = "Mihomo proxy fields are invalid",
                     )
                     return@mapNotNull null
                 }
             if (converted == null) {
-                issues += importParseError(
+                issues += ImportIssue(
                     reason = ImportIssueReason.UNSUPPORTED_OPTION,
                     sourceIndex = index,
-                    detectedType = type,
                     message = "Mihomo proxy uses an unsupported option",
                 )
                 return@mapNotNull null
@@ -134,17 +127,15 @@ internal object MihomoYamlOutboundParser {
                 val outbound = if (type == "vless") proxy.prepareVless(converted) else converted
                 SingBoxOutboundImporter.parsePreparedOutbound(outbound, index, formatter)
             }.getOrElse {
-                issues += importParseError(
+                issues += ImportIssue(
                     reason = ImportIssueReason.INVALID_ENTRY,
                     sourceIndex = index,
-                    detectedType = type,
                     message = "Mihomo proxy could not be normalized",
                 )
                 null
             }
         }
         return ImportOutcome(
-            format = OutboundImportFormat.YAML,
             detectedCount = detectedCount,
             accepted = accepted,
             issues = issues,

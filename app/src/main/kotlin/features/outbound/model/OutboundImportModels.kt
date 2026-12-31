@@ -3,8 +3,6 @@
 
 package features.outbound.model
 
-import features.importing.ImportFormat
-
 internal data class ImportedSingBoxOutbound(
     val sourceIndex: Int? = null,
     val sourceTag: String = "",
@@ -12,11 +10,3 @@ internal data class ImportedSingBoxOutbound(
     val type: String,
     val json: String,
 )
-
-internal enum class OutboundImportFormat(
-    override val id: String,
-) : ImportFormat {
-    JSON("json"),
-    YAML("yaml"),
-    URL("url"),
-}

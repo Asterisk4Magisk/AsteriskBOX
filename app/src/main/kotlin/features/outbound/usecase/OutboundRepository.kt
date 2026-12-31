@@ -28,7 +28,7 @@ internal interface OutboundStateGateway {
 }
 
 internal sealed interface OutboundCommandResult {
-    data class Saved(val outbound: OutboundState) : OutboundCommandResult
+    data object Saved : OutboundCommandResult
 
     data object Deleted : OutboundCommandResult
 
@@ -75,7 +75,7 @@ internal class OutboundRepository(
             runPostPersistenceCallback(SaveRuntimeInvalidateOperation) {
                 onOutboundChanged(applied.outbound.id, applied.outbound.json)
             }
-            OutboundCommandResult.Saved(applied.outbound)
+            OutboundCommandResult.Saved
         }
     }
 

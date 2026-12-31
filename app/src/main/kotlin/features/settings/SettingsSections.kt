@@ -676,32 +676,13 @@ internal fun SettingsProxyModeSections(
                         accent = IconAccent.MaskBlueVariant,
                     )
                 }
-                AnimatedVisibility(
-                    visible = (runMode == RunModeEbpf || runMode == RunModeTun),
-                    enter = AsteriskMotion.contentEnter(),
-                    exit = AsteriskMotion.contentExit(),
-                ) {
-                    SettingsActionRow(
-                        title = stringResource(R.string.settings_external_interfaces),
-                        icon = Icons.Rounded.Cable,
-                        summary = externalInterfacesSummary,
-                        onClick = onOpenExternalInterfaces,
-                        accent = IconAccent.MaskGrey,
-                    )
-                }
-                AnimatedVisibility(
-                    visible = runMode != RunModeEbpf && runMode != RunModeTun,
-                    enter = AsteriskMotion.contentEnter(),
-                    exit = AsteriskMotion.contentExit(),
-                ) {
-                    SettingsActionRow(
-                        title = stringResource(R.string.settings_external_interfaces),
-                        icon = Icons.Rounded.Cable,
-                        summary = externalInterfacesSummary,
-                        onClick = onOpenExternalInterfaces,
-                        accent = IconAccent.MaskGrey,
-                    )
-                }
+                SettingsActionRow(
+                    title = stringResource(R.string.settings_external_interfaces),
+                    icon = Icons.Rounded.Cable,
+                    summary = externalInterfacesSummary,
+                    onClick = onOpenExternalInterfaces,
+                    accent = IconAccent.MaskGrey,
+                )
                 AnimatedVisibility(
                     visible = runMode != RunModeEbpf && runMode != RunModeTun,
                     enter = AsteriskMotion.contentEnter(),

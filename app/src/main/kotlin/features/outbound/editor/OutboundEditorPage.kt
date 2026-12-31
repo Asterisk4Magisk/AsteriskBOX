@@ -177,7 +177,7 @@ internal fun OutboundEditorPage(
                 scope.launch {
                     try {
                         when (val result = services.outboundRepository.save(editing, draft)) {
-                            is OutboundCommandResult.Saved -> {
+                            OutboundCommandResult.Saved -> {
                                 if (switchTargetId == null) {
                                     navigator.pop()
                                 } else {

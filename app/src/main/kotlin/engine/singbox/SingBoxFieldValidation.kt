@@ -3,6 +3,7 @@
 
 package engine.singbox
 
+import app.SingBoxRouteNetworkTypes
 import engine.network.isCidrAddress
 import engine.network.isIpAddress
 import engine.singbox.config.DnsConfigurationMatchFields
@@ -84,7 +85,7 @@ internal fun singBoxRuleMatcherValueError(
             }
             if (
                 name.isNotEmpty() &&
-                (matcher != "network_interface_address" || name in SingBoxRuleNetworkTypes) &&
+                (matcher != "network_interface_address" || name in SingBoxRouteNetworkTypes) &&
                 addresses.isNotEmpty() &&
                 addresses.all { address ->
                     isIpAddress(address) || isCidrAddress(address)
@@ -110,5 +111,4 @@ internal fun singBoxRuleMatcherValueError(
     }
 }
 
-private val SingBoxRuleNetworkTypes = setOf("wifi", "cellular", "ethernet", "other")
 private val SingBoxRuleAddressMapMatchers = setOf("network_interface_address")

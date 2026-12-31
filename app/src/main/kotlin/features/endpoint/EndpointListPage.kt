@@ -27,7 +27,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import ui.components.AsteriskOverflowMenuButton
+import ui.components.AsteriskBackButton
 import ui.components.AsteriskCountedTitle
 import ui.components.AsteriskSearchTopAppBar
 import ui.components.AsteriskScaffold
@@ -249,12 +249,7 @@ internal fun EndpointListPage(padding: PaddingValues) {
                         )
                     },
                     navigationIcon = {
-                        IconButton(onClick = navigator::pop) {
-                            Icon(
-                                Icons.AutoMirrored.Rounded.ArrowBack,
-                                stringResource(R.string.common_back),
-                            )
-                        }
+                        AsteriskBackButton(onClick = navigator::pop)
                     },
                     actions = {
                         Box {
@@ -470,7 +465,6 @@ private fun EndpointCard(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var menuExpanded by remember { mutableStateOf(false) }
     val containerColor by animateColorAsState(
         targetValue = if (isDragging) {
             MaterialTheme.colorScheme.surfaceContainerHighest
@@ -489,49 +483,41 @@ private fun EndpointCard(
         val type = endpointTypeTitle(endpoint.type)
         val title = endpoint.remarks.ifBlank { type }
         val menu: @Composable () -> Unit = {
-            Box {
-                AsteriskOverflowMenuButton(
-                    onClick = { menuExpanded = true },
-                    contentDescription = stringResource(R.string.common_more),
-                )
-                EditDeleteDropdownMenu(
-                    expanded = menuExpanded,
-                    onDismissRequest = { menuExpanded = false },
-                    onEdit = onEdit,
-                    onDelete = onDelete,
-                    showDividerBeforeDelete = false,
-                ) {
-                    if (menuExpanded && endpoint.type == "wireguard") {
-                        remember(endpoint.json, endpoint.remarks) {
-                            wireGuardShareUrl(endpoint.json, endpoint.remarks)
-                        }?.let { url ->
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.outbound_share_url)) },
-                                leadingIcon = { Icon(Icons.Rounded.ContentCopy, null) },
-                                onClick = {
-                                    menuExpanded = false
-                                    onCopy(url)
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.outbound_share_qr)) },
-                                leadingIcon = { Icon(Icons.Rounded.QrCodeScanner, null) },
-                                onClick = {
-                                    menuExpanded = false
-                                    onShowQr(url)
-                                },
-                            )
-                        }
+            EditDeleteDropdownMenu(
+                onEdit = onEdit,
+                onDelete = onDelete,
+                showDividerBeforeDelete = false,
+            ) { dismiss ->
+                if (endpoint.type == "wireguard") {
+                    remember(endpoint.json, endpoint.remarks) {
+                        wireGuardShareUrl(endpoint.json, endpoint.remarks)
+                    }?.let { url ->
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.outbound_share_url)) },
+                            leadingIcon = { Icon(Icons.Rounded.ContentCopy, null) },
+                            onClick = {
+                                dismiss()
+                                onCopy(url)
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.outbound_share_qr)) },
+                            leadingIcon = { Icon(Icons.Rounded.QrCodeScanner, null) },
+                            onClick = {
+                                dismiss()
+                                onShowQr(url)
+                            },
+                        )
                     }
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.outbound_share_json)) },
-                        leadingIcon = { Icon(Icons.Rounded.ContentCopy, contentDescription = null) },
-                        onClick = {
-                            menuExpanded = false
-                            onCopy(null)
-                        },
-                    )
                 }
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.outbound_share_json)) },
+                    leadingIcon = { Icon(Icons.Rounded.ContentCopy, contentDescription = null) },
+                    onClick = {
+                        dismiss()
+                        onCopy(null)
+                    },
+                )
             }
         }
         if (multiColumn) {

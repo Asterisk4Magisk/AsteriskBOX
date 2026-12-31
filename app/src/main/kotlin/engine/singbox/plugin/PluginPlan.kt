@@ -12,9 +12,7 @@ internal data class PluginFile(
 /** One plugin-backed outbound compiled into a local SOCKS hand-off. */
 internal data class PluginOutboundPlan(
     val requirement: PluginRequirement,
-    val tag: String,
     val socksPort: Int,
-    val mappingPort: Int,
     val commandArguments: List<String>,
     val files: List<PluginFile>,
     val environment: Map<String, String>,

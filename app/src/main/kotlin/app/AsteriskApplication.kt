@@ -34,11 +34,11 @@ import features.logs.AndroidCoreLogRepository
 import features.logs.AndroidLogcatRepository
 import features.subscription.runtime.AndroidSubscriptionPreparer
 import features.subscription.runtime.AndroidSubscriptionScheduleGateway
+import features.subscription.runtime.fetchMihomoProvider
 import features.subscription.runtime.SubscriptionScheduler
 import features.subscription.usecase.toSubscriptionFetchOptions
 import features.subscription.usecase.OutboundSubscriptionUpdater
 import features.subscription.usecase.SubscriptionStateGateway
-import features.subscription.usecase.prepareSubscription
 import features.subscription.usecase.SubscriptionInstallConfigUseCase
 import coil3.ImageLoader
 import coil3.PlatformContext
@@ -139,7 +139,7 @@ class AsteriskApplication : Application(), SingletonImageLoader.Factory {
             },
         )
     }
-    internal val subscriptionPreparer: AndroidSubscriptionPreparer by lazy {
+    private val subscriptionPreparer: AndroidSubscriptionPreparer by lazy {
         AndroidSubscriptionPreparer(
             installationHwid = AppSettingsPreferences(applicationContext)
                 .getOrCreateSubscriptionHwid(),
@@ -175,16 +175,13 @@ class AsteriskApplication : Application(), SingletonImageLoader.Factory {
                 }
             },
             prepare = { group, state ->
-                prepareSubscription(
+                subscriptionPreparer.prepare(
                     sourceUrl = group.url,
                     userAgent = group.userAgent,
                     ageSecretKey = group.ageSecretKey,
-                    localContent = null,
-                    subscriptionPreparer = subscriptionPreparer,
                     fetchOptions = state.toSubscriptionFetchOptions(group),
                     etag = group.subscriptionEtag,
                     lastModified = group.subscriptionLastModified,
-                    verifyConfiguration = false,
                 )
             },
             parse = { content, group, state ->
@@ -192,7 +189,7 @@ class AsteriskApplication : Application(), SingletonImageLoader.Factory {
                     content,
                     jsonFormatter = applicationContext.singBoxOutboundConfigFormatter(state.runMode),
                     providerFetcher = { request ->
-                        subscriptionPreparer.fetchProvider(request, group.userAgent, state.toSubscriptionFetchOptions(group))
+                        fetchMihomoProvider(request, group.userAgent, state.toSubscriptionFetchOptions(group))
                     },
                     sourceUrl = group.url,
                 )

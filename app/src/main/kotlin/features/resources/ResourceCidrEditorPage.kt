@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +34,7 @@ import features.singbox.SingBoxCodeEditorState
 import features.singbox.PlainTextCodeEditor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import ui.components.AsteriskBackButton
 import ui.components.AsteriskCodeSearchHost
 import ui.components.AsteriskCodeActionButton
 import ui.components.AsteriskScaffold
@@ -128,7 +127,7 @@ internal fun ResourceCidrEditorPage(padding: PaddingValues, kind: ResourceFileKi
                 AsteriskTopAppBar(
                     title = { Text(kind.fileName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     navigationIcon = {
-                        IconButton(
+                        AsteriskBackButton(
                             onClick = {
                                 when {
                                     codeSearch.active -> codeSearch.close()
@@ -137,9 +136,7 @@ internal fun ResourceCidrEditorPage(padding: PaddingValues, kind: ResourceFileKi
                                 }
                             },
                             enabled = !saving,
-                        ) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.common_back))
-                        }
+                        )
                     },
                     actions = {
                         searchButton()

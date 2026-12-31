@@ -105,11 +105,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import sh.calvin.reorderable.ReorderableItem
+import ui.components.AsteriskBackButton
 import ui.components.AsteriskActionButton
 import ui.components.AsteriskCancelButton
 import ui.components.AsteriskCheckbox
 import ui.components.AsteriskInfoChip
-import ui.components.AsteriskOverflowMenuButton
 import ui.components.AsteriskScaffold
 import ui.components.AsteriskCountedTitle
 import ui.components.AsteriskSearchTopAppBar
@@ -265,12 +265,7 @@ internal fun SelectorManagementPage(padding: PaddingValues) {
                         )
                     },
                     navigationIcon = {
-                        IconButton(onClick = navigator::pop) {
-                            Icon(
-                                Icons.AutoMirrored.Rounded.ArrowBack,
-                                stringResource(R.string.common_back),
-                            )
-                        }
+                        AsteriskBackButton(onClick = navigator::pop)
                     },
                     actions = {
                         IconButton(
@@ -456,7 +451,6 @@ private fun CustomSelectorCard(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var menuExpanded by remember { mutableStateOf(false) }
     val isUrlTest = selector.type == SingBoxSelectorTypeUrlTest
     val memberCount = selectorCardMemberCount(state, selector)
     SelectorCard(
@@ -479,19 +473,11 @@ private fun CustomSelectorCard(
         isDragging = isDragging,
         onClick = onEdit,
         menu = {
-            Box {
-                AsteriskOverflowMenuButton(
-                    onClick = { menuExpanded = true },
-                    contentDescription = stringResource(R.string.common_more),
-                )
-                EditDeleteDropdownMenu(
-                    expanded = menuExpanded,
-                    onDismissRequest = { menuExpanded = false },
-                    onEdit = onEdit,
-                    onDelete = onDelete,
-                    showDividerBeforeDelete = false,
-                )
-            }
+            EditDeleteDropdownMenu(
+                onEdit = onEdit,
+                onDelete = onDelete,
+                showDividerBeforeDelete = false,
+            )
         },
     )
 }

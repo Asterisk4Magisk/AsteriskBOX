@@ -6,6 +6,7 @@ package features.outbound.usecase
 import app.AppState
 import app.OutboundState
 import app.managedOutboundTag
+import app.nextAvailableId
 import app.withReplacedManagedTag
 import engine.singbox.config.SingBoxJson
 import kotlinx.serialization.json.JsonElement
@@ -40,7 +41,7 @@ internal fun AppState.withSavedOutbound(
             ?.takeIf { outbound -> outbound == previous }
             ?: return OutboundStateMutation.Conflict
     }
-    val id = current?.id ?: nextAvailableOutboundId()
+    val id = current?.id ?: outbounds.nextAvailableId(nextOutboundId, OutboundState::id)
     val remarks = draft.remarks.trim()
     val tag = managedOutboundTag(id, remarks)
     val json = draft.json.jsonObjectWithTag(tag) ?: return OutboundStateMutation.Conflict
@@ -84,27 +85,14 @@ internal fun AppState.withReorderedOutboundIds(
 ): AppState {
     if (outboundGroups.none { group -> group.id == groupId }) return this
     val groupOutbounds = outbounds.filter { outbound -> outbound.groupId == groupId }
-    val groupIds = groupOutbounds.mapTo(mutableSetOf(), OutboundState::id)
-    if (
-        orderedIds.size != groupOutbounds.size ||
-            orderedIds.toSet().size != orderedIds.size ||
-            orderedIds.toSet() != groupIds
-    ) {
-        return this
-    }
+    if (orderedIds.size != groupOutbounds.size) return this
     val reordered = groupOutbounds.associateBy(OutboundState::id)
+    if (reordered.size != orderedIds.size || orderedIds.toSet() != reordered.keys) return this
     val replacement = orderedIds.iterator()
     val nextOutbounds = outbounds.map { outbound ->
         if (outbound.groupId == groupId) reordered.getValue(replacement.next()) else outbound
     }
     return if (nextOutbounds == outbounds) this else copy(outbounds = nextOutbounds)
-}
-
-private fun AppState.nextAvailableOutboundId(): Int {
-    val usedIds = outbounds.mapTo(mutableSetOf(), OutboundState::id)
-    var candidate = nextOutboundId.coerceAtLeast(1)
-    while (candidate in usedIds) candidate += 1
-    return candidate
 }
 
 private fun List<OutboundState>.insertAtGroupSegmentEnd(

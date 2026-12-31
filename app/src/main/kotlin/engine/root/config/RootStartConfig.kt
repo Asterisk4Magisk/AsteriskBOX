@@ -39,9 +39,6 @@ internal data class RootStartConfig(
     val sleepSupport: Boolean,
     val runtimeEventReceiver: String,
 ) {
-    val configPath: String
-        get() = runtimePaths.coreConfigPath
-
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is RootStartConfig) return false

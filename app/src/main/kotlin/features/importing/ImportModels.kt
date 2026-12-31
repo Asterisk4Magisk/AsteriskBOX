@@ -3,12 +3,7 @@
 
 package features.importing
 
-internal interface ImportFormat {
-    val id: String
-}
-
 internal enum class ImportIssueReason {
-    EMPTY_INPUT,
     INPUT_TOO_LARGE,
     TOO_MANY_CANDIDATES,
     INVALID_DOCUMENT,
@@ -18,59 +13,22 @@ internal enum class ImportIssueReason {
     UNSUPPORTED_OPTION,
     UNSAFE_EXTERNAL_REFERENCE,
     NO_SUPPORTED_ITEMS,
-    VALIDATION_FAILED,
-    STATE_CHANGED,
     NETWORK_ERROR,
-    PROXY_UNAVAILABLE,
     STRICT_MODE_REJECTED,
-}
-
-internal enum class ImportIssueSeverity {
-    WARNING,
-    ERROR,
 }
 
 internal data class ImportIssue(
     val reason: ImportIssueReason,
-    val severity: ImportIssueSeverity,
-    val stage: ImportStage,
     val sourceIndex: Int? = null,
-    val detectedType: String? = null,
     val message: String,
 )
 
-/** An [ImportIssueSeverity.ERROR] found while parsing one import candidate. */
-internal fun importParseError(
-    reason: ImportIssueReason,
-    sourceIndex: Int?,
-    message: String,
-    detectedType: String? = null,
-): ImportIssue = ImportIssue(
-    reason = reason,
-    severity = ImportIssueSeverity.ERROR,
-    stage = ImportStage.PARSE,
-    sourceIndex = sourceIndex,
-    detectedType = detectedType,
-    message = message,
-)
-
-internal enum class ImportMutationCode {
-    DUPLICATE_SKIPPED,
-    IGNORED_FIELD,
-    IGNORED_SECTION,
-    REMOVED_DETOUR,
-    REMOVED_DOMAIN_RESOLVER,
-    DEFAULT_APPLIED,
-}
-
 internal data class ImportMutation(
-    val code: ImportMutationCode,
     val sourceIndex: Int? = null,
     val message: String,
 )
 
 internal class ImportOutcome<T>(
-    val format: ImportFormat,
     val detectedCount: Int,
     accepted: List<T>,
     val duplicateCount: Int = 0,
@@ -105,6 +63,21 @@ internal class ImportOutcome<T>(
             "Detected candidate count must include accepted and duplicate candidates"
         }
     }
+
+    fun copy(
+        detectedCount: Int = this.detectedCount,
+        accepted: List<T> = this.accepted,
+        duplicateCount: Int = this.duplicateCount,
+        issues: List<ImportIssue> = this.issues,
+        mutations: List<ImportMutation> = this.mutations,
+    ) = ImportOutcome(
+        detectedCount = detectedCount,
+        accepted = accepted,
+        duplicateCount = duplicateCount,
+        issues = issues,
+        mutations = mutations,
+        priorOmittedDetailCount = omittedDetailCount,
+    )
 }
 
 internal const val MaxTransientImportDetails = 100

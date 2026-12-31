@@ -5,11 +5,8 @@ package features.endpoint
 
 import utils.requireIntIn
 import engine.singbox.config.SingBoxJson
-import features.importing.ImportIssue
 import features.importing.ImportIssueReason
-import features.importing.ImportIssueSeverity
 import features.importing.ImportOutcome
-import features.importing.ImportStage
 import java.net.URI
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -19,27 +16,14 @@ import kotlinx.serialization.json.put
 import utils.requireSecondsDuration
 
 internal object OpenConnectEndpointParser {
-    fun parseOutcomeOrNull(content: String): RecognizedEndpointImport? {
+    fun parseOutcomeOrNull(content: String): ImportOutcome<ImportedSingBoxEndpoint>? {
         if (!looksLikeOpenConnect(content)) return null
-        return RecognizedEndpointImport(
-            runCatching { parseOpenConnect(content) }.getOrElse { error ->
-                ImportOutcome(
-                    format = EndpointImportFormat.OPENCONNECT,
-                    detectedCount = 1,
-                    accepted = emptyList(),
-                    issues = listOf(
-                        ImportIssue(
-                            reason = ImportIssueReason.UNSAFE_EXTERNAL_REFERENCE,
-                            severity = ImportIssueSeverity.ERROR,
-                            stage = ImportStage.PARSE,
-                            sourceIndex = 0,
-                            detectedType = "openconnect",
-                            message = error.message ?: "Invalid OpenConnect configuration",
-                        ),
-                    ),
-                )
-            },
-        )
+        return runCatching { parseOpenConnect(content) }.getOrElse { error ->
+            endpointImportFailure(
+                reason = ImportIssueReason.UNSAFE_EXTERNAL_REFERENCE,
+                message = error.message ?: "Invalid OpenConnect configuration",
+            )
+        }
     }
 }
 
@@ -134,7 +118,6 @@ private fun parseOpenConnect(content: String): ImportOutcome<ImportedSingBoxEndp
         if (formEntries.isNotEmpty()) put("form_entries", JsonArray(formEntries))
     }
     return ImportOutcome(
-        format = EndpointImportFormat.OPENCONNECT,
         detectedCount = 1,
         accepted = listOf(
             ImportedSingBoxEndpoint(

@@ -373,7 +373,6 @@ internal class MonitoringRepository(
                                 uploadTotalBytes = runtimeTraffic.totalUp,
                                 downloadTotalBytes = runtimeTraffic.totalDown,
                                 observedAtMillis = observedAt,
-                                localDay = localTrafficDay(observedAt),
                                 sourceId = sourceId,
                             ),
                         ).ledger
@@ -422,49 +421,24 @@ internal class MonitoringRepository(
                 }
 
                 includeDetails && current.connections.snapshot.updatedAtMillis == 0L -> {
-                current.copy(connections = current.connections.copy(status = ConnectionMonitorStatus.Loading, error = ""))
+                    current.copy(connections = current.connections.copy(status = ConnectionMonitorStatus.Loading, error = ""))
                 }
 
                 else -> current
             }
         }
-        if (!includeDetails) {
-            singBoxRuntime.getConnectionCounts(appState)
-                .onSuccess { counts ->
-                    mutableState.update { current ->
-                        current.copy(
-                            connections = MonitoringConnectionsSummary(
-                                activeCount = counts.activeCount,
-                                directCount = counts.directCount,
-                                proxyCount = counts.proxyCount,
-                                status = ConnectionMonitorStatus.Available,
-                            ),
-                        )
-                    }
-                }
-                .onFailure { error ->
-                    if (error is CancellationException) throw error
-                    mutableState.update { current ->
-                        current.copy(
-                            connections = current.connections.copy(
-                                snapshot = SingBoxConnectionsState(),
-                                status = ConnectionMonitorStatus.Error,
-                                error = error.message.orEmpty(),
-                                stale = false,
-                            ),
-                        )
-                    }
-                }
-            return@withLock
-        }
         singBoxRuntime.getConnections(appState)
             .onSuccess { snapshot ->
                 val counts = snapshot.connections.connectionCounts()
                 mutableState.update { current ->
-                    val detailSnapshot = deriveConnectionRates(
-                        previous = current.connections.snapshot.takeIf { it.updatedAtMillis > 0L },
-                        current = snapshot,
-                    )
+                    val detailSnapshot = if (includeDetails) {
+                        deriveConnectionRates(
+                            previous = current.connections.snapshot.takeIf { it.updatedAtMillis > 0L },
+                            current = snapshot,
+                        )
+                    } else {
+                        SingBoxConnectionsState()
+                    }
                     current.copy(
                         connections = MonitoringConnectionsSummary(
                             activeCount = counts.activeCount,
@@ -481,10 +455,10 @@ internal class MonitoringRepository(
                 mutableState.update { current ->
                     current.copy(
                         connections = current.connections.copy(
-                            snapshot = current.connections.snapshot,
+                            snapshot = if (includeDetails) current.connections.snapshot else SingBoxConnectionsState(),
                             status = ConnectionMonitorStatus.Error,
                             error = error.message.orEmpty(),
-                            stale = current.connections.snapshot.updatedAtMillis > 0L,
+                            stale = includeDetails && current.connections.snapshot.updatedAtMillis > 0L,
                         ),
                     )
                 }

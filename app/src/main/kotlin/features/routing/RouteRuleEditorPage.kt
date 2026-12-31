@@ -21,7 +21,6 @@ import app.LocalAppServices
 import app.LocalAppStateStore
 import app.LocalIsWideScreen
 import app.LocalNavigator
-import app.LocalUpdateAppState
 import app.SingBoxRouteRuleState
 import app.collectAppState
 import app.managedInboundTags
@@ -31,15 +30,14 @@ import app.navigation.Route
 import engine.singbox.config.APP_GLOBAL_SELECTOR
 import engine.singbox.config.withoutInactiveFields
 import features.resources.runtime.singBoxRuleSetFiles
-import features.singbox.tryCommitRuleConfiguration
-import kotlinx.coroutines.flow.first
+import features.singbox.rememberChildRuleEditor
+import features.singbox.rememberRuleCommit
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import app.R
 import ui.components.EditorPagePane
 import ui.components.managedInboundChoices
 import ui.layout.EditorListItem
-import java.util.UUID
 
 private val RouteRuleSaver = Saver<SingBoxRouteRuleState, String>(
     save = { Json.encodeToString(SingBoxRouteRuleState.serializer(), it) },
@@ -55,7 +53,6 @@ internal fun RouteRuleEditorPage(
     nested: Boolean,
 ) {
     val appState by LocalAppStateStore.current.collectAppState()
-    val updateAppState = LocalUpdateAppState.current
     val navigator = LocalNavigator.current
     val context = LocalContext.current
     val tipNotifier = LocalAppServices.current.tipNotifier
@@ -71,10 +68,7 @@ internal fun RouteRuleEditorPage(
     var editorRule by rememberSaveable(activeRuleId, initialDraft, resultKey, stateSaver = RouteRuleSaver) {
         mutableStateOf(initial)
     }
-    val editorSessionId = rememberSaveable { UUID.randomUUID().toString() }
-    var childSession by rememberSaveable { mutableIntStateOf(0) }
-    var childResultKey by rememberSaveable { mutableStateOf<String?>(null) }
-    var saving by remember(activeRuleId, resultKey) { mutableStateOf(false) }
+    var returningResult by remember(activeRuleId, resultKey) { mutableStateOf(false) }
     val saveFailedMessage = stringResource(R.string.routing_save_failed)
     val outboundChoices = managedOutboundChoices(appState)
     val inboundChoices = managedInboundChoices(managedInboundTags(appState))
@@ -91,66 +85,28 @@ internal fun RouteRuleEditorPage(
         }
     }
 
-    LaunchedEffect(childResultKey) {
-        val key = childResultKey ?: return@LaunchedEffect
-        if (!navigator.hasResultRequest(key)) {
-            childResultKey = null
-            return@LaunchedEffect
-        }
-        val saved = navigator.observeResult<SingBoxRouteRuleState>(key).first()
-        editorRule = editorRule.withSavedLogicalRule(saved)
-        navigator.clearResult(key)
-        childResultKey = null
+    val editChild = rememberChildRuleEditor<SingBoxRouteRuleState>(
+        onSaved = { editorRule = editorRule.withSavedLogicalRule(it) },
+    ) { child, key ->
+        Route.RouteRuleEdit(initialDraft = child, resultKey = key, nested = true)
     }
-
-    fun editChild(child: SingBoxRouteRuleState) {
-        childSession += 1
-        val key = "route-rule:$editorSessionId:${editorRule.id}:child:${child.id}:$childSession"
-        childResultKey = key
-        navigator.navigateForResult(
-            Route.RouteRuleEdit(
-                initialDraft = child,
-                resultKey = key,
-                nested = true,
-            ),
-            key,
-        )
-    }
+    val commit = rememberRuleCommit(appState, "save_route_rule", saveFailedMessage, onSuccess = navigator::pop)
+    val saving = returningResult || commit.pendingRuleId != null
 
     fun save(saved: SingBoxRouteRuleState) {
         if (saving) return
         if (nested) {
             if (resultKey.isNotBlank()) {
-                saving = true
+                returningResult = true
                 navigator.setResult(resultKey, saved.sanitized())
             }
             return
         }
-        val baseState = appState
-        if (activeRuleId != 0 && baseState.routeRules.none { rule -> rule.id == activeRuleId }) {
+        if (activeRuleId != 0 && stored == null) {
             scope.launch { tipNotifier.show(saveFailedMessage) }
             return
         }
-        val candidateState = baseState.withSavedRouteRule(
-            rule = saved,
-            isNew = activeRuleId == 0,
-        )
-        saving = true
-        scope.launch {
-            try {
-                val committed = tryCommitRuleConfiguration(
-                    context, baseState, candidateState, updateAppState,
-                    operation = "save_route_rule",
-                )
-                if (committed) {
-                    navigator.pop()
-                } else {
-                    tipNotifier.show(saveFailedMessage)
-                }
-            } finally {
-                saving = false
-            }
-        }
+        commit.submit(activeRuleId, appState.withSavedRouteRule(rule = saved, isNew = activeRuleId == 0))
     }
 
     val unnamedRule = stringResource(R.string.routing_edit_rule)
@@ -165,7 +121,7 @@ internal fun RouteRuleEditorPage(
         saving = saving,
         onDismiss = navigator::pop,
         onSave = ::save,
-        onEditChild = ::editChild,
+        onEditChild = editChild,
         nested = nested,
         editorPane = if (nested) null else EditorPagePane(
             title = stringResource(R.string.settings_routing_management),

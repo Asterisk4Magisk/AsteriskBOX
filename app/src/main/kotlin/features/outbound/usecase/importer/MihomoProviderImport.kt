@@ -5,14 +5,11 @@ package features.outbound.usecase.importer
 
 import features.importing.ImportIssue
 import features.importing.ImportIssueReason
-import features.importing.ImportIssueSeverity
 import features.importing.ImportOutcome
-import features.importing.ImportStage
 import features.importing.MaxImportBytes
 import features.importing.requireImportCandidateCount
 import features.importing.requireImportTextWithinLimit
 import features.outbound.model.ImportedSingBoxOutbound
-import features.outbound.model.OutboundImportFormat
 import org.snakeyaml.engine.v2.api.Load
 import org.snakeyaml.engine.v2.api.LoadSettings
 import org.snakeyaml.engine.v2.nodes.Tag
@@ -146,10 +143,9 @@ private suspend fun importMihomoProvider(
 }
 
 private fun providerFailure(reason: ImportIssueReason, message: String) = ImportOutcome<ImportedSingBoxOutbound>(
-    format = OutboundImportFormat.YAML,
     detectedCount = 1,
     accepted = emptyList(),
-    issues = listOf(ImportIssue(reason, ImportIssueSeverity.ERROR, ImportStage.PARSE, message = message)),
+    issues = listOf(ImportIssue(reason, message = message)),
 )
 
 private fun mergeProviderOutcomes(
@@ -166,7 +162,6 @@ private fun mergeProviderOutcomes(
         offset += result.detectedCount
     }
     return ImportOutcome(
-        format = OutboundImportFormat.YAML,
         detectedCount = offset,
         accepted = accepted,
         duplicateCount = all.sumOf { it.duplicateCount },

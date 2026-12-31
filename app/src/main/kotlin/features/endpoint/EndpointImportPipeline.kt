@@ -3,29 +3,11 @@
 
 package features.endpoint
 
-import features.importing.ImportFormat
 import features.importing.ImportIssue
 import features.importing.ImportIssueReason
-import features.importing.ImportIssueSeverity
 import features.importing.ImportMutation
-import features.importing.ImportMutationCode
 import features.importing.ImportOutcome
-import features.importing.ImportStage
 import features.importing.requireImportTextWithinLimit
-
-internal enum class EndpointImportFormat(
-    override val id: String,
-) : ImportFormat {
-    JSON("json"),
-    WIREGUARD_URL("wireguard_url"),
-    WIREGUARD_CONFIG("wireguard_config"),
-    OPENVPN("openvpn"),
-    OPENCONNECT("openconnect"),
-}
-
-internal data class RecognizedEndpointImport(
-    val outcome: ImportOutcome<ImportedSingBoxEndpoint>,
-)
 
 internal object EndpointImportPipeline {
     fun parseFileOutcome(
@@ -35,15 +17,7 @@ internal object EndpointImportPipeline {
         val outcome = parseOutcome(content)
         val remarks = endpointImportRemarksFromFileName(fileName)
         if (remarks.isBlank() || outcome.accepted.size != 1) return outcome
-        return ImportOutcome(
-            format = outcome.format,
-            detectedCount = outcome.detectedCount,
-            accepted = listOf(outcome.accepted.single().copy(remarks = remarks)),
-            duplicateCount = outcome.duplicateCount,
-            issues = outcome.issues,
-            mutations = outcome.mutations,
-            priorOmittedDetailCount = outcome.omittedDetailCount,
-        )
+        return outcome.copy(accepted = listOf(outcome.accepted.single().copy(remarks = remarks)))
     }
 
     fun parseOutcome(content: String): ImportOutcome<ImportedSingBoxEndpoint> {
@@ -54,27 +28,33 @@ internal object EndpointImportPipeline {
                 SingBoxEndpointImporter.parseImportOutcome(candidate)
             }.getOrElse {
                 ImportOutcome(
-                    format = EndpointImportFormat.JSON,
                     detectedCount = 0,
                     accepted = emptyList(),
                     issues = listOf(
                         ImportIssue(
                             reason = ImportIssueReason.INVALID_DOCUMENT,
-                            severity = ImportIssueSeverity.ERROR,
-                            stage = ImportStage.PARSE,
                             message = "Invalid sing-box endpoint JSON document",
                         ),
                     ),
                 )
             }
         }
-        WireGuardEndpointParser.parseUrlOutcomeOrNull(candidate)?.let { return it.outcome }
-        WireGuardEndpointParser.parseConfigOutcomeOrNull(candidate)?.let { return it.outcome }
-        OpenVpnEndpointParser.parseOutcomeOrNull(candidate)?.let { return it.outcome }
-        OpenConnectEndpointParser.parseOutcomeOrNull(candidate)?.let { return it.outcome }
-        throw IllegalArgumentException("No supported endpoint format found")
+        return WireGuardEndpointParser.parseUrlOutcomeOrNull(candidate)
+            ?: WireGuardEndpointParser.parseConfigOutcomeOrNull(candidate)
+            ?: OpenVpnEndpointParser.parseOutcomeOrNull(candidate)
+            ?: OpenConnectEndpointParser.parseOutcomeOrNull(candidate)
+            ?: throw IllegalArgumentException("No supported endpoint format found")
     }
 }
+
+internal fun endpointImportFailure(
+    reason: ImportIssueReason,
+    message: String,
+) = ImportOutcome<ImportedSingBoxEndpoint>(
+    detectedCount = 1,
+    accepted = emptyList(),
+    issues = listOf(ImportIssue(reason, sourceIndex = 0, message = message)),
+)
 
 internal fun endpointImportRemarksFromFileName(fileName: String?): String {
     val simpleName = fileName.orEmpty()
@@ -96,7 +76,6 @@ internal fun ignoredEndpointOptionMutations(
     .distinct()
     .map { option ->
         ImportMutation(
-            code = ImportMutationCode.IGNORED_FIELD,
             message = "Ignored unsupported $profile option: $option",
         )
     }

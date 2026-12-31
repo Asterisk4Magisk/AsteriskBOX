@@ -64,13 +64,11 @@ internal data class TrafficLedgerSample(
     val uploadTotalBytes: Long,
     val downloadTotalBytes: Long,
     val observedAtMillis: Long,
-    val localDay: String,
     val sourceId: String = "",
 )
 
 internal data class TrafficLedgerReduction(
     val ledger: TrafficLedger,
-    val delta: TrafficBytes = TrafficBytes(),
     val changed: Boolean,
 )
 
@@ -82,11 +80,11 @@ internal fun reduceTrafficLedger(
     val normalizedSample = sample.copy(
         uploadTotalBytes = sample.uploadTotalBytes.coerceAtLeast(0L),
         downloadTotalBytes = sample.downloadTotalBytes.coerceAtLeast(0L),
-        localDay = localTrafficDay(sample.observedAtMillis, timeZone),
     )
     if (normalizedSample.serviceStartedAtMillis <= 0L) {
         return TrafficLedgerReduction(ledger = ledger, changed = false)
     }
+    val localDay = localTrafficDay(sample.observedAtMillis, timeZone)
     val previous = ledger.baseline
     val continuousEpoch = previous != null &&
         (previous.isSameCounterEpoch(normalizedSample) || previous.isLegacyContinuation(normalizedSample))
@@ -94,7 +92,7 @@ internal fun reduceTrafficLedger(
         previous.uploadTotalBytes == normalizedSample.uploadTotalBytes &&
         previous.downloadTotalBytes == normalizedSample.downloadTotalBytes
     ) {
-        if (previous.localDay == normalizedSample.localDay ||
+        if (previous.localDay == localDay ||
             normalizedSample.observedAtMillis <= previous.observedAtMillis
         ) {
             return TrafficLedgerReduction(ledger = ledger, changed = false)
@@ -102,8 +100,8 @@ internal fun reduceTrafficLedger(
         return TrafficLedgerReduction(
             ledger = ledger.copy(
                 version = TrafficLedgerVersion,
-                baseline = normalizedSample.toBaseline(),
-                days = pruneTrafficDays(ledger.days, normalizedSample.localDay),
+                baseline = normalizedSample.toBaseline(localDay),
+                days = pruneTrafficDays(ledger.days, localDay),
             ),
             changed = true,
         )
@@ -133,7 +131,7 @@ internal fun reduceTrafficLedger(
             bytes = delta,
             startMillis = intervalStart,
             endMillis = normalizedSample.observedAtMillis,
-            fallbackDay = normalizedSample.localDay,
+            fallbackDay = localDay,
             timeZone = timeZone,
         ).forEach { [day, dayBytes] ->
             updatedDays[day] = updatedDays.getOrDefault(day, TrafficBytes()) + dayBytes
@@ -142,10 +140,9 @@ internal fun reduceTrafficLedger(
     return TrafficLedgerReduction(
         ledger = ledger.copy(
             version = TrafficLedgerVersion,
-            baseline = normalizedSample.toBaseline(),
-            days = pruneTrafficDays(updatedDays, normalizedSample.localDay),
+            baseline = normalizedSample.toBaseline(localDay),
+            days = pruneTrafficDays(updatedDays, localDay),
         ),
-        delta = delta,
         changed = true,
     )
 }
@@ -259,7 +256,7 @@ internal fun localTrafficDaysEndingAt(endingDay: String, dayCount: Int): List<St
     return (dayCount - 1 downTo 0).mapNotNull { offset -> subtractLocalDays(endingDay, offset) }
 }
 
-private fun TrafficLedgerSample.toBaseline(): TrafficBaseline {
+private fun TrafficLedgerSample.toBaseline(localDay: String): TrafficBaseline {
     return TrafficBaseline(
         sessionId = if (serviceStartedAtMillis > 0L) "$sourceId:$serviceStartedAtMillis" else sessionId,
         serviceStartedAtMillis = serviceStartedAtMillis,

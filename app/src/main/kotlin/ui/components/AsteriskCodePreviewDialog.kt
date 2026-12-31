@@ -22,8 +22,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -34,10 +32,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.LocalAppServices
 import app.R
-import io.github.rosemoe.sora.text.Content
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import ui.clipboard.setPlainText
 import ui.layout.LocalAdaptiveWindow
 import ui.layout.avoidFold
@@ -92,9 +87,7 @@ internal fun AsteriskCodePreviewDialog(
                         AsteriskTopAppBar(
                             title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             navigationIcon = {
-                                IconButton(onClick = onBack) {
-                                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.common_back))
-                                }
+                                AsteriskBackButton(onClick = onBack)
                             },
                             actions = { searchButton(); actions() },
                         )
@@ -131,14 +124,4 @@ internal fun AsteriskCodeCopyButton(text: () -> String) {
     }) {
         Icon(Icons.Rounded.ContentCopy, stringResource(R.string.common_copy))
     }
-}
-
-/** Prepare large preview documents away from the UI thread before binding them to Sora. */
-@Composable
-internal fun rememberCodePreviewDocument(text: String): Content? {
-    val document by produceState<Content?>(null, text) {
-        value = null
-        value = withContext(Dispatchers.Default) { Content(text) }
-    }
-    return document
 }

@@ -12,14 +12,11 @@ import features.importing.ImportIssue
 import features.importing.ImportIssueReason
 import features.importing.ImportLimitException
 import features.importing.ImportMutation
-import features.importing.ImportMutationCode
 import features.importing.ImportOutcome
-import features.importing.importParseError
 import features.importing.requireImportCandidateCount
 import features.outbound.model.Hysteria2DefaultStunServers
 import features.outbound.model.ImportedSingBoxOutbound
 import features.outbound.model.NaiveQuicCongestionControls
-import features.outbound.model.OutboundImportFormat
 import features.outbound.model.SupportedSingBoxProxyOutboundTypes
 import features.outbound.model.hysteria2HopSeconds
 import features.outbound.share.PluginShareLinkSchemes
@@ -109,20 +106,16 @@ internal object ProxyUrlOutboundParser {
         try {
             requireImportCandidateCount(links.size)
         } catch (_: ImportLimitException) {
-            return tooManyOutboundCandidates(
-                format = OutboundImportFormat.URL,
-                detectedCount = links.size,
-            )
+            return tooManyOutboundCandidates(links.size)
         }
         val issues = mutableListOf<ImportIssue>()
         val mutations = mutableListOf<ImportMutation>()
         val accepted = links.mapIndexedNotNull { candidateIndex, indexedLink ->
             val scheme = indexedLink.value.substringBefore("://").lowercase()
             if (scheme in RejectedOutboundUrlSchemes) {
-                issues += importParseError(
+                issues += ImportIssue(
                     reason = ImportIssueReason.UNSUPPORTED_TYPE,
                     sourceIndex = indexedLink.sourceIndex,
-                    detectedType = scheme,
                     message = "This URL scheme is not supported for outbound import",
                 )
                 return@mapIndexedNotNull null
@@ -130,10 +123,9 @@ internal object ProxyUrlOutboundParser {
             val converted = runCatching {
                 parseLink(indexedLink.value, candidateIndex)
             }.getOrElse {
-                issues += importParseError(
+                issues += ImportIssue(
                     reason = ImportIssueReason.INVALID_FIELD,
                     sourceIndex = indexedLink.sourceIndex,
-                    detectedType = scheme,
                     message = when {
                         it is MissingHysteriaBandwidth -> "Hysteria requires positive upmbps and downmbps"
                         scheme in setOf("mieru", "mierus") ->
@@ -145,10 +137,9 @@ internal object ProxyUrlOutboundParser {
                 return@mapIndexedNotNull null
             }
             if (converted == null) {
-                issues += importParseError(
+                issues += ImportIssue(
                     reason = ImportIssueReason.UNSUPPORTED_OPTION,
                     sourceIndex = indexedLink.sourceIndex,
-                    detectedType = scheme,
                     message = "Proxy URL uses an unsupported option",
                 )
                 return@mapIndexedNotNull null
@@ -158,23 +149,21 @@ internal object ProxyUrlOutboundParser {
                     .also {
                         if ((converted["transport"] as? JsonObject)?.stringOrEmpty("type") == "xdrive") {
                             mutations += ImportMutation(
-                                ImportMutationCode.DEFAULT_APPLIED, indexedLink.sourceIndex,
-                                "XDRIVE links omit storage settings and secrets. Complete them after import.",
+                                sourceIndex = indexedLink.sourceIndex,
+                                message = "XDRIVE links omit storage settings and secrets. Complete them after import.",
                             )
                         }
                     }
             }.getOrElse {
-                issues += importParseError(
+                issues += ImportIssue(
                     reason = ImportIssueReason.INVALID_ENTRY,
                     sourceIndex = indexedLink.sourceIndex,
-                    detectedType = scheme,
                     message = "Proxy URL could not be normalized",
                 )
                 null
             }
         }
         return ImportOutcome(
-            format = OutboundImportFormat.URL,
             detectedCount = links.size,
             mutations = mutations,
             accepted = accepted,

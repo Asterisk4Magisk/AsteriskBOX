@@ -9,29 +9,18 @@ import features.importing.ImportStage
 import kotlinx.coroutines.CancellationException
 
 internal sealed interface OutboundGroupUpdateResult {
-    val isSuccess: Boolean
-
     data class Success(
         val outboundCount: Int,
         val presentation: ImportResultPresentation? = null,
         val notModified: Boolean = false,
-    ) : OutboundGroupUpdateResult {
-        override val isSuccess: Boolean = true
-    }
+    ) : OutboundGroupUpdateResult
 
     data class Failure(
         val stage: ImportStage,
         val error: Throwable,
         val presentation: ImportResultPresentation? = null,
-    ) : OutboundGroupUpdateResult {
-        override val isSuccess: Boolean = false
-    }
+    ) : OutboundGroupUpdateResult
 }
-
-internal data class OutboundGroupBatchResult(
-    val updatedCount: Int,
-    val failedCount: Int,
-)
 
 internal data class OutboundGroupBatchProgress(
     val groupId: Int,
@@ -54,15 +43,10 @@ internal suspend fun updateOutboundGroupsSequentially(
         OutboundGroupState,
         onStage: (ImportStage) -> Unit,
     ) -> OutboundGroupUpdateResult,
-    onGroupStarted: (OutboundGroupState, currentIndex: Int, totalCount: Int) -> Unit =
-        { _, _, _ -> },
-    onStage: (OutboundGroupState, ImportStage) -> Unit = { _, _ -> },
-    onGroupCompleted: (OutboundGroupState, OutboundGroupUpdateResult) -> Unit =
-        { _, _ -> },
-): OutboundGroupBatchResult {
-    var updatedCount = 0
-    var failedCount = 0
-
+    onGroupStarted: (OutboundGroupState, currentIndex: Int, totalCount: Int) -> Unit,
+    onStage: (OutboundGroupState, ImportStage) -> Unit,
+    onGroupCompleted: (OutboundGroupState, OutboundGroupUpdateResult) -> Unit,
+) {
     groups.forEachIndexed { index, group ->
         onGroupStarted(group, index + 1, groups.size)
         var stage = ImportStage.DOWNLOAD
@@ -76,15 +60,6 @@ internal suspend fun updateOutboundGroupsSequentially(
         } catch (error: Throwable) {
             OutboundGroupUpdateResult.Failure(stage = stage, error = error)
         }
-        when (result) {
-            is OutboundGroupUpdateResult.Success -> updatedCount += 1
-            is OutboundGroupUpdateResult.Failure -> failedCount += 1
-        }
         onGroupCompleted(group, result)
     }
-
-    return OutboundGroupBatchResult(
-        updatedCount = updatedCount,
-        failedCount = failedCount,
-    )
 }

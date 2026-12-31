@@ -64,7 +64,6 @@ internal fun <T> deduplicateImportCandidates(
             accepted += candidate.value
         } else {
             mutations += ImportMutation(
-                code = ImportMutationCode.DUPLICATE_SKIPPED,
                 sourceIndex = candidate.sourceIndex,
                 message = "Duplicate import candidate skipped",
             )

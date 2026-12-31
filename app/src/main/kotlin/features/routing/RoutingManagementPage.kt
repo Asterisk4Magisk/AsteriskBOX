@@ -7,7 +7,6 @@ import androidx.compose.runtime.mutableStateMapOf
 import features.dns.DnsConfigurationMatchEditor
 import engine.singbox.config.DnsConfigurationMatchFields
 import engine.singbox.config.mapDnsConfigurationTags
-import engine.singbox.config.DnsConfigurationServerTypes
 import features.dns.dnsServerTypeLabel
 import features.dns.hasValidDnsConfigurationMatchers
 
@@ -18,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import ui.components.AsteriskBackButton
 import ui.components.SectionedLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.items
@@ -57,6 +57,7 @@ import app.SingBoxRouteRuleTypeDefault
 import app.SingBoxRouteRuleTypeLogical
 import app.collectAppState
 import app.managedInboundTags
+import app.dnsConfigurationServerTags
 import app.managedRuleSetChoices
 import app.modes.RunModeVpnService
 import app.selectablePreferredByRouteEndpoints
@@ -68,6 +69,7 @@ import engine.singbox.config.withoutInactiveFields
 import features.proxy.app.AppPackagePickerAction
 import features.resources.runtime.singBoxRuleSetFiles
 import features.settings.SettingsDropdownRow
+import features.singbox.rememberRuleCommit
 import features.singbox.tryCommitRuleConfiguration
 import kotlinx.coroutines.launch
 import app.R
@@ -110,7 +112,6 @@ internal fun RoutingManagementPage(
     val isWideScreen = LocalIsWideScreen.current
     var editingRouteSettings by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<SingBoxRouteRuleState?>(null) }
-    var pendingEnableRuleId by remember { mutableStateOf<Int?>(null) }
     var savingRouteSettings by remember { mutableStateOf(false) }
     val settingsSaveFailedMessage = stringResource(R.string.routing_settings_save_failed)
     val enableFailedMessage = stringResource(R.string.routing_rule_enable_failed)
@@ -133,32 +134,12 @@ internal fun RoutingManagementPage(
         }
     }
 
-    fun validateAndCommitEnable(
-        ruleId: Int,
-        baseState: AppState,
-        candidateState: AppState,
-    ) {
-        if (pendingEnableRuleId != null) return
-        pendingEnableRuleId = ruleId
-        scope.launch {
-            try {
-                val committed = tryCommitRuleConfiguration(
-                    context, baseState, candidateState, updateAppState,
-                    operation = "enable_route_rule",
-                ) {
-                    val tags = candidateState.dnsServers.filter { it.type in DnsConfigurationServerTypes }
-                        .mapTo(mutableSetOf()) { it.tag }
-                    val rule = candidateState.routeRules.first { it.id == ruleId }
-                    require(rule.hasValidDnsConfigurationMatchers(tags)) {
-                        "Invalid DNS configuration matcher reference"
-                    }
-                    require(rule.hasValidResolveOptions(candidateState)) { "Invalid route resolve options" }
-                }
-                if (!committed) tipNotifier.show(enableFailedMessage)
-            } finally {
-                if (pendingEnableRuleId == ruleId) pendingEnableRuleId = null
-            }
+    val enable = rememberRuleCommit(appState, "enable_route_rule", enableFailedMessage) { candidate, id ->
+        val rule = candidate.routeRules.first { it.id == id }
+        require(rule.hasValidDnsConfigurationMatchers(candidate.dnsConfigurationServerTags())) {
+            "Invalid DNS configuration matcher reference"
         }
+        require(rule.hasValidResolveOptions(candidate)) { "Invalid route resolve options" }
     }
 
     AsteriskScaffold(
@@ -173,12 +154,7 @@ internal fun RoutingManagementPage(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = navigator::pop) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.ArrowBack,
-                            stringResource(R.string.common_back),
-                        )
-                    }
+                    AsteriskBackButton(onClick = navigator::pop)
                 },
                 actions = {
                     IconButton(
@@ -197,7 +173,7 @@ internal fun RoutingManagementPage(
         )
         RoutingRuleGrid(
             rules = appState.routeRules,
-            pendingEnableRuleId = pendingEnableRuleId,
+            pendingEnableRuleId = enable.pendingRuleId,
             contentPadding = pageListPadding(contentPadding, bottomExtra = 24.dp),
             finalOutbound = appState.routeFinal.ifBlank { APP_GLOBAL_SELECTOR },
             outboundChoices = outboundChoices,
@@ -215,11 +191,9 @@ internal fun RoutingManagementPage(
             },
             onEnabledChange = { rule, enabled ->
                 if (enabled) {
-                    val baseState = appState
-                    validateAndCommitEnable(
-                        ruleId = rule.id,
-                        baseState = baseState,
-                        candidateState = baseState.withRouteRuleEnabled(rule.id, enabled = true),
+                    enable.submit(
+                        rule.id,
+                        appState.withRouteRuleEnabled(rule.id, enabled = true),
                     )
                 } else {
                     updateAppState { state ->
@@ -446,9 +420,7 @@ internal fun RouteRuleEditorScaffold(
     val appState by LocalAppStateStore.current.collectAppState()
     val preferredByChoices = selectablePreferredByRouteEndpoints(appState).map { it.tag to it.remarks }
     val invalidMatcherMessage = stringResource(R.string.settings_dns_rule_value_invalid)
-    val configurationTags = appState.dnsServers.filter { it.type in DnsConfigurationServerTypes }
-        .mapTo(mutableSetOf()) { it.tag }
-    var pendingChildDelete by remember(current.id) { mutableStateOf<SingBoxRouteRuleState?>(null) }
+    val configurationTags = appState.dnsConfigurationServerTags()
     val fieldEffectsMotion = AsteriskMotion.effects<Float>()
     val fieldSizeMotion = AsteriskMotion.contentSize()
     val unavailableLabel = stringResource(R.string.common_unavailable)
@@ -703,25 +675,11 @@ internal fun RouteRuleEditorScaffold(
                     item(key = "logic-conditions") {
                         RouteLogicalChildrenCard(
                             rules = current.logicalRules,
-                            onReorder = { onEditorChange(current.copy(logicalRules = it)) },
+                            onRulesChange = { onEditorChange(current.copy(logicalRules = it)) },
                             onAdd = {
                                 onEditChild(SingBoxRouteRuleState(id = current.nextLogicalRouteRuleId()))
                             },
                             onEdit = onEditChild,
-                            onEnabledChange = { child, enabled ->
-                                onEditorChange(
-                                    current.copy(
-                                        logicalRules = current.logicalRules.map { candidate ->
-                                            if (candidate.id == child.id) {
-                                                candidate.copy(enabled = enabled)
-                                            } else {
-                                                candidate
-                                            }
-                                        },
-                                    ),
-                                )
-                            },
-                            onDelete = { child -> pendingChildDelete = child },
                         )
                     }
                 } else {
@@ -1133,28 +1091,6 @@ internal fun RouteRuleEditorScaffold(
             }
         }
     }
-
-    WarningConfirmDialog(
-        show = pendingChildDelete != null,
-        title = stringResource(R.string.routing_delete_condition_title),
-        summary = stringResource(
-            R.string.routing_delete_condition_message,
-            pendingChildDelete?.remarks?.takeIf(String::isNotBlank)
-                ?: stringResource(R.string.routing_unnamed_condition),
-        ),
-        dismissText = stringResource(R.string.common_cancel),
-        confirmText = stringResource(R.string.common_delete),
-        onDismissRequest = { pendingChildDelete = null },
-        onConfirm = {
-            val childId = pendingChildDelete?.id
-            if (childId != null) {
-                onEditorChange(
-                    current.copy(logicalRules = current.logicalRules.filterNot { it.id == childId }),
-                )
-            }
-            pendingChildDelete = null
-        },
-    )
 }
 
 @Composable
@@ -1214,16 +1150,14 @@ private fun RouteResolveFields(
 @Composable
 private fun RouteLogicalChildrenCard(
     rules: List<SingBoxRouteRuleState>,
-    onReorder: (List<SingBoxRouteRuleState>) -> Unit,
+    onRulesChange: (List<SingBoxRouteRuleState>) -> Unit,
     onAdd: () -> Unit,
     onEdit: (SingBoxRouteRuleState) -> Unit,
-    onEnabledChange: (SingBoxRouteRuleState, Boolean) -> Unit,
-    onDelete: (SingBoxRouteRuleState) -> Unit,
 ) {
     LogicalRuleConditionsCard(
         rules = rules,
         stableId = SingBoxRouteRuleState::id,
-        onReorder = onReorder,
+        onRulesChange = onRulesChange,
         animationLabel = "routing-logical-conditions",
         isEnabled = SingBoxRouteRuleState::enabled,
         isLogical = { rule -> rule.type == SingBoxRouteRuleTypeLogical },
@@ -1231,8 +1165,7 @@ private fun RouteLogicalChildrenCard(
         summary = { rule -> routeRuleMatchSummary(rule) },
         onAdd = onAdd,
         onEdit = onEdit,
-        onEnabledChange = onEnabledChange,
-        onDelete = onDelete,
+        withEnabled = { rule, enabled -> rule.copy(enabled = enabled) },
     )
 }
 

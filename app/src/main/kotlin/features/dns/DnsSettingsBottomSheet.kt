@@ -4,7 +4,6 @@
 package features.dns
 
 import engine.singbox.config.DnsConfigurationMatchFields
-import engine.singbox.config.DnsConfigurationServerTypes
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
@@ -46,8 +45,12 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.EndpointBackedDnsServerTypes
 import app.ManagedOutboundChoice
+import app.NetworkDnsServerTypes
+import app.SingBoxRouteNetworkTypes
 import app.LocalAppStateStore
+import app.dnsConfigurationServerTags
 import app.collectAppState
 import features.proxy.app.AppPackagePickerAction
 import features.resources.runtime.singBoxHostsFiles
@@ -95,7 +98,6 @@ import ui.components.RuleEditorSectionTitle
 import ui.components.RuleEditorSwitchCard
 import ui.components.RuleEditorTextField
 import ui.components.StringListEditor
-import ui.components.WarningConfirmDialog
 import ui.components.localizedLabel
 import ui.components.ruleEditorChoices
 import ui.components.singBoxOptionLabel
@@ -106,7 +108,6 @@ import ui.icons.AsteriskIcons as Icons
 
 private val DnsIpVersions = listOf("", "4", "6")
 private val DnsNetworks = listOf("tcp", "udp")
-private val DnsNetworkTypes = listOf("wifi", "cellular", "ethernet", "other")
 private val DnsRejectMethods = listOf("default", "drop")
 
 private val DnsResponseCodes = listOf(
@@ -133,8 +134,6 @@ private val DnsResponseCodes = listOf(
     "BADTRUNC",
     "BADCOOKIE",
 )
-private val NetworkDnsServerTypes = setOf("udp", "tcp", "tls", "quic", "https", "h3")
-private val EndpointDnsServerTypes = setOf("tailscale", "openconnect", "openvpn")
 
 private data class DnsServerEditorState(
     val index: Int?,
@@ -570,7 +569,7 @@ private fun DnsServerEditorSheet(
     val unavailableLabel = stringResource(R.string.common_unavailable)
     val detourError = unavailableLabel.takeIf { server.detour.isNotBlank() && server.detour !in outboundProxyTags }
     val endpointError = when {
-        server.type !in EndpointDnsServerTypes -> null
+        server.type !in EndpointBackedDnsServerTypes -> null
         server.endpoint.isBlank() -> requiredError
         server.endpoint !in endpointTags -> unavailableLabel
         else -> null
@@ -911,9 +910,7 @@ internal fun DnsRuleEditorScaffold(
 ) {
     val rule = editor.rule.withoutInactiveFields()
     val appState by LocalAppStateStore.current.collectAppState()
-    val configurationTags = appState.dnsServers.filter { it.type in DnsConfigurationServerTypes }
-        .mapTo(mutableSetOf()) { it.tag }
-    var pendingChildDelete by remember(rule.id) { mutableStateOf<SingBoxDnsRuleState?>(null) }
+    val configurationTags = appState.dnsConfigurationServerTags()
     var typeGeneration by remember(editor.index, rule.id) { mutableIntStateOf(0) }
     var actionGeneration by remember(editor.index, rule.id) { mutableIntStateOf(0) }
     val pendingMatchers = remember(editor.index, rule.id, rule.type, typeGeneration) {
@@ -955,7 +952,7 @@ internal fun DnsRuleEditorScaffold(
                 "preferred_by" -> preferredByChoices.map { choice -> choice.first }
                 "match_response" -> null
                 "protocol" -> protocolChoices.map { choice -> choice.first }
-                "network_type" -> DnsNetworkTypes
+                "network_type" -> SingBoxRouteNetworkTypes
                 "rule_set" -> ruleSetChoices.map { choice -> choice.first }
                 else -> null
             }
@@ -1157,25 +1154,11 @@ internal fun DnsRuleEditorScaffold(
                     item(key = "logic-conditions") {
                         DnsLogicalChildrenCard(
                             rules = rule.logicalRules,
-                            onReorder = { onEditorChange(rule.copy(logicalRules = it)) },
+                            onRulesChange = { onEditorChange(rule.copy(logicalRules = it)) },
                             onAdd = {
                                 onEditChild(SingBoxDnsRuleState(id = rule.nextLogicalDnsRuleId()))
                             },
                             onEdit = onEditChild,
-                            onEnabledChange = { child, enabled ->
-                                onEditorChange(
-                                    rule.copy(
-                                        logicalRules = rule.logicalRules.map { candidate ->
-                                            if (candidate.id == child.id) {
-                                                candidate.copy(enabled = enabled)
-                                            } else {
-                                                candidate
-                                            }
-                                        },
-                                    ),
-                                )
-                            },
-                            onDelete = { child -> pendingChildDelete = child },
                         )
                     }
                 } else {
@@ -1254,32 +1237,6 @@ internal fun DnsRuleEditorScaffold(
             }
         }
     }
-
-    WarningConfirmDialog(
-        show = pendingChildDelete != null,
-        title = stringResource(R.string.routing_delete_condition_title),
-        summary = stringResource(
-            R.string.routing_delete_condition_message,
-            pendingChildDelete?.remarks?.takeIf(String::isNotBlank)
-                ?: stringResource(R.string.routing_unnamed_condition),
-        ),
-        dismissText = stringResource(R.string.common_cancel),
-        confirmText = stringResource(R.string.common_delete),
-        onDismissRequest = { pendingChildDelete = null },
-        onConfirm = {
-            val childId = pendingChildDelete?.id
-            if (childId != null) {
-                onEditorChange(
-                    rule.copy(
-                        logicalRules = rule.logicalRules.filterNot { child ->
-                            child.id == childId
-                        },
-                    ),
-                )
-            }
-            pendingChildDelete = null
-        },
-    )
 }
 
 @Composable
@@ -1543,7 +1500,7 @@ private fun DnsRuleMatchFieldEditor(
             onPendingChange(false)
         }
         "network_type" -> {
-            val choices = DnsNetworkTypes.map { networkType ->
+            val choices = SingBoxRouteNetworkTypes.map { networkType ->
                 val label = stringResource(
                     when (networkType) {
                         "wifi" -> R.string.routing_network_type_wifi
@@ -1940,7 +1897,7 @@ private fun dnsServerSummary(
         "group" -> server.servers.takeIf(List<String>::isNotEmpty)
             ?.joinToString(", ")
             ?: stringResource(R.string.settings_dns_group_servers_empty)
-        in EndpointDnsServerTypes ->
+        in EndpointBackedDnsServerTypes ->
             visibleManagedReference(server.endpoint, endpointLabels, unavailableLabel)
         "resolved" -> server.service
         else -> null

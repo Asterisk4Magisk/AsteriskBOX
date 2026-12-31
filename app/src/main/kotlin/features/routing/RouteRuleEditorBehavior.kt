@@ -19,6 +19,7 @@ import engine.singbox.config.APP_GLOBAL_SELECTOR
 import engine.singbox.config.withoutInactiveFields
 import engine.singbox.config.withoutLegacyRouteModeMatcher
 import engine.singbox.isNonNegativeSingBoxDuration
+import features.singbox.withSavedRule
 
 internal fun AppState.withSavedRouteRule(
     rule: SingBoxRouteRuleState,
@@ -31,34 +32,14 @@ internal fun AppState.withSavedRouteRule(
             savedRule
         }
     }
-    val exists = !isNew && routeRules.any { current -> current.id == normalized.id }
     return copy(
-        routeRules = if (exists) {
-            routeRules.map { current ->
-                if (current.id == normalized.id) normalized else current
-            }
-        } else {
-            routeRules + normalized
-        },
+        routeRules = routeRules.withSavedRule(normalized, SingBoxRouteRuleState::id),
         nextRouteRuleId = maxOf(nextRouteRuleId, normalized.id + 1),
     )
 }
 
-internal fun SingBoxRouteRuleState.withSavedLogicalRule(
-    child: SingBoxRouteRuleState,
-): SingBoxRouteRuleState {
-    val normalized = child.sanitized()
-    val exists = logicalRules.any { current -> current.id == normalized.id }
-    return copy(
-        logicalRules = if (exists) {
-            logicalRules.map { current ->
-                if (current.id == normalized.id) normalized else current
-            }
-        } else {
-            logicalRules + normalized
-        },
-    )
-}
+internal fun SingBoxRouteRuleState.withSavedLogicalRule(child: SingBoxRouteRuleState): SingBoxRouteRuleState =
+    copy(logicalRules = logicalRules.withSavedRule(child.sanitized(), SingBoxRouteRuleState::id))
 
 internal fun SingBoxRouteRuleState.sanitized(): SingBoxRouteRuleState {
     val sanitizedRejectMethod = rejectMethod.takeIf {

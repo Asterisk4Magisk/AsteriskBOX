@@ -1,7 +1,7 @@
 // Copyright 2026, AsteriskBOX contributors
 // SPDX-License-Identifier: GPL-3.0
 
-package features.resources
+package features.singbox
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,8 +10,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,49 +25,46 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import app.CustomResourceFileState
-import app.LocalAppServices
 import app.R
-import features.singbox.JsonCodeEditor
-import features.singbox.SingBoxCodeEditorState
-import kotlin.coroutines.cancellation.CancellationException
+import io.github.rosemoe.sora.text.Content
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import ui.components.AsteriskActionButton
 import ui.components.AsteriskCodeCopyButton
 import ui.components.AsteriskCodePreviewDialog
-import ui.components.rememberCodePreviewDocument
 import ui.icons.AsteriskIcons as Icons
 
 @Composable
-internal fun ResourceRuleSetPreviewDialog(
-    file: CustomResourceFileState,
+internal fun JsonPreviewDialog(
+    title: String,
+    failureMessage: String,
     onDismissRequest: () -> Unit,
+    showErrorDetails: Boolean = false,
+    load: suspend () -> String,
 ) {
-    val resourceFiles = LocalAppServices.current.resourceFileUseCase
-    var content by remember(file.id, file.name) { mutableStateOf<String?>(null) }
-    var failure by remember(file.id, file.name) { mutableStateOf<String?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
-    LaunchedEffect(file.id, file.name, attempt) {
-        content = null
-        failure = null
+    var editor by remember(attempt) { mutableStateOf<SingBoxCodeEditorState?>(null) }
+    var failure by remember(attempt) { mutableStateOf<String?>(null) }
+    LaunchedEffect(attempt) {
         try {
-            content = resourceFiles.readCustomRuleSetPreview(file)
+            val text = load()
+            val document = withContext(Dispatchers.Default) { Content(text) }
+            editor = SingBoxCodeEditorState(document, placeCursorAtEnd = false)
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
-            failure = error.localizedMessage.orEmpty()
+            failure = if (showErrorDetails) error.localizedMessage.orEmpty() else ""
         }
     }
-    val previewContent = content
-    val document = rememberCodePreviewDocument(previewContent.orEmpty())
-    val editorState = remember(document) { document?.let { SingBoxCodeEditorState(it, placeCursorAtEnd = false) } }
-    val ready = previewContent != null && editorState != null
+    val editorState = editor
     AsteriskCodePreviewDialog(
-        title = file.name,
+        title = title,
         onDismissRequest = onDismissRequest,
-        searchAvailable = ready,
-        actions = { if (ready) AsteriskCodeCopyButton(editorState::snapshotText) },
+        searchAvailable = editorState != null,
+        actions = { if (editorState != null) AsteriskCodeCopyButton(editorState::snapshotText) },
     ) { searchState, editorModifier ->
-        if (ready) {
+        if (editorState != null) {
             JsonCodeEditor(editorState, Modifier.fillMaxSize().then(editorModifier), searchState = searchState)
         } else if (failure != null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -76,7 +73,7 @@ internal fun ResourceRuleSetPreviewDialog(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text(stringResource(R.string.settings_resource_rule_set_preview_failed))
+                    Text(failureMessage)
                     if (!failure.isNullOrBlank()) {
                         Text(
                             text = failure.orEmpty(),

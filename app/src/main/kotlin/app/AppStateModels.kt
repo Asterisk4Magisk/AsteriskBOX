@@ -15,7 +15,6 @@ import features.resources.ResourceFileGeositeCnUrl
 import features.resources.ResourceFileGeositeGoogleUrl
 import features.resources.ResourceFileSingBoxCoreName
 import features.resources.ResourceFileSourceCustom
-import features.resources.ResourceFileSourceDefault
 import features.selector.selectorGroupMembersByReference
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
@@ -368,6 +367,9 @@ internal object DnsRuleNetworkSerializer : JsonTransformingSerializer<List<Strin
         }
 }
 
+internal val EndpointBackedDnsServerTypes = setOf("tailscale", "openconnect", "openvpn")
+internal val NetworkDnsServerTypes = setOf("udp", "tcp", "tls", "quic", "https", "h3")
+
 val SingBoxDnsServerTypes = listOf(
     "local",
     "hosts",
@@ -448,7 +450,6 @@ data class ResourceFilesStatus(
 )
 
 data class ResourceFileUpdateSource(
-    val id: Int,
     val geositeCategoryAdsAllUrl: String,
     val geositeGoogleUrl: String,
     val geositeCnUrl: String,
@@ -457,55 +458,36 @@ data class ResourceFileUpdateSource(
     val directCidrIpv6Url: String,
 )
 
-val ResourceFileUpdateSources = listOf(
-    ResourceFileUpdateSource(
-        id = ResourceFileSourceDefault,
-        geositeCategoryAdsAllUrl = ResourceFileGeositeCategoryAdsAllUrl,
-        geositeGoogleUrl = ResourceFileGeositeGoogleUrl,
-        geositeCnUrl = ResourceFileGeositeCnUrl,
-        geoipCnUrl = ResourceFileGeoipCnUrl,
-        directCidrIpv4Url = ResourceFileDirectCidrIpv4Url,
-        directCidrIpv6Url = ResourceFileDirectCidrIpv6Url,
-    ),
+private val DefaultResourceFileUpdateSource = ResourceFileUpdateSource(
+    geositeCategoryAdsAllUrl = ResourceFileGeositeCategoryAdsAllUrl,
+    geositeGoogleUrl = ResourceFileGeositeGoogleUrl,
+    geositeCnUrl = ResourceFileGeositeCnUrl,
+    geoipCnUrl = ResourceFileGeoipCnUrl,
+    directCidrIpv4Url = ResourceFileDirectCidrIpv4Url,
+    directCidrIpv6Url = ResourceFileDirectCidrIpv6Url,
 )
 
-fun resourceFileUpdateSourceAt(index: Int): ResourceFileUpdateSource =
-    ResourceFileUpdateSources.getOrElse(index) { ResourceFileUpdateSources.first() }
-
-fun AppState.nextAvailableOutboundGroupId(): Int {
-    val usedIds = outboundGroups.mapTo(mutableSetOf()) { group -> group.id }
-    var candidate = nextOutboundGroupId.coerceAtLeast(1)
+internal inline fun <T> List<T>.nextAvailableId(start: Int, idOf: (T) -> Int): Int {
+    val usedIds = mapTo(mutableSetOf(), idOf)
+    var candidate = start.coerceAtLeast(1)
     while (candidate in usedIds) candidate += 1
     return candidate
 }
 
-fun AppState.nextAvailableCustomResourceFileId(): Int {
-    val usedIds = customResourceFiles.mapTo(mutableSetOf()) { file -> file.id }
-    var candidate = nextCustomResourceFileId.coerceAtLeast(1)
-    while (candidate in usedIds) candidate += 1
-    return candidate
-}
+fun AppState.nextAvailableOutboundGroupId(): Int =
+    outboundGroups.nextAvailableId(nextOutboundGroupId) { it.id }
 
-fun AppState.nextAvailableRouteRuleId(): Int {
-    val usedIds = routeRules.mapTo(mutableSetOf()) { rule -> rule.id }
-    var candidate = nextRouteRuleId.coerceAtLeast(1)
-    while (candidate in usedIds) candidate += 1
-    return candidate
-}
+fun AppState.nextAvailableCustomResourceFileId(): Int =
+    customResourceFiles.nextAvailableId(nextCustomResourceFileId) { it.id }
 
-fun AppState.nextAvailableDnsRuleId(): Int {
-    val usedIds = dnsRules.mapTo(mutableSetOf()) { rule -> rule.id }
-    var candidate = nextDnsRuleId.coerceAtLeast(1)
-    while (candidate in usedIds) candidate += 1
-    return candidate
-}
+fun AppState.nextAvailableRouteRuleId(): Int =
+    routeRules.nextAvailableId(nextRouteRuleId) { it.id }
 
-fun AppState.nextAvailableSelectorId(): Int {
-    val usedIds = selectors.mapTo(mutableSetOf()) { selector -> selector.id }
-    var candidate = nextSelectorId.coerceAtLeast(1)
-    while (candidate in usedIds) candidate += 1
-    return candidate
-}
+fun AppState.nextAvailableDnsRuleId(): Int =
+    dnsRules.nextAvailableId(nextDnsRuleId) { it.id }
+
+fun AppState.nextAvailableSelectorId(): Int =
+    selectors.nextAvailableId(nextSelectorId) { it.id }
 
 fun AppState.withSelectorSelection(
     selectorTag: String,
@@ -637,12 +619,9 @@ internal fun AppState.withRemovedManagedOutbounds(outboundIds: Set<Int>): AppSta
 }
 
 fun AppState.resourceFileUpdateSource(): ResourceFileUpdateSource {
-    if (resourceFileSource != ResourceFileSourceCustom) {
-        return resourceFileUpdateSourceAt(resourceFileSource)
-    }
-    val fallback = ResourceFileUpdateSources.first()
+    val fallback = DefaultResourceFileUpdateSource
+    if (resourceFileSource != ResourceFileSourceCustom) return fallback
     return ResourceFileUpdateSource(
-        id = ResourceFileSourceCustom,
         geositeCategoryAdsAllUrl = customResourceFileGeositeCategoryAdsAllUrl.trim().ifBlank {
             fallback.geositeCategoryAdsAllUrl
         },
@@ -696,5 +675,3 @@ fun customResourceFileNameOrNull(value: String): String? {
 
 private fun Char.isResourceFileNameChar(): Boolean =
     code >= 32 && this != '/' && this != '\\'
-
-private val EndpointBackedDnsServerTypes = setOf("tailscale", "openconnect", "openvpn")

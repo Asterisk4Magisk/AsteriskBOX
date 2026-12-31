@@ -21,7 +21,6 @@ import app.LocalAppServices
 import app.LocalAppStateStore
 import app.LocalIsWideScreen
 import app.LocalNavigator
-import app.LocalUpdateAppState
 import app.SingBoxDnsRuleState
 import app.collectAppState
 import app.managedInboundTags
@@ -31,15 +30,14 @@ import app.nextAvailableDnsRuleId
 import app.selectablePreferredByDnsServers
 import engine.singbox.config.sanitized
 import features.resources.runtime.singBoxRuleSetFiles
-import features.singbox.tryCommitRuleConfiguration
-import kotlinx.coroutines.flow.first
+import features.singbox.rememberChildRuleEditor
+import features.singbox.rememberRuleCommit
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import app.R
 import ui.components.EditorPagePane
 import ui.components.managedInboundChoices
 import ui.layout.EditorListItem
-import java.util.UUID
 
 private val DnsRuleSaver = Saver<SingBoxDnsRuleState, String>(
     save = { Json.encodeToString(SingBoxDnsRuleState.serializer(), it) },
@@ -56,7 +54,6 @@ internal fun DnsRuleEditorPage(
     topLevelRuleId: Int,
 ) {
     val appState by LocalAppStateStore.current.collectAppState()
-    val updateAppState = LocalUpdateAppState.current
     val navigator = LocalNavigator.current
     val context = LocalContext.current
     val tipNotifier = LocalAppServices.current.tipNotifier
@@ -78,10 +75,7 @@ internal fun DnsRuleEditorPage(
     var editorRule by rememberSaveable(activeRuleId, initialDraft, resultKey, stateSaver = DnsRuleSaver) {
         mutableStateOf(initial)
     }
-    val editorSessionId = rememberSaveable { UUID.randomUUID().toString() }
-    var childSession by rememberSaveable { mutableIntStateOf(0) }
-    var childResultKey by rememberSaveable { mutableStateOf<String?>(null) }
-    var saving by remember(activeRuleId) { mutableStateOf(false) }
+    var returningResult by remember(activeRuleId, resultKey) { mutableStateOf(false) }
     val saveFailedMessage = stringResource(R.string.dns_rule_save_failed)
     val ruleSetChoices = remember(appState.customResourceFiles) {
         appState.managedRuleSetChoices(
@@ -120,67 +114,28 @@ internal fun DnsRuleEditorPage(
         }
     }
 
-    LaunchedEffect(childResultKey) {
-        val key = childResultKey ?: return@LaunchedEffect
-        if (!navigator.hasResultRequest(key)) {
-            childResultKey = null
-            return@LaunchedEffect
-        }
-        val saved = navigator.observeResult<SingBoxDnsRuleState>(key).first()
-        editorRule = editorRule.withSavedLogicalRule(saved)
-        navigator.clearResult(key)
-        childResultKey = null
+    val editChild = rememberChildRuleEditor<SingBoxDnsRuleState>(
+        onSaved = { editorRule = editorRule.withSavedLogicalRule(it) },
+    ) { child, key ->
+        Route.DnsRuleEdit(initialDraft = child, resultKey = key, nested = true, topLevelRuleId = evaluationOwnerId)
     }
-
-    fun editChild(child: SingBoxDnsRuleState) {
-        childSession += 1
-        val key = "dns-rule:$editorSessionId:${editorRule.id}:child:${child.id}:$childSession"
-        childResultKey = key
-        navigator.navigateForResult(
-            Route.DnsRuleEdit(
-                initialDraft = child,
-                resultKey = key,
-                nested = true,
-                topLevelRuleId = evaluationOwnerId,
-            ),
-            key,
-        )
-    }
+    val commit = rememberRuleCommit(appState, "save_dns_rule", saveFailedMessage, onSuccess = navigator::pop)
+    val saving = returningResult || commit.pendingRuleId != null
 
     fun save(saved: SingBoxDnsRuleState) {
         if (saving) return
         if (nested) {
             if (resultKey.isNotBlank()) {
-                saving = true
+                returningResult = true
                 navigator.setResult(resultKey, saved.sanitized())
             }
             return
         }
-        val baseState = appState
-        if (activeRuleId != 0 && baseState.dnsRules.none { rule -> rule.id == activeRuleId }) {
+        if (activeRuleId != 0 && stored == null) {
             scope.launch { tipNotifier.show(saveFailedMessage) }
             return
         }
-        val candidateState = baseState.withSavedDnsRule(
-            rule = saved,
-            isNew = activeRuleId == 0,
-        )
-        saving = true
-        scope.launch {
-            try {
-                val committed = tryCommitRuleConfiguration(
-                    context, baseState, candidateState, updateAppState,
-                    operation = "save_dns_rule",
-                )
-                if (committed) {
-                    navigator.pop()
-                } else {
-                    tipNotifier.show(saveFailedMessage)
-                }
-            } finally {
-                saving = false
-            }
-        }
+        commit.submit(activeRuleId, appState.withSavedDnsRule(rule = saved, isNew = activeRuleId == 0))
     }
 
     val unnamedRule = stringResource(R.string.settings_dns_edit_rule)
@@ -200,7 +155,7 @@ internal fun DnsRuleEditorPage(
         onEditorChange = { editorRule = it },
         onDismissRequest = navigator::pop,
         onSave = ::save,
-        onEditChild = ::editChild,
+        onEditChild = editChild,
         nested = nested,
         editorPane = if (nested) null else EditorPagePane(
             title = stringResource(R.string.settings_dns_management),

@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
@@ -75,15 +73,10 @@ internal fun EditorPageScaffold(
         backdrop = backdrop,
         topBar = {
             val navigationIcon: @Composable () -> Unit = {
-                IconButton(
+                AsteriskBackButton(
                     onClick = onBack,
                     enabled = state.backEnabled,
-                ) {
-                    Icon(
-                        Icons.AutoMirrored.Rounded.ArrowBack,
-                        stringResource(R.string.common_back),
-                    )
-                }
+                )
             }
             val editorActions: @Composable RowScope.() -> Unit = {
                 actions()

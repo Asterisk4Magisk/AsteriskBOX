@@ -31,25 +31,22 @@ internal abstract class AppStateDao {
 
     @Transaction
     open suspend fun saveState(previousState: AppState, nextState: AppState, replaceAll: Boolean) {
-        saveLists(previousState, nextState, replaceAll)
-    }
-
-    private suspend fun saveLists(previousState: AppState, nextState: AppState, replaceAll: Boolean) {
-        if (
-            replaceAll ||
-            AppStateMetadataEntity.from(previousState) != AppStateMetadataEntity.from(nextState)
-        ) {
-            insertMetadata(AppStateMetadataEntity.from(nextState))
+        val metadata = AppStateMetadataEntity.from(nextState)
+        if (replaceAll || AppStateMetadataEntity.from(previousState) != metadata) {
+            insertMetadata(metadata)
         }
 
         if (replaceAll || previousState.outboundGroups != nextState.outboundGroups) {
-            if (replaceAll) {
-                replaceOutboundGroups(nextState.outboundGroups.mapIndexed { index, group ->
-                    OutboundGroupEntity.from(index, group)
-                })
-            } else {
-                val current = findOutboundGroups()
-                val desired = entitiesWithStablePositions(
+            saveList(
+                replaceAll = replaceAll,
+                keyOf = OutboundGroupEntity::id,
+                find = ::findOutboundGroups,
+                deleteAll = ::deleteOutboundGroups,
+                delete = ::deleteOutboundGroupsById,
+                insert = ::insertOutboundGroups,
+                update = ::updateOutboundGroups,
+            ) { current ->
+                entitiesWithStablePositions(
                     current = current,
                     next = nextState.outboundGroups,
                     currentKeyOf = OutboundGroupEntity::id,
@@ -57,15 +54,20 @@ internal abstract class AppStateDao {
                     nextKeyOf = { it.id },
                     entityOf = OutboundGroupEntity::from,
                 )
-                saveOutboundGroupDelta(entityDelta(current, desired, OutboundGroupEntity::id))
             }
         }
 
         if (replaceAll || previousState.outbounds != nextState.outbounds) {
-            if (replaceAll) {
-                replaceOutbounds(outboundEntitiesForReplacement(nextState.outbounds))
-            } else {
-                val current = findOutbounds()
+            saveList(
+                replaceAll = replaceAll,
+                keyOf = OutboundEntity::id,
+                find = ::findOutbounds,
+                deleteAll = ::deleteOutbounds,
+                delete = ::deleteOutboundsById,
+                insert = ::insertOutbounds,
+                update = ::updateOutbounds,
+            ) { current ->
+                if (current == null) return@saveList outboundEntitiesForReplacement(nextState.outbounds)
                 val positionById = buildMap {
                     nextState.outbounds.groupBy { it.groupId }.forEach { [groupId, outbounds] ->
                         putAll(
@@ -77,21 +79,23 @@ internal abstract class AppStateDao {
                         )
                     }
                 }
-                val desired = nextState.outbounds.map { outbound ->
+                nextState.outbounds.map { outbound ->
                     OutboundEntity.from(positionById.getValue(outbound.id), outbound)
                 }
-                saveOutboundDelta(entityDelta(current, desired, OutboundEntity::id))
             }
         }
 
         if (replaceAll || previousState.endpoints != nextState.endpoints) {
-            if (replaceAll) {
-                replaceEndpoints(nextState.endpoints.mapIndexed { index, endpoint ->
-                    EndpointEntity.from(index, endpoint)
-                })
-            } else {
-                val current = findEndpoints()
-                val desired = entitiesWithStablePositions(
+            saveList(
+                replaceAll = replaceAll,
+                keyOf = EndpointEntity::id,
+                find = ::findEndpoints,
+                deleteAll = ::deleteEndpoints,
+                delete = ::deleteEndpointsById,
+                insert = ::insertEndpoints,
+                update = ::updateEndpoints,
+            ) { current ->
+                entitiesWithStablePositions(
                     current = current,
                     next = nextState.endpoints,
                     currentKeyOf = EndpointEntity::id,
@@ -99,18 +103,20 @@ internal abstract class AppStateDao {
                     nextKeyOf = { it.id },
                     entityOf = EndpointEntity::from,
                 )
-                saveEndpointDelta(entityDelta(current, desired, EndpointEntity::id))
             }
         }
 
         if (replaceAll || previousState.selectors != nextState.selectors) {
-            if (replaceAll) {
-                replaceSelectors(nextState.selectors.mapIndexed { index, selector ->
-                    SelectorEntity.from(index, selector)
-                })
-            } else {
-                val current = findSelectors()
-                val desired = entitiesWithStablePositions(
+            saveList(
+                replaceAll = replaceAll,
+                keyOf = SelectorEntity::id,
+                find = ::findSelectors,
+                deleteAll = ::deleteSelectors,
+                delete = ::deleteSelectorsById,
+                insert = ::insertSelectors,
+                update = ::updateSelectors,
+            ) { current ->
+                entitiesWithStablePositions(
                     current = current,
                     next = nextState.selectors,
                     currentKeyOf = SelectorEntity::id,
@@ -118,16 +124,20 @@ internal abstract class AppStateDao {
                     nextKeyOf = { it.id },
                     entityOf = SelectorEntity::from,
                 )
-                saveSelectorDelta(entityDelta(current, desired, SelectorEntity::id))
             }
         }
 
         if (replaceAll || previousState.routeRules != nextState.routeRules) {
-            if (replaceAll) {
-                replaceRouteRules(nextState.routeRules.mapIndexed(RouteRuleEntity::from))
-            } else {
-                val current = findRouteRules()
-                val desired = entitiesWithStablePositions(
+            saveList(
+                replaceAll = replaceAll,
+                keyOf = RouteRuleEntity::id,
+                find = ::findRouteRules,
+                deleteAll = ::deleteRouteRules,
+                delete = ::deleteRouteRulesById,
+                insert = ::insertRouteRules,
+                update = ::updateRouteRules,
+            ) { current ->
+                entitiesWithStablePositions(
                     current = current,
                     next = nextState.routeRules,
                     currentKeyOf = RouteRuleEntity::id,
@@ -135,16 +145,20 @@ internal abstract class AppStateDao {
                     nextKeyOf = { it.id },
                     entityOf = RouteRuleEntity::from,
                 )
-                saveRouteRuleDelta(entityDelta(current, desired, RouteRuleEntity::id))
             }
         }
 
         if (replaceAll || previousState.dnsServers != nextState.dnsServers) {
-            if (replaceAll) {
-                replaceDnsServers(nextState.dnsServers.mapIndexed(DnsServerEntity::from))
-            } else {
-                val current = findDnsServers()
-                val desired = entitiesWithStablePositions(
+            saveList(
+                replaceAll = replaceAll,
+                keyOf = DnsServerEntity::id,
+                find = ::findDnsServers,
+                deleteAll = ::deleteDnsServers,
+                delete = ::deleteDnsServersById,
+                insert = ::insertDnsServers,
+                update = ::updateDnsServers,
+            ) { current ->
+                entitiesWithStablePositions(
                     current = current,
                     next = nextState.dnsServers,
                     currentKeyOf = DnsServerEntity::id,
@@ -152,16 +166,20 @@ internal abstract class AppStateDao {
                     nextKeyOf = { it.id },
                     entityOf = DnsServerEntity::from,
                 )
-                saveDnsServerDelta(entityDelta(current, desired, DnsServerEntity::id))
             }
         }
 
         if (replaceAll || previousState.dnsRules != nextState.dnsRules) {
-            if (replaceAll) {
-                replaceDnsRules(nextState.dnsRules.mapIndexed(DnsRuleEntity::from))
-            } else {
-                val current = findDnsRules()
-                val desired = entitiesWithStablePositions(
+            saveList(
+                replaceAll = replaceAll,
+                keyOf = DnsRuleEntity::id,
+                find = ::findDnsRules,
+                deleteAll = ::deleteDnsRules,
+                delete = ::deleteDnsRulesById,
+                insert = ::insertDnsRules,
+                update = ::updateDnsRules,
+            ) { current ->
+                entitiesWithStablePositions(
                     current = current,
                     next = nextState.dnsRules,
                     currentKeyOf = DnsRuleEntity::id,
@@ -169,18 +187,20 @@ internal abstract class AppStateDao {
                     nextKeyOf = { it.id },
                     entityOf = DnsRuleEntity::from,
                 )
-                saveDnsRuleDelta(entityDelta(current, desired, DnsRuleEntity::id))
             }
         }
 
         if (replaceAll || previousState.customResourceFiles != nextState.customResourceFiles) {
-            if (replaceAll) {
-                replaceCustomResourceFiles(
-                    nextState.customResourceFiles.mapIndexed(CustomResourceFileEntity::from),
-                )
-            } else {
-                val current = findCustomResourceFiles()
-                val desired = entitiesWithStablePositions(
+            saveList(
+                replaceAll = replaceAll,
+                keyOf = CustomResourceFileEntity::id,
+                find = ::findCustomResourceFiles,
+                deleteAll = ::deleteCustomResourceFiles,
+                delete = ::deleteCustomResourceFilesById,
+                insert = ::insertCustomResourceFiles,
+                update = ::updateCustomResourceFiles,
+            ) { current ->
+                entitiesWithStablePositions(
                     current = current,
                     next = nextState.customResourceFiles,
                     currentKeyOf = CustomResourceFileEntity::id,
@@ -188,18 +208,20 @@ internal abstract class AppStateDao {
                     nextKeyOf = { it.id },
                     entityOf = CustomResourceFileEntity::from,
                 )
-                saveCustomResourceFileDelta(entityDelta(current, desired, CustomResourceFileEntity::id))
             }
         }
 
         if (replaceAll || previousState.proxyAppListSelectedApps != nextState.proxyAppListSelectedApps) {
-            if (replaceAll) {
-                replaceProxyAppListSelectedApps(nextState.proxyAppListSelectedApps.mapIndexed { index, packageKey ->
-                    ProxyAppListSelectedAppEntity(position = index, packageKey = packageKey)
-                })
-            } else {
-                val current = findProxyAppListSelectedApps()
-                val desired = entitiesWithStablePositions(
+            saveList(
+                replaceAll = replaceAll,
+                keyOf = ProxyAppListSelectedAppEntity::packageKey,
+                find = ::findProxyAppListSelectedApps,
+                deleteAll = ::deleteProxyAppListSelectedApps,
+                delete = ::deleteProxyAppListSelectedAppsByPackageKey,
+                insert = ::insertProxyAppListSelectedApps,
+                update = ::updateProxyAppListSelectedApps,
+            ) { current ->
+                entitiesWithStablePositions(
                     current = current,
                     next = nextState.proxyAppListSelectedApps,
                     currentKeyOf = ProxyAppListSelectedAppEntity::packageKey,
@@ -209,21 +231,43 @@ internal abstract class AppStateDao {
                         ProxyAppListSelectedAppEntity(position = position, packageKey = packageKey)
                     },
                 )
-                saveProxyAppListSelectedAppDelta(
-                    entityDelta(current, desired, ProxyAppListSelectedAppEntity::packageKey),
-                )
             }
         }
     }
 
+    // A full replacement uses sequential positions and does not read the previous rows.
+    private suspend fun <E, K> saveList(
+        replaceAll: Boolean,
+        keyOf: (E) -> K,
+        find: suspend () -> List<E>,
+        deleteAll: suspend () -> Unit,
+        delete: suspend (Set<K>) -> Unit,
+        insert: suspend (List<E>) -> Unit,
+        update: suspend (List<E>) -> Unit,
+        entities: (current: List<E>?) -> List<E>,
+    ) {
+        if (replaceAll) {
+            val replacement = entities(null)
+            deleteAll()
+            if (replacement.isNotEmpty()) insert(replacement)
+            return
+        }
+        val current = find()
+        val delta = entityDelta(current, entities(current), keyOf)
+        if (delta.removedKeys.isNotEmpty()) delete(delta.removedKeys)
+        if (delta.added.isNotEmpty()) insert(delta.added)
+        if (delta.updated.isNotEmpty()) update(delta.updated)
+    }
+
     private fun <S, E, K> entitiesWithStablePositions(
-        current: List<E>,
+        current: List<E>?,
         next: List<S>,
         currentKeyOf: (E) -> K,
         currentPositionOf: (E) -> Int,
         nextKeyOf: (S) -> K,
         entityOf: (Int, S) -> E,
     ): List<E> {
+        if (current == null) return next.mapIndexed(entityOf)
         val positions = stablePositions(
             current.map { PositionedKey(currentKeyOf(it), currentPositionOf(it)) },
             next.map(nextKeyOf),
@@ -371,107 +415,4 @@ internal abstract class AppStateDao {
 
     @Query("DELETE FROM proxy_app_list_selected_apps WHERE packageKey IN (:packageKeys)")
     protected abstract suspend fun deleteProxyAppListSelectedAppsByPackageKey(packageKeys: Set<String>)
-
-    private suspend fun saveOutboundGroupDelta(delta: EntityDelta<Int, OutboundGroupEntity>) {
-        if (delta.removedKeys.isNotEmpty()) deleteOutboundGroupsById(delta.removedKeys)
-        if (delta.added.isNotEmpty()) insertOutboundGroups(delta.added)
-        if (delta.updated.isNotEmpty()) updateOutboundGroups(delta.updated)
-    }
-
-    private suspend fun saveOutboundDelta(delta: EntityDelta<Int, OutboundEntity>) {
-        if (delta.removedKeys.isNotEmpty()) deleteOutboundsById(delta.removedKeys)
-        if (delta.added.isNotEmpty()) insertOutbounds(delta.added)
-        if (delta.updated.isNotEmpty()) updateOutbounds(delta.updated)
-    }
-
-    private suspend fun saveEndpointDelta(delta: EntityDelta<Int, EndpointEntity>) {
-        if (delta.removedKeys.isNotEmpty()) deleteEndpointsById(delta.removedKeys)
-        if (delta.added.isNotEmpty()) insertEndpoints(delta.added)
-        if (delta.updated.isNotEmpty()) updateEndpoints(delta.updated)
-    }
-
-    private suspend fun saveSelectorDelta(delta: EntityDelta<Int, SelectorEntity>) {
-        if (delta.removedKeys.isNotEmpty()) deleteSelectorsById(delta.removedKeys)
-        if (delta.added.isNotEmpty()) insertSelectors(delta.added)
-        if (delta.updated.isNotEmpty()) updateSelectors(delta.updated)
-    }
-
-    private suspend fun saveRouteRuleDelta(delta: EntityDelta<Int, RouteRuleEntity>) {
-        if (delta.removedKeys.isNotEmpty()) deleteRouteRulesById(delta.removedKeys)
-        if (delta.added.isNotEmpty()) insertRouteRules(delta.added)
-        if (delta.updated.isNotEmpty()) updateRouteRules(delta.updated)
-    }
-
-    private suspend fun saveDnsServerDelta(delta: EntityDelta<Int, DnsServerEntity>) {
-        if (delta.removedKeys.isNotEmpty()) deleteDnsServersById(delta.removedKeys)
-        if (delta.added.isNotEmpty()) insertDnsServers(delta.added)
-        if (delta.updated.isNotEmpty()) updateDnsServers(delta.updated)
-    }
-
-    private suspend fun saveDnsRuleDelta(delta: EntityDelta<Int, DnsRuleEntity>) {
-        if (delta.removedKeys.isNotEmpty()) deleteDnsRulesById(delta.removedKeys)
-        if (delta.added.isNotEmpty()) insertDnsRules(delta.added)
-        if (delta.updated.isNotEmpty()) updateDnsRules(delta.updated)
-    }
-
-    private suspend fun saveCustomResourceFileDelta(delta: EntityDelta<Int, CustomResourceFileEntity>) {
-        if (delta.removedKeys.isNotEmpty()) deleteCustomResourceFilesById(delta.removedKeys)
-        if (delta.added.isNotEmpty()) insertCustomResourceFiles(delta.added)
-        if (delta.updated.isNotEmpty()) updateCustomResourceFiles(delta.updated)
-    }
-
-    private suspend fun saveProxyAppListSelectedAppDelta(
-        delta: EntityDelta<String, ProxyAppListSelectedAppEntity>,
-    ) {
-        if (delta.removedKeys.isNotEmpty()) {
-            deleteProxyAppListSelectedAppsByPackageKey(delta.removedKeys)
-        }
-        if (delta.added.isNotEmpty()) insertProxyAppListSelectedApps(delta.added)
-        if (delta.updated.isNotEmpty()) updateProxyAppListSelectedApps(delta.updated)
-    }
-
-    private suspend fun replaceOutboundGroups(entities: List<OutboundGroupEntity>) {
-        deleteOutboundGroups()
-        if (entities.isNotEmpty()) insertOutboundGroups(entities)
-    }
-
-    private suspend fun replaceOutbounds(entities: List<OutboundEntity>) {
-        deleteOutbounds()
-        if (entities.isNotEmpty()) insertOutbounds(entities)
-    }
-
-    private suspend fun replaceEndpoints(entities: List<EndpointEntity>) {
-        deleteEndpoints()
-        if (entities.isNotEmpty()) insertEndpoints(entities)
-    }
-
-    private suspend fun replaceSelectors(entities: List<SelectorEntity>) {
-        deleteSelectors()
-        if (entities.isNotEmpty()) insertSelectors(entities)
-    }
-
-    private suspend fun replaceRouteRules(entities: List<RouteRuleEntity>) {
-        deleteRouteRules()
-        if (entities.isNotEmpty()) insertRouteRules(entities)
-    }
-
-    private suspend fun replaceDnsServers(entities: List<DnsServerEntity>) {
-        deleteDnsServers()
-        if (entities.isNotEmpty()) insertDnsServers(entities)
-    }
-
-    private suspend fun replaceDnsRules(entities: List<DnsRuleEntity>) {
-        deleteDnsRules()
-        if (entities.isNotEmpty()) insertDnsRules(entities)
-    }
-
-    private suspend fun replaceCustomResourceFiles(entities: List<CustomResourceFileEntity>) {
-        deleteCustomResourceFiles()
-        if (entities.isNotEmpty()) insertCustomResourceFiles(entities)
-    }
-
-    private suspend fun replaceProxyAppListSelectedApps(entities: List<ProxyAppListSelectedAppEntity>) {
-        deleteProxyAppListSelectedApps()
-        if (entities.isNotEmpty()) insertProxyAppListSelectedApps(entities)
-    }
 }

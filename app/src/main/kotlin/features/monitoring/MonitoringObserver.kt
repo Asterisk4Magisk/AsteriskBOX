@@ -91,9 +91,6 @@ internal class MonitoringObserverRegistry(
         }
         onChanged(counts.toMap())
     }
-
-    @Synchronized
-    fun snapshot(): Map<MonitoringIntent, Int> = counts.toMap()
 }
 
 internal class MonitoringObservation(

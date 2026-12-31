@@ -6,14 +6,12 @@ package features.outbound.usecase.importer
 import engine.singbox.config.SingBoxImportJson
 import features.importing.ImportIssue
 import features.importing.ImportIssueReason
-import features.importing.ImportIssueSeverity
 import features.importing.ImportLimitException
+import features.importing.ImportMutation
 import features.importing.ImportOutcome
-import features.importing.ImportStage
 import features.importing.MaxImportBytes
 import features.importing.requireImportTextWithinLimit
 import features.outbound.model.ImportedSingBoxOutbound
-import features.outbound.model.OutboundImportFormat
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import utils.decodePaddedBase64OrNull
@@ -72,7 +70,6 @@ internal object OutboundImportPipeline {
 }
 
 private fun invalidJsonDocument() = invalidRecognizedOutboundDocument(
-    format = OutboundImportFormat.JSON,
     message = "Invalid sing-box JSON import document",
 )
 
@@ -94,17 +91,13 @@ private fun String.looksLikeJsonContainer(): Boolean {
 }
 
 internal fun invalidRecognizedOutboundDocument(
-    format: OutboundImportFormat,
     message: String,
 ): ImportOutcome<ImportedSingBoxOutbound> = ImportOutcome(
-    format = format,
     detectedCount = 0,
     accepted = emptyList(),
     issues = listOf(
         ImportIssue(
             reason = ImportIssueReason.INVALID_DOCUMENT,
-            severity = ImportIssueSeverity.ERROR,
-            stage = ImportStage.PARSE,
             message = message,
         ),
     ),
@@ -134,17 +127,15 @@ internal fun decodeBase64ImportPayload(
 }
 
 internal fun tooManyOutboundCandidates(
-    format: OutboundImportFormat,
     detectedCount: Int,
+    mutations: List<ImportMutation> = emptyList(),
 ): ImportOutcome<ImportedSingBoxOutbound> = ImportOutcome(
-    format = format,
     detectedCount = detectedCount,
     accepted = emptyList(),
+    mutations = mutations,
     issues = listOf(
         ImportIssue(
             reason = ImportIssueReason.TOO_MANY_CANDIDATES,
-            severity = ImportIssueSeverity.ERROR,
-            stage = ImportStage.PARSE,
             message = "Import contains too many outbound candidates",
         ),
     ),

@@ -23,6 +23,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -47,10 +48,12 @@ import app.resourceFileUpdateSource
 import app.statusOf
 import app.withRemovedManagedResourceFiles
 import features.resources.runtime.ResourceFileBatchDownloadFailedException
+import features.singbox.JsonPreviewDialog
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import ui.layout.pageReadableWidth
+import ui.components.AsteriskBackButton
 import ui.components.AsteriskScaffold
 import ui.components.AsteriskTopAppBar
 import ui.components.SectionedLazyColumn
@@ -412,8 +415,8 @@ fun ResourceManagementPage(
                         tipNotifier.showError(
                             error = batchError,
                             fallbackMessage = catalogPartialMessage.formatTemplate(
-                                "success" to batchError.succeededFileNames.size,
-                                "failed" to batchError.failures.size,
+                                "success" to batchError.succeededCount,
+                                "failed" to batchError.failedCount,
                             ),
                         )
                     }
@@ -442,12 +445,7 @@ fun ResourceManagementPage(
             AsteriskTopAppBar(
                 title = { Text(stringResource(R.string.settings_resource_management)) },
                 navigationIcon = {
-                    IconButton(onClick = { navigator.pop() }) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.common_back),
-                        )
-                    }
+                    AsteriskBackButton(onClick = navigator::pop)
                 },
                 actions = {
                     IconButton(
@@ -755,7 +753,14 @@ fun ResourceManagementPage(
             }
         }
         previewingCustomResourceFile?.let { file ->
-            ResourceRuleSetPreviewDialog(file = file, onDismissRequest = { previewingCustomResourceFile = null })
+            key(file.id, file.name) {
+                JsonPreviewDialog(
+                    title = file.name,
+                    failureMessage = stringResource(R.string.settings_resource_rule_set_preview_failed),
+                    onDismissRequest = { previewingCustomResourceFile = null },
+                    showErrorDetails = true,
+                ) { resourceFileUseCase.readCustomRuleSetPreview(file) }
+            }
         }
         ResourceAutoUpdateSheet(
             show = showResourceAutoUpdateSheet,

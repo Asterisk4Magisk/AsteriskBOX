@@ -1,10 +1,6 @@
 // Copyright 2026, AsteriskBOX contributors
 // SPDX-License-Identifier: GPL-3.0
 
-@file:OptIn(
-    kotlinx.coroutines.FlowPreview::class,
-)
-
 package features.singbox
 
 import android.os.SystemClock
@@ -146,6 +142,7 @@ import features.monitoring.MonitoringIntent
 import features.monitoring.ObserveMonitoring
 import features.monitoring.formatMonitoringRate
 import features.monitoring.resource.ProcessStatsSourceKind
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -193,6 +190,7 @@ fun SingBoxDashboardPage(
     val appState by LocalAppStateStore.current.collectAppState()
     val updateAppState = LocalUpdateAppState.current
     val services = LocalAppServices.current
+    @OptIn(FlowPreview::class)
     val trafficPresentation by remember(services.singBoxRuntime) {
         services.singBoxRuntime.state
             .map { state -> state.traffic }

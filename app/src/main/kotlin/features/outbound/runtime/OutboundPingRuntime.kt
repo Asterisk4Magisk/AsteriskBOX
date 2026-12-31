@@ -66,16 +66,13 @@ internal class OutboundPingRuntimeRepository(
         semaphore = Semaphore(concurrency)
     }
 
-    fun start(
-        targets: List<OutboundState>,
-        supersede: Boolean = false,
-    ): Job? {
+    fun start(targets: List<OutboundState>): Job? {
         val distinctTargets = targets.distinctBy(OutboundState::id)
         if (distinctTargets.isEmpty()) return null
 
         val plan = synchronized(lock) {
             val current = mutableState.value
-            if (!supersede && distinctTargets.any { outbound -> outbound.id in current.runningIds }) {
+            if (distinctTargets.any { outbound -> outbound.id in current.runningIds }) {
                 return null
             }
             val identities = distinctTargets.associate { outbound ->

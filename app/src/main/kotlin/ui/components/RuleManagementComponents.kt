@@ -5,7 +5,6 @@ package ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -29,18 +28,13 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.R
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyGridState
 import ui.layout.rememberRuleGridColumns
@@ -157,7 +151,6 @@ internal fun RuleManagementCard(
     modifier: Modifier = Modifier,
     matches: @Composable () -> Unit,
 ) {
-    var menuExpanded by remember { mutableStateOf(false) }
     val containerColor by animateColorAsState(
         targetValue = if (isDragging) {
             MaterialTheme.colorScheme.surfaceContainerHigh
@@ -213,18 +206,10 @@ internal fun RuleManagementCard(
                 checked = displayedEnabled,
                 onCheckedChange = if (enablePending) null else onEnabledChange,
             )
-            Box {
-                AsteriskOverflowMenuButton(
-                    onClick = { menuExpanded = true },
-                    contentDescription = stringResource(R.string.common_more),
-                )
-                EditDeleteDropdownMenu(
-                    expanded = menuExpanded,
-                    onDismissRequest = { menuExpanded = false },
-                    onEdit = onEdit,
-                    onDelete = onDelete,
-                )
-            }
+            EditDeleteDropdownMenu(
+                onEdit = onEdit,
+                onDelete = onDelete,
+            )
         }
     }
 }

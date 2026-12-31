@@ -14,39 +14,22 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 
-internal fun interface ResourceCatalogTextFetcher {
-    suspend fun fetch(
-        url: String,
-        options: ResourceFileUpdateOptions,
-        headers: Map<String, String>,
-    ): String
-}
-
-internal class AndroidResourceCatalogRepository(
-    private val textFetcher: ResourceCatalogTextFetcher = AndroidResourceCatalogTextFetcher,
-) {
+internal class AndroidResourceCatalogRepository {
     suspend fun load(
         source: ResourceCatalogSource,
         options: ResourceFileUpdateOptions,
     ): List<ResourceCatalogEntry> {
-        val json = textFetcher.fetch(
-            url = source.apiUrl,
-            options = options,
-            headers = GitHubTreeRequestHeaders,
-        )
+        val json = fetchCatalogText(source.apiUrl, options)
         return parseResourceCatalog(source, json)
     }
-}
 
-internal object AndroidResourceCatalogTextFetcher : ResourceCatalogTextFetcher {
-    override suspend fun fetch(
+    private suspend fun fetchCatalogText(
         url: String,
         options: ResourceFileUpdateOptions,
-        headers: Map<String, String>,
     ): String = withContext(Dispatchers.IO) {
         val coroutineContext = currentCoroutineContext()
         options.withResourceProxy { proxy ->
-            val connection = URI.create(url).toHttpConnection(proxy, headers)
+            val connection = URI.create(url).toHttpConnection(proxy, GitHubTreeRequestHeaders)
             val cancellationHandle = coroutineContext[Job]?.invokeOnCompletion { cause ->
                 if (cause is CancellationException) connection.disconnect()
             }

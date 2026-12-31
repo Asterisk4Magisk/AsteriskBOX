@@ -17,7 +17,6 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Block
@@ -54,7 +53,6 @@ import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.FilterAlt
 import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.HomeWork
@@ -92,7 +90,6 @@ import androidx.compose.material.icons.rounded.SettingsEthernet
 import androidx.compose.material.icons.rounded.SettingsInputComponent
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Smartphone
-import androidx.compose.material.icons.rounded.SortByAlpha
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.SwapHoriz
@@ -105,7 +102,6 @@ import androidx.compose.material.icons.rounded.UTurnLeft
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material.icons.rounded.ViewAgenda
-import androidx.compose.material.icons.rounded.ViewColumn
 import androidx.compose.material.icons.rounded.ViewModule
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VpnLock
@@ -129,7 +125,6 @@ internal object AsteriskIcons {
         val Apps: ImageVector get() = MaterialIcons.Rounded.Apps
         val ArrowDownward: ImageVector get() = MaterialIcons.Rounded.ArrowDownward
         val ArrowUpward: ImageVector get() = MaterialIcons.Rounded.ArrowUpward
-        val AutoAwesome: ImageVector get() = MaterialIcons.Rounded.AutoAwesome
         val AutoFixHigh: ImageVector get() = MaterialIcons.Rounded.AutoFixHigh
         val Bedtime: ImageVector get() = MaterialIcons.Rounded.Bedtime
         val Block: ImageVector get() = MaterialIcons.Rounded.Block
@@ -168,7 +163,6 @@ internal object AsteriskIcons {
         val FileUpload: ImageVector get() = MaterialIcons.Rounded.FileUpload
         val FilterAlt: ImageVector get() = MaterialIcons.Rounded.FilterAlt
         val Folder: ImageVector get() = MaterialIcons.Rounded.Folder
-        val GridView: ImageVector get() = MaterialIcons.Rounded.GridView
         val History: ImageVector get() = MaterialIcons.Rounded.History
         val Home: ImageVector get() = MaterialIcons.Rounded.Home
         val HomeWork: ImageVector get() = MaterialIcons.Rounded.HomeWork
@@ -218,7 +212,6 @@ internal object AsteriskIcons {
         val SettingsInputComponent: ImageVector get() = MaterialIcons.Rounded.SettingsInputComponent
         val Share: ImageVector get() = MaterialIcons.Rounded.Share
         val Smartphone: ImageVector get() = MaterialIcons.Rounded.Smartphone
-        val SortByAlpha: ImageVector get() = MaterialIcons.Rounded.SortByAlpha
         val Speed: ImageVector get() = MaterialIcons.Rounded.Speed
         val Storage: ImageVector get() = MaterialIcons.Rounded.Storage
         val SwapHoriz: ImageVector get() = MaterialIcons.Rounded.SwapHoriz
@@ -245,7 +238,6 @@ internal object AsteriskIcons {
         val Upload: ImageVector get() = MaterialIcons.Rounded.Upload
         val Usb: ImageVector get() = MaterialIcons.Rounded.Usb
         val ViewAgenda: ImageVector get() = MaterialIcons.Rounded.ViewAgenda
-        val ViewColumn: ImageVector get() = MaterialIcons.Rounded.ViewColumn
         val ViewModule: ImageVector get() = MaterialIcons.Rounded.ViewModule
         val Visibility: ImageVector get() = MaterialIcons.Rounded.Visibility
         val VpnLock: ImageVector get() = MaterialIcons.Rounded.VpnLock

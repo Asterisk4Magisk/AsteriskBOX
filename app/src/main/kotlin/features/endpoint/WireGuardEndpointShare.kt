@@ -49,6 +49,6 @@ internal fun wireGuardShareUrl(json: String, remarks: String): String? = runCatc
         parameters = parameters,
         remarks = remarks,
     )
-    require(WireGuardEndpointParser.parseUrlOutcomeOrNull(url)?.outcome?.accepted?.size == 1)
+    require(WireGuardEndpointParser.parseUrlOutcomeOrNull(url)?.accepted?.size == 1)
     url
 }.getOrNull()

@@ -54,6 +54,7 @@ import app.LocalAppStateStore
 import app.R
 import app.selectableManagedOutbounds
 import app.visibleManagedReference
+import engine.singbox.NetworkQualityProgress
 import ui.components.AsteriskDropdownAnchor
 import ui.components.AsteriskDropdownMenuItem
 import ui.components.localizedLabel
@@ -278,7 +279,7 @@ private fun OutboundCard(
  * / rating chip (husi status palette).
  */
 @Composable
-private fun ReportGrid(report: NetworkQualityReport) {
+private fun ReportGrid(report: NetworkQualityProgress) {
     val items = buildList {
         add(
             ReportItem(

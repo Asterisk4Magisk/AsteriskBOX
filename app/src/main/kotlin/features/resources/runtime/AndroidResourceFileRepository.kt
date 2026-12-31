@@ -230,18 +230,7 @@ internal class AndroidResourceFileRepository(
         val result = runCatching {
             if (continueAfterFailure) {
                 require(indexedDownloads.none { it.value.coreCandidate })
-                val batchResult = runResourceFileBatch(indexedDownloads, ::downloadOnly)
-                if (batchResult.failures.isNotEmpty()) {
-                    throw ResourceFileBatchDownloadFailedException(
-                        succeededFileNames = batchResult.succeeded.map { indexed -> indexed.value.displayName },
-                        failures = batchResult.failures.map { failure ->
-                            ResourceFileBatchDownloadFailure(
-                                fileName = failure.target.value.displayName,
-                                error = failure.error,
-                            )
-                        },
-                    )
-                }
+                runResourceFileBatch(indexedDownloads, ::downloadOnly)
             } else {
                 indexedDownloads.forEach { indexed -> download(indexed) }
             }

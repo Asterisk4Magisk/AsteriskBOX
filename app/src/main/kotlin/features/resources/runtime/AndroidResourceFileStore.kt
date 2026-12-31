@@ -33,7 +33,7 @@ internal class AndroidResourceFileStore(
     private val appContext = context.applicationContext
     val dataDir: File = appContext.singBoxResourceFilesDir()
     private val assetDirectory = ResourceAssetDirectory(dataDir)
-    val assetsDir: File = assetDirectory.assetsDir
+    private val assetsDir: File = assetDirectory.assetsDir
 
     fun status(customResourceFiles: List<CustomResourceFileState> = emptyList()): ResourceFilesStatus {
         return currentStatus(customResourceFiles)
@@ -322,7 +322,6 @@ internal class AndroidResourceFileStore(
     fun currentPaths(): SingBoxResourceFilePaths {
         return SingBoxResourceFilePaths(
             dataDir = dataDir.absolutePath,
-            assetsDir = assetsDir.absolutePath,
             asteriskdPath = File(appContext.applicationInfo.nativeLibraryDir, AsteriskdLibraryName).absolutePath,
             bpfMatcherPath = File(appContext.applicationInfo.nativeLibraryDir, BpfMatcherLibraryName).absolutePath,
             bpf2socksPath = File(appContext.applicationInfo.nativeLibraryDir, Bpf2SocksLibraryName).absolutePath,
@@ -380,7 +379,6 @@ internal fun shouldRestoreBundledResourceFile(
 
 internal data class SingBoxResourceFilePaths(
     val dataDir: String,
-    val assetsDir: String,
     val asteriskdPath: String,
     val bpfMatcherPath: String,
     val bpf2socksPath: String,

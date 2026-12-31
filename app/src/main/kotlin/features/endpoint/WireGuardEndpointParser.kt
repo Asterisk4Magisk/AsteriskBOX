@@ -4,13 +4,10 @@
 package features.endpoint
 
 import engine.singbox.config.SingBoxJson
-import features.importing.ImportIssue
 import features.importing.ImportIssueReason
-import features.importing.ImportIssueSeverity
 import features.importing.ImportLimitException
 import features.importing.ImportMutation
 import features.importing.ImportOutcome
-import features.importing.ImportStage
 import features.importing.MaxImportBytes
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -30,36 +27,30 @@ import java.net.InetAddress
 import java.net.URI
 
 internal object WireGuardEndpointParser {
-    fun parseUrlOutcomeOrNull(content: String): RecognizedEndpointImport? {
+    fun parseUrlOutcomeOrNull(content: String): ImportOutcome<ImportedSingBoxEndpoint>? {
         val normalized = decodeWrappedUrlOrSelf(content.trim()) ?: content.trim()
         val scheme = normalized.substringBefore(':', missingDelimiterValue = "").lowercase()
         if (scheme !in RecognizedWireGuardSchemes) return null
         if (scheme in RejectedWireGuardSchemes) {
-            return RecognizedEndpointImport(
-                wireGuardFailure(
-                    format = EndpointImportFormat.WIREGUARD_URL,
-                    reason = ImportIssueReason.UNSUPPORTED_TYPE,
-                    message = "AmneziaWG and WARP URLs are not supported",
-                ),
+            return endpointImportFailure(
+                reason = ImportIssueReason.UNSUPPORTED_TYPE,
+                message = "AmneziaWG and WARP URLs are not supported",
             )
         }
-        return RecognizedEndpointImport(
-            runCatching { parseWireGuardUrl(normalized) }
-                .getOrElse { error ->
-                    wireGuardFailure(
-                        format = EndpointImportFormat.WIREGUARD_URL,
-                        reason = if (error is ImportLimitException) {
-                            error.reason
-                        } else {
-                            ImportIssueReason.INVALID_FIELD
-                        },
-                        message = error.message ?: "Invalid WireGuard URL",
-                    )
-                },
-        )
+        return runCatching { parseWireGuardUrl(normalized) }
+            .getOrElse { error ->
+                endpointImportFailure(
+                    reason = if (error is ImportLimitException) {
+                        error.reason
+                    } else {
+                        ImportIssueReason.INVALID_FIELD
+                    },
+                    message = error.message ?: "Invalid WireGuard URL",
+                )
+            }
     }
 
-    fun parseConfigOutcomeOrNull(content: String): RecognizedEndpointImport? {
+    fun parseConfigOutcomeOrNull(content: String): ImportOutcome<ImportedSingBoxEndpoint>? {
         if (
             !content.lineSequence().any { line ->
                 line.trim().equals("[Interface]", ignoreCase = true)
@@ -67,16 +58,13 @@ internal object WireGuardEndpointParser {
         ) {
             return null
         }
-        return RecognizedEndpointImport(
-            runCatching { parseWireGuardConfig(content) }
-                .getOrElse { error ->
-                    wireGuardFailure(
-                        format = EndpointImportFormat.WIREGUARD_CONFIG,
-                        reason = ImportIssueReason.INVALID_FIELD,
-                        message = error.message ?: "Invalid WireGuard configuration",
-                    )
-                },
-        )
+        return runCatching { parseWireGuardConfig(content) }
+            .getOrElse { error ->
+                endpointImportFailure(
+                    reason = ImportIssueReason.INVALID_FIELD,
+                    message = error.message ?: "Invalid WireGuard configuration",
+                )
+            }
     }
 
     private fun parseWireGuardUrl(content: String): ImportOutcome<ImportedSingBoxEndpoint> {
@@ -125,7 +113,6 @@ internal object WireGuardEndpointParser {
             .orEmpty()
             .ifBlank { "wireguard" }
         return singleWireGuardOutcome(
-            format = EndpointImportFormat.WIREGUARD_URL,
             remarks = remarks,
             addresses = addresses,
             privateKey = normalizedWireGuardKey(privateKey, "WireGuard private key"),
@@ -227,7 +214,6 @@ internal object WireGuardEndpointParser {
         }
         mutations += ignoredEndpointOptionMutations("WireGuard", ignoredOptions)
         return singleWireGuardOutcome(
-            format = EndpointImportFormat.WIREGUARD_CONFIG,
             remarks = "wireguard",
             addresses = addresses,
             privateKey = normalizedWireGuardKey(privateKey, "WireGuard private key"),
@@ -243,7 +229,6 @@ internal object WireGuardEndpointParser {
 }
 
 private fun singleWireGuardOutcome(
-    format: EndpointImportFormat,
     remarks: String,
     addresses: List<String>,
     privateKey: String,
@@ -288,7 +273,6 @@ private fun singleWireGuardOutcome(
         )
     }
     return ImportOutcome(
-        format = format,
         detectedCount = 1,
         accepted = listOf(
             ImportedSingBoxEndpoint(
@@ -301,26 +285,6 @@ private fun singleWireGuardOutcome(
         mutations = mutations,
     )
 }
-
-private fun wireGuardFailure(
-    format: EndpointImportFormat,
-    reason: ImportIssueReason,
-    message: String,
-) = ImportOutcome<ImportedSingBoxEndpoint>(
-    format = format,
-    detectedCount = 1,
-    accepted = emptyList(),
-    issues = listOf(
-        ImportIssue(
-            reason = reason,
-            severity = ImportIssueSeverity.ERROR,
-            stage = ImportStage.PARSE,
-            sourceIndex = 0,
-            detectedType = "wireguard",
-            message = message,
-        ),
-    ),
-)
 
 private fun decodeWrappedUrlOrSelf(content: String): String? {
     if (content.substringBefore(':').lowercase() in RecognizedWireGuardSchemes) return content

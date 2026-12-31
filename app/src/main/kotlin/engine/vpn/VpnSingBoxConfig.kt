@@ -50,20 +50,19 @@ internal object VpnSingBoxConfigFactory {
     fun create(
         context: Context,
         request: ProxyEngineStartRequest,
-        exposePorts: Boolean = true,
     ): VpnServiceStartConfig {
         val appState = request.appState
         val coreLogPaths = context.prepareSingBoxCoreLogPaths()
         val resourceFilePaths = context.prepareSingBoxResourceFilePaths()
         val tunOptions = appState.toTunOptions()
         val localProxyOptions = appState.toLocalProxyOptions()
-        val appendHttpProxyOptions = if (exposePorts && localProxyOptions.port > 0) {
+        val appendHttpProxyOptions = if (localProxyOptions.port > 0) {
             appState.toVpnAppendHttpProxyOptions(localProxyOptions)
         } else {
             VpnAppendHttpProxyOptions.Disabled
         }
         val configPath = File(resourceFilePaths.dataDir, "config.json").absolutePath
-        val compiled = SingBoxConfigCompiler.compileForRuntime(context, appState, exposePorts = exposePorts)
+        val compiled = SingBoxConfigCompiler.compileForRuntime(context, appState)
         // Built before anything is written: a missing plugin fails the start
         // without leaving a config whose envelope does not match it.
         val pluginEnvelope = context.buildPluginEnvelope(compiled.pluginPlans, compiled.pluginTarget)

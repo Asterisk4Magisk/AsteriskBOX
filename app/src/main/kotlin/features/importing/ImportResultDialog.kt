@@ -32,8 +32,6 @@ internal data class ImportResultDetail(
 
 internal data class ImportResultPresentation(
     val status: ImportResultStatus,
-    val formatId: String,
-    val detectedCount: Int,
     val acceptedCount: Int,
     val skippedCount: Int,
     val duplicateCount: Int,
@@ -59,7 +57,7 @@ internal fun <T> ImportOutcome<T>.toImportResultPresentation(
         ImportResultDetail(
             sourceIndex = issue.sourceIndex,
             message = sanitizeImportMessage(issue.message),
-            isError = issue.severity == ImportIssueSeverity.ERROR,
+            isError = true,
         )
     }
     val mutationDetails = mutations.map { mutation ->
@@ -71,8 +69,6 @@ internal fun <T> ImportOutcome<T>.toImportResultPresentation(
     }
     return ImportResultPresentation(
         status = status,
-        formatId = format.id,
-        detectedCount = detectedCount,
         acceptedCount = if (committed) accepted.size else 0,
         skippedCount = skippedCount,
         duplicateCount = duplicateCount,
@@ -85,8 +81,6 @@ internal fun importFailureResultPresentation(
     message: String,
 ): ImportResultPresentation = ImportResultPresentation(
     status = ImportResultStatus.FAILURE,
-    formatId = "unknown",
-    detectedCount = 0,
     acceptedCount = 0,
     skippedCount = 0,
     duplicateCount = 0,

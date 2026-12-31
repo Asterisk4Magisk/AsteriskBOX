@@ -14,17 +14,13 @@ import engine.singbox.config.SingBoxJson
 import engine.singbox.config.normalizedOutboundOptions
 import features.importing.ImportIssue
 import features.importing.ImportIssueReason
-import features.importing.ImportIssueSeverity
-import features.importing.ImportMutation
-import features.importing.ImportMutationCode
 import features.importing.ImportOutcome
-import features.importing.ImportStage
+import features.importing.removedManagedReferenceMutations
 import features.outbound.model.ImportedSingBoxOutbound
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import utils.hasNonBlankString
 
 internal fun outboundJsonWithoutManagedIdentity(json: String): String {
     // A parser exception may contain the original configuration.
@@ -41,9 +37,6 @@ private fun AppState.withImportedOutbounds(
     imported: List<ImportedSingBoxOutbound>,
     replaceGroup: Boolean,
 ): AppState {
-    require(outboundGroups.any { group -> group.id == groupId }) {
-        "Outbound group does not exist: $groupId"
-    }
     if (imported.isEmpty() && !replaceGroup) return this
 
     val previousGroup = outbounds.filter { outbound -> replaceGroup && outbound.groupId == groupId }
@@ -138,10 +131,7 @@ private fun AppState.withImportedOutbounds(
         )
     }
     val updated = copy(
-        outbounds = (
-            if (replaceGroup) outbounds.filterNot { outbound -> outbound.groupId == groupId }
-            else outbounds
-        ) + additions,
+        outbounds = retainedOutbounds + additions,
         nextOutboundId = candidate,
     )
     val retainedIds = additions.mapTo(mutableSetOf(), OutboundState::id)
@@ -167,113 +157,61 @@ internal fun AppState.planOutboundImport(
     require(outboundGroups.any { group -> group.id == groupId }) {
         "Outbound group does not exist: $groupId"
     }
-    // Preserve every accepted node, including duplicates. Storage assigns each
-    // occurrence its own ID and managed tag, just like a repeated manual import.
-    val preliminaryOutcome = parsed
-
-    if (replaceGroup && strict && preliminaryOutcome.skippedCount > 0) {
+    if (replaceGroup && strict && parsed.skippedCount > 0) {
         return OutboundImportPlan(
             state = this,
-            outcome = ImportOutcome(
-                format = preliminaryOutcome.format,
-                detectedCount = preliminaryOutcome.detectedCount,
-                accepted = preliminaryOutcome.accepted,
-                duplicateCount = preliminaryOutcome.duplicateCount,
-                issues = preliminaryOutcome.issues + ImportIssue(
+            outcome = parsed.copy(
+                issues = parsed.issues + ImportIssue(
                     reason = ImportIssueReason.STRICT_MODE_REJECTED,
-                    severity = ImportIssueSeverity.ERROR,
-                    stage = ImportStage.VALIDATE,
                     message =
                         "Strict import rejected invalid entries; the previous subscription was preserved",
                 ),
-                mutations = preliminaryOutcome.mutations,
-                priorOmittedDetailCount = preliminaryOutcome.omittedDetailCount,
             ),
             committed = false,
         )
     }
-    if (preliminaryOutcome.accepted.isEmpty() && !(replaceGroup && allowEmpty)) {
+    if (parsed.accepted.isEmpty() && !(replaceGroup && allowEmpty)) {
         val needsNoSupportedIssue =
-            preliminaryOutcome.skippedCount > 0 &&
-                preliminaryOutcome.issues.none { issue ->
+            parsed.skippedCount > 0 &&
+                parsed.issues.none { issue ->
                     issue.reason == ImportIssueReason.NO_SUPPORTED_ITEMS
                 }
         return OutboundImportPlan(
             state = this,
             outcome = if (needsNoSupportedIssue) {
-                ImportOutcome(
-                    format = preliminaryOutcome.format,
-                    detectedCount = preliminaryOutcome.detectedCount,
-                    accepted = preliminaryOutcome.accepted,
-                    duplicateCount = preliminaryOutcome.duplicateCount,
-                    issues = preliminaryOutcome.issues + ImportIssue(
+                parsed.copy(
+                    issues = parsed.issues + ImportIssue(
                         reason = ImportIssueReason.NO_SUPPORTED_ITEMS,
-                        severity = ImportIssueSeverity.ERROR,
-                        stage = ImportStage.VALIDATE,
                         message = "No supported outbound candidates were accepted",
                     ),
-                    mutations = preliminaryOutcome.mutations,
-                    priorOmittedDetailCount = preliminaryOutcome.omittedDetailCount,
                 )
             } else {
-                preliminaryOutcome
+                parsed
             },
             committed = false,
         )
     }
 
+    // Keep duplicates. Storage assigns each occurrence its own ID and managed tag.
     val appliedState = withImportedOutbounds(
         groupId = groupId,
-        imported = preliminaryOutcome.accepted,
+        imported = parsed.accepted,
         replaceGroup = replaceGroup,
     )
-    val storedAdditions = appliedState.outbounds.takeLast(preliminaryOutcome.accepted.size)
-    val referenceMutations = preliminaryOutcome.accepted.zip(storedAdditions)
+    val storedAdditions = appliedState.outbounds.takeLast(parsed.accepted.size)
+    val referenceMutations = parsed.accepted.zip(storedAdditions)
         .flatMap { [source, stored] ->
-            removedManagedReferenceMutations(source, stored)
+            removedManagedReferenceMutations(
+                sourceJson = source.json,
+                storedJson = stored.json,
+                sourceIndex = source.sourceIndex,
+                detourMessage = "Removed an unresolved outbound detour",
+                resolverMessage = "Removed an unresolved domain resolver",
+            )
         }
     return OutboundImportPlan(
         state = appliedState,
-        outcome = ImportOutcome(
-            format = preliminaryOutcome.format,
-            detectedCount = preliminaryOutcome.detectedCount,
-            accepted = preliminaryOutcome.accepted,
-            duplicateCount = preliminaryOutcome.duplicateCount,
-            issues = preliminaryOutcome.issues,
-            mutations = preliminaryOutcome.mutations + referenceMutations,
-            priorOmittedDetailCount = preliminaryOutcome.omittedDetailCount,
-        ),
+        outcome = parsed.copy(mutations = parsed.mutations + referenceMutations),
         committed = true,
     )
-}
-
-private fun removedManagedReferenceMutations(
-    imported: ImportedSingBoxOutbound,
-    stored: OutboundState,
-): List<ImportMutation> {
-    val source = SingBoxJson.parseToJsonElement(imported.json) as? JsonObject ?: return emptyList()
-    val normalized = SingBoxJson.parseToJsonElement(stored.json) as? JsonObject ?: return emptyList()
-    return buildList {
-        if (source.hasNonBlankString("detour") && !normalized.hasNonBlankString("detour")) {
-            add(
-                ImportMutation(
-                    code = ImportMutationCode.REMOVED_DETOUR,
-                    sourceIndex = imported.sourceIndex,
-                    message = "Removed an unresolved outbound detour",
-                ),
-            )
-        }
-        if (
-            source.hasNonBlankString("domain_resolver") &&
-            !normalized.hasNonBlankString("domain_resolver")
-        ) {
-            add(
-                ImportMutation(
-                    code = ImportMutationCode.REMOVED_DOMAIN_RESOLVER,
-                    sourceIndex = imported.sourceIndex,
-                    message = "Removed an unresolved domain resolver",
-                ),
-            )
-        }
-    }
 }

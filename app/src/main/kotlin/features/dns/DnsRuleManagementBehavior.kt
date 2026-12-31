@@ -8,11 +8,13 @@ import app.SingBoxDnsRuleMatchState
 import app.SingBoxDnsRuleState
 import app.SingBoxDnsRuleTypeLogical
 import app.nextAvailableDnsRuleId
+import app.nextAvailableId
 import app.visibleManagedReference
 import app.withPrunedDnsEvaluationReferences
 import engine.singbox.config.sanitized
 import engine.singbox.config.DnsConfigurationMatchFields
 import engine.singbox.config.mapDnsConfigurationTags
+import features.singbox.withSavedRule
 
 internal val DnsRuleMatcherGroups = listOf(
     listOf(
@@ -93,25 +95,14 @@ internal fun AppState.withSavedDnsRule(
     } else {
         rule
     }
-    val exists = !isNew && dnsRules.any { current -> current.id == savedRule.id }
     return copy(
-        dnsRules = if (exists) {
-            dnsRules.map { current ->
-                if (current.id == savedRule.id) savedRule else current
-            }
-        } else {
-            dnsRules + savedRule
-        },
+        dnsRules = dnsRules.withSavedRule(savedRule, SingBoxDnsRuleState::id),
         nextDnsRuleId = maxOf(nextDnsRuleId, savedRule.id + 1),
     ).withPrunedDnsEvaluationReferences()
 }
 
-internal fun SingBoxDnsRuleState.nextLogicalDnsRuleId(): Int {
-    val usedIds = logicalRules.mapTo(mutableSetOf()) { rule -> rule.id }
-    var candidate = 1
-    while (candidate in usedIds) candidate += 1
-    return candidate
-}
+internal fun SingBoxDnsRuleState.nextLogicalDnsRuleId(): Int =
+    logicalRules.nextAvailableId(1, SingBoxDnsRuleState::id)
 
 internal fun dnsPendingMatchersBlockSave(
     ruleType: String,
@@ -125,21 +116,8 @@ internal fun SingBoxDnsRuleState.dnsMatcherCount(): Int =
 
 private fun String.countAsDnsMatcher(): Int = if (isBlank()) 0 else 1
 
-internal fun SingBoxDnsRuleState.withSavedLogicalRule(
-    child: SingBoxDnsRuleState,
-): SingBoxDnsRuleState {
-    val normalized = child.sanitized()
-    val exists = logicalRules.any { rule -> rule.id == normalized.id }
-    return copy(
-        logicalRules = if (exists) {
-            logicalRules.map { rule ->
-                if (rule.id == normalized.id) normalized else rule
-            }
-        } else {
-            logicalRules + normalized
-        },
-    )
-}
+internal fun SingBoxDnsRuleState.withSavedLogicalRule(child: SingBoxDnsRuleState): SingBoxDnsRuleState =
+    copy(logicalRules = logicalRules.withSavedRule(child.sanitized(), SingBoxDnsRuleState::id))
 
 internal fun SingBoxDnsRuleState.withDnsRuleMatchValues(
     field: String,

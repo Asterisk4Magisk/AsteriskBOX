@@ -40,6 +40,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ui.clipboard.setPlainText
+import ui.components.AsteriskBackButton
 import ui.components.AsteriskCodeActionButton
 import ui.components.AsteriskCodeSearchHost
 import ui.components.rememberAsteriskCodeSearchState
@@ -87,7 +88,7 @@ internal fun SingBoxOverrideScriptPage(padding: PaddingValues) {
                 AsteriskTopAppBar(
                     title = { Text(stringResource(R.string.sing_box_override_script_title)) },
                     navigationIcon = {
-                        IconButton(
+                        AsteriskBackButton(
                             onClick = {
                                 when {
                                     codeSearch.active -> codeSearch.close()
@@ -95,9 +96,7 @@ internal fun SingBoxOverrideScriptPage(padding: PaddingValues) {
                                     else -> navigator.pop()
                                 }
                             },
-                        ) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.common_back))
-                        }
+                        )
                     },
                     actions = {
                         AsteriskCodeActionButton(

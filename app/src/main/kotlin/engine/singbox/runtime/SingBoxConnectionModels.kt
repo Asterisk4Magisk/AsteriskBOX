@@ -7,7 +7,6 @@ internal data class SingBoxConnection(
     val id: String,
     val network: String = "",
     val protocol: String = "",
-    val inboundType: String = "",
     val sourceAddress: String = "",
     val destinationAddress: String = "",
     val process: String = "",
@@ -25,8 +24,6 @@ internal data class SingBoxConnection(
 )
 
 internal data class SingBoxConnectionsState(
-    val uploadTotalBytes: Long = 0L,
-    val downloadTotalBytes: Long = 0L,
     val connections: List<SingBoxConnection> = emptyList(),
     val updatedAtMillis: Long = 0L,
 )

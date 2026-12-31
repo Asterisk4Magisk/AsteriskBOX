@@ -181,7 +181,7 @@ internal fun selectableGroupDetourOutbounds(
     val inheritingTags = state.outbounds
         .filter { outbound -> outbound.groupId == groupId }
         .filter { outbound ->
-            outbound.jsonObject()?.let { parsed ->
+            outbound.json.managedJsonObject()?.let { parsed ->
                 outbound.inheritedGroupDetour(APP_DIRECT_OUTBOUND, parsed) != null
             } == true
         }
@@ -332,7 +332,7 @@ internal fun SingBoxDnsRuleState.withCanonicalManagedReferences(
 internal fun OutboundState.withCanonicalManagedReferences(
     resolve: (String) -> String,
 ): OutboundState {
-    val root = jsonObject() ?: return this
+    val root = json.managedJsonObject() ?: return this
     return copy(
         json = root.withCanonicalManagedReferences(
             tag = tag,
@@ -345,7 +345,7 @@ internal fun OutboundState.withCanonicalManagedReferences(
 internal fun SingBoxEndpointState.withCanonicalManagedReferences(
     resolve: (String) -> String,
 ): SingBoxEndpointState {
-    val root = jsonObject() ?: return this
+    val root = json.managedJsonObject() ?: return this
     return copy(
         json = root.withCanonicalManagedReferences(
             tag = tag,
@@ -427,10 +427,7 @@ internal fun selectablePreferredByRouteEndpointTags(state: AppState): List<Strin
 
 internal fun selectablePreferredByRouteEndpoints(state: AppState): List<ManagedReferenceChoice> =
     state.endpoints
-        .filter { endpoint ->
-            endpoint.type in PreferredByRouteEndpointTypes &&
-                endpoint.type in SupportedSingBoxEndpointTypes
-        }
+        .filter { endpoint -> endpoint.type in SupportedSingBoxEndpointTypes }
         .map { endpoint -> ManagedReferenceChoice(tag = endpoint.tag, remarks = endpoint.remarks) }
         .distinctBy(ManagedReferenceChoice::tag)
 
@@ -580,7 +577,8 @@ internal fun List<OutboundState>.replaceManagedReference(
     previousTag: String,
     replacementTag: String,
 ): List<OutboundState> = map { outbound ->
-    outbound.updateManagedReference(field, previousTag, replacementTag)
+    val json = outbound.json.replaceReference(field, previousTag, replacementTag) ?: return@map outbound
+    outbound.copy(json = json)
 }
 
 internal data class RawGroupedOutboundPruneResult(
@@ -608,7 +606,7 @@ private fun OutboundState.withPrunedUnavailableGroupedMembers(
     unavailableTags: Set<String>,
 ): PrunedRawGroupedOutbound? {
     if (type !in CanonicalJsonSelectorTypes) return null
-    val root = jsonObject() ?: return null
+    val root = json.managedJsonObject() ?: return null
     val rawMembers = root["outbounds"] as? JsonArray ?: return null
     val members = rawMembers.map { element ->
         (element as? JsonPrimitive)
@@ -655,13 +653,8 @@ internal fun List<OutboundState>.clearUnavailableManagedReferences(
     field: String,
     availableTags: Set<String>,
 ): List<OutboundState> = map { outbound ->
-    val root = outbound.jsonObject() ?: return@map outbound
-    val current = (root[field] as? JsonPrimitive)?.contentOrNull.orEmpty()
-    if (current.isBlank() || current in availableTags) {
-        outbound
-    } else {
-        outbound.copy(json = root.withReference(field, "").encoded())
-    }
+    val json = outbound.json.clearUnavailableReference(field, availableTags) ?: return@map outbound
+    outbound.copy(json = json)
 }
 
 internal fun List<SingBoxEndpointState>.replaceEndpointManagedReference(
@@ -669,21 +662,22 @@ internal fun List<SingBoxEndpointState>.replaceEndpointManagedReference(
     previousTag: String,
     replacementTag: String,
 ): List<SingBoxEndpointState> = map { endpoint ->
-    endpoint.updateManagedReference(field, previousTag, replacementTag)
+    val json = endpoint.json.replaceReference(field, previousTag, replacementTag) ?: return@map endpoint
+    endpoint.copy(json = json)
 }
 
 internal fun List<SingBoxEndpointState>.clearUnavailableEndpointManagedReferences(
     field: String,
     availableTags: Set<String>,
 ): List<SingBoxEndpointState> = map { endpoint ->
-    val root = endpoint.jsonObject() ?: return@map endpoint
-    val current = (root[field] as? JsonPrimitive)?.contentOrNull.orEmpty()
-    if (current.isBlank() || current in availableTags) {
-        endpoint
-    } else {
-        endpoint.copy(json = root.withReference(field, "").encoded())
-    }
+    val json = endpoint.json.clearUnavailableReference(field, availableTags) ?: return@map endpoint
+    endpoint.copy(json = json)
 }
+
+internal fun AppState.dnsConfigurationServerTags(): Set<String> =
+    dnsServers.mapNotNullTo(mutableSetOf()) { server ->
+        server.tag.takeIf { server.type in DnsConfigurationServerTypes }
+    }
 
 internal fun AppState.withPrunedDnsServerReferences(): AppState {
     val availableTags = dnsServers.mapNotNullTo(mutableSetOf()) { server ->
@@ -691,8 +685,7 @@ internal fun AppState.withPrunedDnsServerReferences(): AppState {
     }
     availableTags.add(ManagedFakeIpDnsTag)
     val preferredByTags = selectablePreferredByDnsServerTags(this).toSet()
-    val configurationTags = dnsServers.filter { it.type in DnsConfigurationServerTypes }
-        .mapTo(mutableSetOf(), SingBoxDnsServerState::tag)
+    val configurationTags = dnsConfigurationServerTags()
     return copy(
         routeRules = routeRules.map { rule ->
             val server = rule.resolveOptions.server
@@ -793,7 +786,7 @@ internal fun AppState.withRemovedManagedDnsServers(
 }
 
 private fun SingBoxDnsServerState.requiresManagedDomainResolver(): Boolean {
-    if (type !in NetworkDnsServerTypesWithDomainResolver) return false
+    if (type !in NetworkDnsServerTypes) return false
     val address = server.trim()
     if (address.isBlank()) return false
     val unwrapped = address
@@ -1138,14 +1131,14 @@ private class IndexedOutbound(
     val value: OutboundState,
     val tag: String,
 ) {
-    val json: JsonObject? by lazy(LazyThreadSafetyMode.NONE, value::jsonObject)
+    val json: JsonObject? by lazy(LazyThreadSafetyMode.NONE, value.json::managedJsonObject)
 }
 
 private class IndexedEndpoint(
     val value: SingBoxEndpointState,
     val tag: String,
 ) {
-    val json: JsonObject? by lazy(LazyThreadSafetyMode.NONE, value::jsonObject)
+    val json: JsonObject? by lazy(LazyThreadSafetyMode.NONE, value.json::managedJsonObject)
 }
 
 private val ManagedOutboundChoiceKind.priority: Int
@@ -1173,6 +1166,16 @@ internal fun List<ManagedOutboundChoice>.stableSortedByKindPriority(): List<Mana
     }
 }
 
+private fun SingBoxRouteRuleState.lostEnabledChild(updated: List<SingBoxRouteRuleState>): Boolean =
+    type == SingBoxRouteRuleTypeLogical && logicalRules.indices.any { index ->
+        logicalRules[index].enabled && !updated[index].enabled
+    }
+
+private fun SingBoxDnsRuleState.lostEnabledChild(updated: List<SingBoxDnsRuleState>): Boolean =
+    type == SingBoxDnsRuleTypeLogical && logicalRules.indices.any { index ->
+        logicalRules[index].enabled && !updated[index].enabled
+    }
+
 internal fun SingBoxRouteRuleState.updateManagedPreferredByReferences(
     transform: (String) -> String?,
 ): SingBoxRouteRuleState {
@@ -1182,13 +1185,8 @@ internal fun SingBoxRouteRuleState.updateManagedPreferredByReferences(
     }
     val lostRequiredReference = type != SingBoxRouteRuleTypeLogical &&
         preferredBy.isNotEmpty() && updatedPreferredBy.isEmpty()
-    val lostEnabledChild =
-        type == SingBoxRouteRuleTypeLogical &&
-            logicalRules.zip(updatedLogicalRules).any { [previous, updated] ->
-                previous.enabled && !updated.enabled
-            }
     return copy(
-        enabled = enabled && !lostRequiredReference && !lostEnabledChild,
+        enabled = enabled && !lostRequiredReference && !lostEnabledChild(updatedLogicalRules),
         preferredBy = updatedPreferredBy,
         logicalRules = updatedLogicalRules,
     )
@@ -1202,13 +1200,8 @@ private fun SingBoxRouteRuleState.updateManagedRuleSetReferences(
         rule.updateManagedRuleSetReferences(transform)
     }
     val lostRequiredReference = ruleSet.isNotEmpty() && updatedRuleSet.isEmpty()
-    val lostEnabledChild =
-        type == SingBoxRouteRuleTypeLogical &&
-            logicalRules.zip(updatedLogicalRules).any { [previous, updated] ->
-                previous.enabled && !updated.enabled
-            }
     return copy(
-        enabled = enabled && !lostRequiredReference && !lostEnabledChild,
+        enabled = enabled && !lostRequiredReference && !lostEnabledChild(updatedLogicalRules),
         ruleSet = updatedRuleSet,
         logicalRules = updatedLogicalRules,
     )
@@ -1221,13 +1214,8 @@ private fun SingBoxRouteRuleState.disableUnavailableInboundReferences(
         rule.disableUnavailableInboundReferences(availableTags)
     }
     val hasUnavailableReference = inbound.any { tag -> tag !in availableTags }
-    val lostEnabledChild =
-        type == SingBoxRouteRuleTypeLogical &&
-            logicalRules.zip(updatedLogicalRules).any { [previous, updated] ->
-                previous.enabled && !updated.enabled
-            }
     return copy(
-        enabled = enabled && !hasUnavailableReference && !lostEnabledChild,
+        enabled = enabled && !hasUnavailableReference && !lostEnabledChild(updatedLogicalRules),
         logicalRules = updatedLogicalRules,
     )
 }
@@ -1239,13 +1227,8 @@ private fun SingBoxRouteRuleState.disableUnavailableRuleSetReferences(
         rule.disableUnavailableRuleSetReferences(availableTags)
     }
     val hasUnavailableReference = ruleSet.any { tag -> tag !in availableTags }
-    val lostEnabledChild =
-        type == SingBoxRouteRuleTypeLogical &&
-            logicalRules.zip(updatedLogicalRules).any { [previous, updated] ->
-                previous.enabled && !updated.enabled
-            }
     return copy(
-        enabled = enabled && !hasUnavailableReference && !lostEnabledChild,
+        enabled = enabled && !hasUnavailableReference && !lostEnabledChild(updatedLogicalRules),
         logicalRules = updatedLogicalRules,
     )
 }
@@ -1271,15 +1254,10 @@ internal fun SingBoxDnsRuleState.updateManagedMatchReferences(
     val updatedLogicalRules = logicalRules.map { rule ->
         rule.updateManagedMatchReferences(field, transform)
     }
-    val lostEnabledChild =
-        type == SingBoxDnsRuleTypeLogical &&
-            logicalRules.zip(updatedLogicalRules).any { [previous, updated] ->
-                previous.enabled && !updated.enabled
-            }
     return copy(
         matches = updatedMatches,
         logicalRules = updatedLogicalRules,
-        enabled = enabled && !lostRequiredReference && !lostEnabledChild,
+        enabled = enabled && !lostRequiredReference && !lostEnabledChild(updatedLogicalRules),
     )
 }
 
@@ -1299,13 +1277,8 @@ private fun SingBoxDnsRuleState.disableUnavailableDnsMatchReferences(
         matches.any { match ->
             match.field == field && match.values.any { tag -> tag !in availableTags }
         }
-    val lostEnabledChild =
-        type == SingBoxDnsRuleTypeLogical &&
-            logicalRules.zip(updatedLogicalRules).any { [previous, updated] ->
-                previous.enabled && !updated.enabled
-            }
     return copy(
-        enabled = enabled && !hasUnavailableReference && !lostEnabledChild,
+        enabled = enabled && !hasUnavailableReference && !lostEnabledChild(updatedLogicalRules),
         logicalRules = updatedLogicalRules,
     )
 }
@@ -1322,48 +1295,27 @@ private fun SingBoxDnsRuleState.disableUnavailableDnsEvaluationReferences(
             val value = match.values.firstOrNull().orEmpty()
             !match.encodeAsString || value !in availableTags
         }
-    val lostEnabledChild =
-        type == SingBoxDnsRuleTypeLogical &&
-            logicalRules.zip(updatedLogicalRules).any { [previous, updated] ->
-                previous.enabled && !updated.enabled
-            }
     return copy(
-        enabled = enabled && !hasUnavailableReference && !lostEnabledChild,
+        enabled = enabled && !hasUnavailableReference && !lostEnabledChild(updatedLogicalRules),
         logicalRules = updatedLogicalRules,
     )
 }
 
-private fun OutboundState.updateManagedReference(
-    field: String,
-    previousTag: String,
-    replacementTag: String,
-): OutboundState {
-    val root = jsonObject() ?: return this
-    val current = (root[field] as? JsonPrimitive)?.contentOrNull
-    if (current != previousTag) return this
-    return copy(json = root.withReference(field, replacementTag).encoded())
+private fun String.replaceReference(field: String, previousTag: String, replacementTag: String): String? {
+    val root = managedJsonObject() ?: return null
+    if ((root[field] as? JsonPrimitive)?.contentOrNull != previousTag) return null
+    return root.withReference(field, replacementTag).encoded()
 }
 
-private fun SingBoxEndpointState.updateManagedReference(
-    field: String,
-    previousTag: String,
-    replacementTag: String,
-): SingBoxEndpointState {
-    val root = jsonObject() ?: return this
-    val current = (root[field] as? JsonPrimitive)?.contentOrNull
-    if (current != previousTag) return this
-    return copy(json = root.withReference(field, replacementTag).encoded())
+private fun String.clearUnavailableReference(field: String, availableTags: Set<String>): String? {
+    val root = managedJsonObject() ?: return null
+    val current = (root[field] as? JsonPrimitive)?.contentOrNull.orEmpty()
+    if (current.isBlank() || current in availableTags) return null
+    return root.withReference(field, "").encoded()
 }
 
-private fun OutboundState.jsonObject(): JsonObject? =
-    runCatching {
-        SingBoxJson.parseToJsonElement(json) as JsonObject
-    }.getOrNull()
-
-private fun SingBoxEndpointState.jsonObject(): JsonObject? =
-    runCatching {
-        SingBoxJson.parseToJsonElement(json) as JsonObject
-    }.getOrNull()
+private fun String.managedJsonObject(): JsonObject? =
+    runCatching { SingBoxJson.parseToJsonElement(this) as? JsonObject }.getOrNull()
 
 private fun JsonObject.withReference(
     field: String,
@@ -1389,12 +1341,8 @@ private val CanonicalJsonSelectorTypes = setOf(
 private val CanonicalDnsReferenceFields =
     setOf(SingBoxInboundField, SingBoxRuleSetField, "preferred_by", SingBoxMatchResponseField)
 private val DnsActionsWithManagedServer = setOf("route", "evaluate")
-private val NetworkDnsServerTypesWithDomainResolver =
-    setOf("udp", "tcp", "tls", "quic", "https", "h3")
 private val PreferredByDnsServerTypes =
     setOf("hosts", "local", "mdns", "tailscale", "openconnect", "openvpn", "resolved")
-private val PreferredByRouteEndpointTypes =
-    setOf("tailscale", "wireguard", "openconnect", "openvpn-client", "masque-client")
 
 private fun MutableMap<String, String>.putVisibleRemarks(tag: String, remarks: String) {
     remarks.trim()

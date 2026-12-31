@@ -31,7 +31,7 @@ import kotlinx.coroutines.Dispatchers
  *    raw HTTPS requests directly; no ROOT, no gRPC control plane, no
  *    persistent state.
  *
- * Both paths terminate by either an `onResult` (phase = [NetworkQualityPhase.Done])
+ * Both paths terminate by either an `onResult`
  * or `onError` callback; the resulting terminal [NetworkQualityProgress]
  * always has `finished = true`.
  */
@@ -91,17 +91,12 @@ internal class StandaloneNetworkQualityExecutor : NetworkQualityExecutor {
 }
 
 private fun LibboxNetworkQualityProgress.toModel(): NetworkQualityProgress = NetworkQualityProgress(
-    phase = NetworkQualityPhase.ofWire(phase),
     downloadCapacityBitsPerSecond = downloadCapacity,
     uploadCapacityBitsPerSecond = uploadCapacity,
     downloadRpm = downloadRPM,
     uploadRpm = uploadRPM,
     idleLatencyMs = idleLatencyMs,
     elapsedMs = elapsedMs,
-    downloadCapacityAccuracy = downloadCapacityAccuracy,
-    uploadCapacityAccuracy = uploadCapacityAccuracy,
-    downloadRpmAccuracy = downloadRPMAccuracy,
-    uploadRpmAccuracy = uploadRPMAccuracy,
 )
 
 /** Forward libbox callbacks into this flow; an error or a result is the terminal emission. */
@@ -127,17 +122,12 @@ private fun ProducerScope<NetworkQualityProgress>.networkQualityHandler(): Netwo
         override fun onResult(result: LibboxNetworkQualityResult) {
             trySend(
                 NetworkQualityProgress(
-                    phase = NetworkQualityPhase.Done,
                     downloadCapacityBitsPerSecond = result.downloadCapacity,
                     uploadCapacityBitsPerSecond = result.uploadCapacity,
                     downloadRpm = result.downloadRPM,
                     uploadRpm = result.uploadRPM,
                     idleLatencyMs = result.idleLatencyMs,
                     elapsedMs = latestProgress.get()?.elapsedMs ?: 0L,
-                    downloadCapacityAccuracy = result.downloadCapacityAccuracy,
-                    uploadCapacityAccuracy = result.uploadCapacityAccuracy,
-                    downloadRpmAccuracy = result.downloadRPMAccuracy,
-                    uploadRpmAccuracy = result.uploadRPMAccuracy,
                     finished = true,
                 ),
             )

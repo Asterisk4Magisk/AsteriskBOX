@@ -3,15 +3,11 @@
 
 package engine.singbox.runtime
 
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.distinctUntilChangedBy
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
@@ -23,20 +19,7 @@ internal data class SingBoxDelayTestPlan(
     // Every name the UI awaits, including nested groups; a nested group
     // resolves through its selected leaf's URL test history.
     val targetNames: Set<String>,
-    val baselineTimes: Map<String, Long>,
     val selectedLeaves: Map<String, String> = emptyMap(),
-)
-
-internal enum class SingBoxDelayAwaitCompletion {
-    Resolved,
-    SoftTimedOut,
-    HardTimedOut,
-}
-
-internal data class SingBoxDelayAwaitResult(
-    val proxies: SingBoxProxiesState,
-    val completion: SingBoxDelayAwaitCompletion,
-    val freshDelays: Map<String, Int>,
 )
 
 /**
@@ -152,9 +135,6 @@ internal fun buildSingBoxDelayTestPlan(
     return SingBoxDelayTestPlan(
         leafTargetNames = leafTargetNames.toList(),
         targetNames = targetNames,
-        baselineTimes = targetNames.associateWith { name ->
-            proxies.nodeByName[name]?.delayUpdatedAtEpochSeconds ?: Long.MIN_VALUE
-        },
         selectedLeaves = targetNames.mapNotNull { name -> proxies.delayTestLeaf(name)?.let { name to it } }.toMap(),
     )
 }
@@ -171,7 +151,6 @@ internal fun buildSingBoxProxyDelayTestPlan(
     return SingBoxDelayTestPlan(
         leafTargetNames = listOf(leaf),
         targetNames = targets,
-        baselineTimes = targets.associateWith { proxies.nodeByName[it]?.delayUpdatedAtEpochSeconds ?: Long.MIN_VALUE },
         selectedLeaves = mapOf(proxyName to leaf),
     )
 }
@@ -187,106 +166,31 @@ internal fun SingBoxProxiesState.delayTestLeaf(name: String): String? {
     return null
 }
 
-internal fun SingBoxDelayTestPlan.freshnessBaselines(
-    failureBaselines: Map<String, Long>,
-): Map<String, Long> = targetNames.associateWith { name ->
-    maxOf(
-        baselineTimes[name] ?: Long.MIN_VALUE,
-        failureBaselines[name] ?: Long.MIN_VALUE,
-    )
-}
+internal fun SingBoxRuntimeState.delayBaselineSeconds(name: String): Long = maxOf(
+    proxies.nodeByName[name]?.delayUpdatedAtEpochSeconds ?: Long.MIN_VALUE,
+    delayFailureBaselines[name] ?: Long.MIN_VALUE,
+)
+
+internal fun SingBoxProxyNode.freshDelayAfter(baselineSeconds: Long): Int? =
+    delay?.takeIf { it >= 0 && (delayUpdatedAtEpochSeconds ?: Long.MIN_VALUE) > baselineSeconds }
 
 internal fun singBoxDelayTimestampWaitMillis(baselineSeconds: Long, nowMillis: Long): Long {
     val nowSeconds = nowMillis / 1_000L
     return if (baselineSeconds < nowSeconds) 0L else (nowSeconds + 1L) * 1_000L - nowMillis + 1L
 }
 
-internal fun SingBoxDelayTestPlan.deadlineMillis(
-    connectionTestTimeoutMillis: Int,
-    concurrency: Int,
-): Long {
-    // Submissions block until each measurement completes; the await phase
-    // only has to catch the remaining stream pushes, so budget one pass
-    // over the leaves at the configured concurrency plus a grace margin.
-    val perTest = connectionTestTimeoutMillis.coerceAtLeast(1_000).toLong() +
-        SingBoxDelayPerTestOverheadMillis
-    val workers = concurrency.coerceAtLeast(1)
-    val rounds = (leafTargetNames.size.coerceAtLeast(1) + workers - 1) / workers
-    return rounds * perTest + SingBoxDelayDeadlineGraceMillis
-}
-
-internal fun SingBoxDelayTestPlan.freshDelays(
-    proxies: SingBoxProxiesState,
-    baselineTimes: Map<String, Long>,
-): Map<String, Int> = targetNames.mapNotNull { name ->
-    val node = proxies.nodeByName[name] ?: return@mapNotNull null
-    val updatedAt = node.delayUpdatedAtEpochSeconds ?: return@mapNotNull null
-    val baseline = baselineTimes[name] ?: Long.MIN_VALUE
-    node.delay
-        ?.takeIf { delay -> delay >= 0 && updatedAt > baseline }
-        ?.let { delay -> name to delay }
-}.toMap()
-
-@OptIn(ExperimentalCoroutinesApi::class)
-internal suspend fun awaitSingBoxDelayTestSnapshot(
+// Each blocking URL test submits one leaf. Only its first fresh history entry ends the wait.
+internal suspend fun awaitSingBoxLeafDelay(
     runtimeStates: Flow<SingBoxRuntimeState>,
-    plan: SingBoxDelayTestPlan,
-    baselineTimes: Map<String, Long>,
-    knownFailures: Set<String>,
-    idleTimeoutMillis: Long,
-    hardTimeoutMillis: Long,
-): SingBoxDelayAwaitResult {
-    var latestProxies = SingBoxProxiesState()
-    var observedFreshDelays = emptyMap<String, Int>()
-    val completed = withTimeoutOrNull(hardTimeoutMillis.milliseconds) {
-        runtimeStates
-            .map { runtime ->
-                check(runtime.running) { "sing-box API disconnected during delay test" }
-                latestProxies = runtime.proxies
-                observedFreshDelays = observedFreshDelays +
-                    plan.freshDelays(runtime.proxies, baselineTimes)
-                SingBoxDelayObservation(
-                    proxies = runtime.proxies,
-                    freshDelays = observedFreshDelays,
-                )
-            }
-            .distinctUntilChangedBy { observation -> observation.freshDelays.keys }
-            .transformLatest { observation ->
-                val resolvedTargets = observation.freshDelays.keys + knownFailures
-                if (resolvedTargets.containsAll(plan.targetNames)) {
-                    emit(
-                        SingBoxDelayAwaitResult(
-                            proxies = observation.proxies,
-                            completion = SingBoxDelayAwaitCompletion.Resolved,
-                            freshDelays = observation.freshDelays,
-                        ),
-                    )
-                } else {
-                    delay(idleTimeoutMillis.milliseconds)
-                    emit(
-                        SingBoxDelayAwaitResult(
-                            proxies = observation.proxies,
-                            completion = SingBoxDelayAwaitCompletion.SoftTimedOut,
-                            freshDelays = observation.freshDelays,
-                        ),
-                    )
-                }
-            }
-            .first()
-    }
-    return completed
-        ?.copy(proxies = latestProxies, freshDelays = observedFreshDelays)
-        ?: SingBoxDelayAwaitResult(
-            proxies = latestProxies,
-            completion = SingBoxDelayAwaitCompletion.HardTimedOut,
-            freshDelays = observedFreshDelays,
-        )
+    leafName: String,
+    baselineSeconds: Long,
+    timeoutMillis: Long,
+): Int? = withTimeoutOrNull(timeoutMillis.milliseconds) {
+    runtimeStates.mapNotNull { runtime ->
+        check(runtime.running) { "sing-box API disconnected during delay test" }
+        runtime.proxies.nodeByName[leafName]?.freshDelayAfter(baselineSeconds)
+    }.firstOrNull()
 }
-
-private data class SingBoxDelayObservation(
-    val proxies: SingBoxProxiesState,
-    val freshDelays: Map<String, Int>,
-)
 
 internal fun SingBoxDelayTestPlan.finish(
     delays: Map<String, Int>,
@@ -329,6 +233,3 @@ private val SingBoxDelayGroupTypes = setOf(
     "urltest",
     "fallback",
 )
-
-private const val SingBoxDelayPerTestOverheadMillis = 2_000L
-private const val SingBoxDelayDeadlineGraceMillis = 2_000L

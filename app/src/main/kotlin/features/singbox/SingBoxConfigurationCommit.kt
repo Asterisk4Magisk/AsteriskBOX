@@ -12,6 +12,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+internal inline fun <T> List<T>.withSavedRule(saved: T, idOf: (T) -> Int): List<T> {
+    val id = idOf(saved)
+    if (none { idOf(it) == id }) return this + saved
+    return map { rule -> if (idOf(rule) == id) saved else rule }
+}
+
 internal suspend fun validateAndCommitSingBoxConfiguration(
     context: Context,
     baseState: AppState,

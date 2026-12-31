@@ -135,7 +135,7 @@ internal class OutboundSubscriptionUpdater(
                     return recordFailure(
                         groupId = groupId,
                         trigger = trigger,
-                        stage = prepared.stage.toImportStage(),
+                        stage = prepared.stage,
                         error = prepared.error,
                     )
                 }
@@ -203,8 +203,8 @@ internal class OutboundSubscriptionUpdater(
         groupId: Int,
         trigger: SubscriptionUpdateTrigger,
         fetchedGroup: OutboundGroupState,
-        remoteName: String? = null,
-        subscriptionInfo: SubscriptionInfo? = null,
+        remoteName: String?,
+        subscriptionInfo: SubscriptionInfo,
     ): CommitResult {
         repeat(MaxCommitAttempts) {
             val snapshot = stateGateway.snapshot()
@@ -234,7 +234,7 @@ internal class OutboundSubscriptionUpdater(
                     // freshly parsed value; keep the persisted one when this
                     // response reported nothing.
                     subscriptionInfo = subscriptionInfo
-                        ?.takeIf { fresh -> fresh != SubscriptionInfo() }
+                        .takeIf { fresh -> fresh != SubscriptionInfo() }
                         ?: group.subscriptionInfo,
                     name = resolvedName ?: group.name,
                 )
@@ -535,12 +535,6 @@ internal class OutboundSubscriptionUpdater(
         )
     }
 
-    private fun SubscriptionSyncStage.toImportStage(): ImportStage = when (this) {
-        SubscriptionSyncStage.Downloading -> ImportStage.DOWNLOAD
-        SubscriptionSyncStage.Decrypting -> ImportStage.DECRYPT
-        SubscriptionSyncStage.Verifying -> ImportStage.VALIDATE
-    }
-
     private sealed interface CommitResult {
         data class Success(
             val outcome: ImportOutcome<ImportedSingBoxOutbound>,
@@ -608,13 +602,8 @@ private fun ImportOutcome<ImportedSingBoxOutbound>.withoutAliasMatches(
     val retained = accepted.filterNot { outbound -> filter.containsMatchIn(outbound.remarks) }
     val ignoredCount = accepted.size - retained.size
     if (ignoredCount == 0) return this
-    return ImportOutcome(
-        format = format,
+    return copy(
         detectedCount = detectedCount - ignoredCount,
         accepted = retained,
-        duplicateCount = duplicateCount,
-        issues = issues,
-        mutations = mutations,
-        priorOmittedDetailCount = omittedDetailCount,
     )
 }

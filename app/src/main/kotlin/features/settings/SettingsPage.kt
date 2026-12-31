@@ -54,6 +54,7 @@ import app.navigation.Route
 import app.withPrunedManagedInboundReferences
 import data.backup.AppBackupRestorePreview
 import engine.proxy.ProxyServiceResult
+import engine.singbox.loadSingBoxConfigPreview
 import features.resources.runtime.singBoxRuleSetFiles
 import features.settings.sheets.externalInterfacesSummary
 import features.settings.sheets.ignoredInterfacesSummary
@@ -64,8 +65,11 @@ import features.settings.sheets.tunSettingsSummary
 import features.settings.sheets.tunSharedNetworkInterfacesSummary
 import features.settings.usecase.RootBootScriptResult
 import features.settings.usecase.SwitchRunModeResult
+import features.singbox.JsonPreviewDialog
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import ui.KeyColors
 import ui.components.AsteriskStatusRow
 import ui.components.AsteriskScaffold
@@ -308,7 +312,7 @@ private fun SettingsContent(
     val ebpfLocalDataPlane = appState.ebpfLocalDataPlane
     val ebpfLocalDnsMode = appState.ebpfLocalDnsMode
     val sheetState = rememberSettingsSheetState(updateAppState)
-    val nestedSearchEntries = if (searchQuery.isBlank()) emptyList() else settingsNestedSearchEntries(
+    val nestedSearchResults = if (searchQuery.isBlank()) emptyList() else settingsNestedSearchEntries(
         runMode = appState.runMode,
         onOpenDns = {
             navigator.push(Route.DnsManagement(openSettings = true))
@@ -323,7 +327,7 @@ private fun SettingsContent(
                 sheetState.openExternalInterfaces(appState)
             }
         },
-    )
+    ).filter { matchesSettingsQuery(it.title, it.parent, searchQuery) }
     val topLevelSearchItems = if (searchQuery.isBlank()) emptyList() else settingsTopLevelSearchItems(
         runMode = appState.runMode,
         enableIpv6 = appState.enableIpv6,
@@ -341,7 +345,7 @@ private fun SettingsContent(
         0
     } else {
         topLevelSearchItems.count { matchesSettingsQuery(it.title, it.summary, searchQuery) } +
-            filterSettingsSearchEntries(nestedSearchEntries, searchQuery).size
+            nestedSearchResults.size
     }
     val searchFocusState = reduceSettingsSearchFocusState(searchQuery, searchMatchCount)
 
@@ -710,19 +714,17 @@ private fun SettingsContent(
             }
             if (searchQuery.isNotBlank()) {
                 item(key = "settings_nested_search_results", span = { GridItemSpan(maxLineSpan) }) {
-                    SettingsNestedSearchResults(
-                        query = searchQuery,
-                        entries = nestedSearchEntries,
-                    )
+                    SettingsNestedSearchResults(nestedSearchResults)
                 }
             }
             sections.addTo(this, useTwoColumns)
         }
         if (showConfigPreview) {
-            ConfigPreviewDialog(
-                appState = appState,
+            JsonPreviewDialog(
+                title = stringResource(R.string.settings_config_preview),
+                failureMessage = stringResource(R.string.settings_config_preview_failed),
                 onDismissRequest = { showConfigPreview = false },
-            )
+            ) { withContext(Dispatchers.IO) { loadSingBoxConfigPreview(context, appState) } }
         }
         SettingsBottomSheetsHost(
             appState = appState,

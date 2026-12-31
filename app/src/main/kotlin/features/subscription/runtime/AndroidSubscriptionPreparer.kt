@@ -3,30 +3,25 @@
 
 package features.subscription.runtime
 
-import features.subscription.hasSameSubscriptionOrigin
-import features.subscription.isSubscriptionRedirect
-import features.subscription.resolveSubscriptionRedirect
-import features.subscription.toSubscriptionRequestUrl
-
-import features.subscription.resolveSubscriptionRequestHeaders
 import app.SubscriptionInfo
-import engine.singbox.config.SingBoxConfigChecker
-import engine.singbox.config.encodeSingBoxJson
-import engine.singbox.config.parseSingBoxJson
-import features.outbound.usecase.importer.MihomoProviderRequest
-import features.outbound.usecase.importer.containsMihomoProviders
+import features.importing.ImportStage
 import features.importing.MaxImportErrorPreviewBytes
 import features.importing.readImportUtf8WithinLimit
 import features.importing.requireImportSizeWithinLimit
 import features.importing.requireImportTextWithinLimit
 import features.importing.sanitizeImportErrorPreview
-import features.subscription.usecase.SubscriptionSyncStage
+import features.outbound.usecase.importer.MihomoProviderRequest
+import features.outbound.usecase.importer.containsMihomoProviders
+import features.subscription.decodeContentDispositionFilename
+import features.subscription.hasSameSubscriptionOrigin
+import features.subscription.isSubscriptionRedirect
+import features.subscription.resolveSubscriptionRedirect
+import features.subscription.resolveSubscriptionRequestHeaders
+import features.subscription.toSubscriptionRequestUrl
+import features.subscription.usecase.SubscriptionPreparation
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
-import features.subscription.decodeContentDispositionFilename
-import utils.encodeBase64
-import utils.runCancellableHttpRequest
 import java.net.HttpURLConnection
 import java.net.URI
 import java.nio.charset.StandardCharsets
@@ -34,140 +29,54 @@ import kage.Age
 import kage.crypto.x25519.X25519Identity
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
-
-internal sealed interface AndroidSubscriptionPreparation {
-    data class Success(
-        val content: String,
-        val subscriptionInfo: SubscriptionInfo,
-        val etag: String = "",
-        val lastModified: String = "",
-        val remoteName: String? = null,
-    ) : AndroidSubscriptionPreparation
-
-    data class NotModified(
-        val subscriptionInfo: SubscriptionInfo,
-        val etag: String,
-        val lastModified: String,
-        val remoteName: String? = null,
-    ) : AndroidSubscriptionPreparation
-
-    data class Failure(
-        val stage: SubscriptionSyncStage,
-        val error: Throwable,
-        val content: String? = null,
-        val subscriptionInfo: SubscriptionInfo? = null,
-        val etag: String = "",
-        val lastModified: String = "",
-        val remoteName: String? = null,
-    ) : AndroidSubscriptionPreparation
-}
+import utils.encodeBase64
+import utils.runCancellableHttpRequest
 
 internal class AndroidSubscriptionPreparer(
     private val installationHwid: String,
 ) {
-    suspend fun fetchProvider(
-        request: MihomoProviderRequest,
-        userAgent: String,
-        fetchOptions: AndroidSubscriptionFetchOptions,
-    ): String = fetchMihomoProvider(request, userAgent, fetchOptions)
-
     suspend fun prepare(
-        sourceContent: String?,
         sourceUrl: String,
         userAgent: String,
         ageSecretKey: String,
         fetchOptions: AndroidSubscriptionFetchOptions,
-        etag: String = "",
-        lastModified: String = "",
-        verifyConfiguration: Boolean = true,
-        onStage: (SubscriptionSyncStage) -> Unit = {},
-    ): AndroidSubscriptionPreparation {
-        var stage = if (sourceContent == null) {
-            SubscriptionSyncStage.Downloading
-        } else {
-            SubscriptionSyncStage.Decrypting
-        }
-        var downloaded: DownloadedSubscription? = null
-        var downloadedRawName: String? = null
-        var decryptedContent: String? = null
+        etag: String,
+        lastModified: String,
+    ): SubscriptionPreparation {
+        var stage = ImportStage.DOWNLOAD
         return try {
-            val source = if (sourceContent == null) {
-                onStage(SubscriptionSyncStage.Downloading)
-                stage = SubscriptionSyncStage.Downloading
-                val proxy = fetchOptions.toHttpProxy()
-                runCancellableHttpRequest { track ->
-                    downloadSubscription(
-                        track = track,
-                        sourceUrl = sourceUrl,
-                        userAgent = userAgent,
-                        headers = resolveSubscriptionRequestHeaders(
-                            fetchOptions.requestHeaders,
-                            { installationHwid },
-                        ).mapValues { [_, value] -> listOf(value) },
-                        proxy = proxy,
-                        etag = etag,
-                        lastModified = lastModified,
-                    )
-                }.also { result ->
-                    downloaded = result
-                    if (result is DownloadedSubscription.NotModified) {
-                        return AndroidSubscriptionPreparation.NotModified(
-                            subscriptionInfo = result.subscriptionInfo,
-                            etag = result.etag,
-                            lastModified = result.lastModified,
-                            remoteName = result.remoteName,
-                        )
-                    }
-                }.let { result ->
-                    downloadedRawName = (result as DownloadedSubscription.Content).remoteName
-                    result.content
-                }
-            } else {
-                requireImportTextWithinLimit(sourceContent)
-            }
-
-            onStage(SubscriptionSyncStage.Decrypting)
-            stage = SubscriptionSyncStage.Decrypting
-            decryptedContent = withContext(Dispatchers.Default) {
-                requireImportTextWithinLimit(source.decryptAgeIfNeeded(ageSecretKey))
-            }.takeIf(String::isNotBlank)
-                ?: error("Configuration file is empty")
-
-            if (verifyConfiguration) {
-                onStage(SubscriptionSyncStage.Verifying)
-                stage = SubscriptionSyncStage.Verifying
-                decryptedContent = withContext(Dispatchers.Default) {
-                    val root = parseSingBoxJson(decryptedContent)
-                    val normalized = encodeSingBoxJson(root)
-                    SingBoxConfigChecker.check(root, normalized)
-                    normalized
-                }
-            }
-
-            val hasProviders = !verifyConfiguration && containsMihomoProviders(decryptedContent)
-
-            AndroidSubscriptionPreparation.Success(
-                content = decryptedContent,
-                subscriptionInfo = downloaded?.subscriptionInfo ?: SubscriptionInfo(),
-                etag = if (hasProviders) "" else downloaded?.etag.orEmpty(),
-                lastModified = if (hasProviders) "" else downloaded?.lastModified.orEmpty(),
-                remoteName = downloadedRawName,
+            val downloaded = downloadSubscription(
+                sourceUrl = sourceUrl,
+                userAgent = userAgent,
+                fetchOptions = fetchOptions,
+                headers = resolveSubscriptionRequestHeaders(fetchOptions.requestHeaders) {
+                    installationHwid
+                }.mapValues { [_, value] -> listOf(value) },
+                etag = etag,
+                lastModified = lastModified,
             )
+            if (downloaded !is SubscriptionPreparation.Success) return downloaded
+
+            stage = ImportStage.DECRYPT
+            withContext(Dispatchers.Default) {
+                val content = requireImportTextWithinLimit(downloaded.content.decryptAgeIfNeeded(ageSecretKey))
+                check(content.isNotBlank()) { "Configuration file is empty" }
+                // A provider can change independently of the parent subscription's HTTP validators.
+                if (containsMihomoProviders(content)) {
+                    downloaded.copy(content = content, etag = "", lastModified = "")
+                } else {
+                    downloaded.copy(content = content)
+                }
+            }
         } catch (error: CancellationException) {
             throw error
         } catch (error: Throwable) {
-            AndroidSubscriptionPreparation.Failure(
-                stage = stage,
-                error = error,
-                content = decryptedContent,
-                subscriptionInfo = downloaded?.subscriptionInfo,
-                etag = downloaded?.etag.orEmpty(),
-                lastModified = downloaded?.lastModified.orEmpty(),
-                remoteName = downloadedRawName,
-            )
+            SubscriptionPreparation.Failure(stage, error)
         }
-        }
+    }
 }
 
 internal suspend fun fetchMihomoProvider(
@@ -175,40 +84,32 @@ internal suspend fun fetchMihomoProvider(
     userAgent: String = DefaultUserAgent,
     fetchOptions: AndroidSubscriptionFetchOptions = AndroidSubscriptionFetchOptions(),
 ): String {
+    val result = downloadSubscription(request.url, userAgent, fetchOptions, request.headers)
+    return (result as? SubscriptionPreparation.Success)?.content
+        ?: error("Provider returned no content")
+}
+
+private suspend fun downloadSubscription(
+    sourceUrl: String,
+    userAgent: String,
+    fetchOptions: AndroidSubscriptionFetchOptions,
+    headers: Map<String, List<String>>,
+    etag: String = "",
+    lastModified: String = "",
+): SubscriptionPreparation {
     val proxy = fetchOptions.toHttpProxy()
-    return runCancellableHttpRequest { track ->
-        val result = downloadSubscription(
-            track, request.url, userAgent,
-            proxy,
-            etag = "", lastModified = "", headers = request.headers,
-        )
-        (result as? DownloadedSubscription.Content)?.content
-            ?: error("Provider returned no content")
+    return try {
+        runCancellableHttpRequest { track ->
+            requestSubscription(track, sourceUrl, userAgent, proxy, etag, lastModified, headers)
+        }
+    } catch (error: Throwable) {
+        // Disconnecting an in-flight request on cancellation can surface as an IOException.
+        currentCoroutineContext().ensureActive()
+        throw error
     }
 }
 
-private sealed interface DownloadedSubscription {
-    val subscriptionInfo: SubscriptionInfo
-    val etag: String
-    val lastModified: String
-
-    data class Content(
-        val content: String,
-        override val subscriptionInfo: SubscriptionInfo,
-        override val etag: String,
-        override val lastModified: String,
-        val remoteName: String? = null,
-    ) : DownloadedSubscription
-
-    data class NotModified(
-        override val subscriptionInfo: SubscriptionInfo,
-        override val etag: String,
-        override val lastModified: String,
-        val remoteName: String? = null,
-    ) : DownloadedSubscription
-}
-
-private fun downloadSubscription(
+private fun requestSubscription(
     track: (HttpURLConnection) -> Unit,
     sourceUrl: String,
     userAgent: String,
@@ -216,7 +117,7 @@ private fun downloadSubscription(
     etag: String,
     lastModified: String,
     headers: Map<String, List<String>>,
-): DownloadedSubscription {
+): SubscriptionPreparation {
     var currentUrl = URI(sourceUrl)
     var currentHeaders = headers
     repeat(10) {
@@ -249,11 +150,6 @@ private fun downloadSubscription(
                 currentUrl = nextUrl
                 return@repeat
             }
-            val responseEtag = connection.getHeaderField(EtagHeader).orEmpty().ifBlank { etag }
-            val responseLastModified = connection
-                .getHeaderField(LastModifiedHeader)
-                .orEmpty()
-                .ifBlank { lastModified }
             val subscriptionInfo = connection
                 .getHeaderField(SubscriptionUserInfoHeader)
                 .toSubscriptionInfo()
@@ -261,12 +157,7 @@ private fun downloadSubscription(
                 connection.getHeaderField(ContentDispositionHeader),
             )
             if (responseCode == HttpURLConnection.HTTP_NOT_MODIFIED) {
-                return DownloadedSubscription.NotModified(
-                    subscriptionInfo = subscriptionInfo,
-                    etag = responseEtag,
-                    lastModified = responseLastModified,
-                    remoteName = remoteName,
-                )
+                return SubscriptionPreparation.NotModified(subscriptionInfo, remoteName)
             }
             if (responseCode !in 200..299) {
                 // The server may echo request headers in its error response.
@@ -284,8 +175,11 @@ private fun downloadSubscription(
                 )
             }
             requireImportSizeWithinLimit(connection.contentLengthLong)
+            val responseEtag = connection.getHeaderField(EtagHeader).orEmpty().ifBlank { etag }
+            val responseLastModified = connection.getHeaderField(LastModifiedHeader)
+                .orEmpty().ifBlank { lastModified }
             val content = connection.inputStream.use(InputStream::readImportUtf8WithinLimit)
-            return DownloadedSubscription.Content(
+            return SubscriptionPreparation.Success(
                 content = content,
                 subscriptionInfo = subscriptionInfo,
                 etag = responseEtag,
