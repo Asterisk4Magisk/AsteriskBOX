@@ -31,8 +31,16 @@ internal fun selectorTargetChoices(
         excludedTag = state.selectors.firstOrNull { selector -> selector.id == selectorId }?.tag.orEmpty(),
         excludedSelectorId = selectorId,
         includeGlobalSelector = false,
+        // Member order determines the fallback when the selector has no explicit default.
+        orderByGroup = false,
     ),
 )
+
+internal fun AppState.selectorDisplayTargets(targets: List<SelectorTarget>): List<SelectorTarget> {
+    val groupOrder = outboundGroups.withIndex().associate { [index, group] -> group.id to index }
+    val orderByTag = outbounds.associate { it.tag to groupOrder[it.groupId] }
+    return targets.sortedWith(compareBy(SelectorTarget::kind, { orderByTag[it.tag] }))
+}
 
 internal fun selectorCardMemberCount(memberTags: Iterable<String>): Int = memberTags.count()
 

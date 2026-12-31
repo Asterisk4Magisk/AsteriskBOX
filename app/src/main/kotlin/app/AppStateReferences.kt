@@ -106,6 +106,7 @@ internal fun selectableManagedOutbounds(
     includeEndpoints: Boolean = true,
     includeDirect: Boolean = true,
     includeGlobalSelector: Boolean = true,
+    orderByGroup: Boolean = true,
 ): List<ManagedOutboundChoice> = ManagedOutboundReferenceIndex(state).selectableChoices(
     excludedTag = excludedTag,
     excludedSelectorId = excludedSelectorId,
@@ -113,6 +114,7 @@ internal fun selectableManagedOutbounds(
     includeEndpoints = includeEndpoints,
     includeDirect = includeDirect,
     includeGlobalSelector = includeGlobalSelector,
+    orderByGroup = orderByGroup,
 )
 
 internal fun AppState.selectorRegexMemberTags(selector: SingBoxSelectorState): List<String> {
@@ -873,6 +875,9 @@ private class ManagedOutboundReferenceIndex(state: AppState) {
         if (selectorsByTag[selectorTag]?.value?.nodeNameRegex.isNullOrBlank()) emptyList()
         else referenceGraph.regexMembersByTag[selectorTag].orEmpty()
 
+    private fun outboundsInGroupOrder(): List<IndexedOutbound> =
+        enabledGroups.flatMap { group -> outboundsByGroup[group.value.id].orEmpty() }
+
     fun groupLandingChoices(state: AppState, groupId: Int?): List<ManagedOutboundChoice> {
         val enabledOutbounds = outbounds.filter { outbound -> outbound.value.groupId in enabledGroupIds }
         val sources = enabledOutbounds.mapNotNull { outbound ->
@@ -882,7 +887,7 @@ private class ManagedOutboundReferenceIndex(state: AppState) {
             )
         }.toMap()
         val eligible = state.groupLandingTargets(sources, groupId)
-        return (enabledOutbounds.map(::outboundChoice) + selectors.map(::selectorChoice))
+        return (outboundsInGroupOrder().map(::outboundChoice) + selectors.map(::selectorChoice))
             .filter { it.tag in eligible }
             .distinctBy(ManagedOutboundChoice::tag)
     }
@@ -915,6 +920,7 @@ private class ManagedOutboundReferenceIndex(state: AppState) {
         includeEndpoints: Boolean,
         includeDirect: Boolean,
         includeGlobalSelector: Boolean,
+        orderByGroup: Boolean = true,
     ): List<ManagedOutboundChoice> {
         val originalExcludedTag = selectors
             .firstOrNull { selector -> selector.value.id == excludedSelectorId }
@@ -946,9 +952,10 @@ private class ManagedOutboundReferenceIndex(state: AppState) {
                     }
                 }
                 .mapTo(this, ::selectorChoice)
-            outbounds
-                .filter { outbound -> outbound.value.groupId in enabledGroupIds }
-                .mapTo(this, ::outboundChoice)
+            val nodes = if (orderByGroup) outboundsInGroupOrder() else {
+                outbounds.filter { it.value.groupId in enabledGroupIds }
+            }
+            nodes.mapTo(this, ::outboundChoice)
             if (includeEndpoints) {
                 endpoints.forEach { endpoint ->
                     add(

@@ -706,6 +706,9 @@ internal fun SelectorEditorScaffold(
     val targetsByTag = remember(targetChoices) {
         targetChoices.filterNot { it.kind == SelectorTargetKind.Group }.associateBy(SelectorTarget::tag)
     }
+    val displayTargets = remember(targets, state.outboundGroups, state.outbounds) {
+        state.selectorDisplayTargets(targets)
+    }
     val searchResult = remember(targets, query, regexEnabled, nodesOnly) {
         filterSelectorTargets(
             targets = targets.filter { !nodesOnly || it.kind == SelectorTargetKind.Outbound }.map { target ->
@@ -720,9 +723,9 @@ internal fun SelectorEditorScaffold(
         )
     }
     val visibleTargetTags = searchResult.matchedTags
-    val visibleTargets = remember(targets, visibleTargetTags) {
+    val visibleTargets = remember(displayTargets, visibleTargetTags) {
         val visibleTargetTagSet = visibleTargetTags.toSet()
-        targets.filter { target -> target.reference in visibleTargetTagSet }
+        displayTargets.filter { target -> target.reference in visibleTargetTagSet }
     }
     val regexMemberTags = remember(state, selector, nodeNameRegex, nodeNameRegexInvalid, matchOutboundGroupIds) {
         if (nodeNameRegexInvalid) {
@@ -738,15 +741,16 @@ internal fun SelectorEditorScaffold(
             )
         }
     }
-    val matchedTargets = remember(targetsByTag, regexMemberTags) {
-        regexMemberTags.mapNotNull(targetsByTag::get)
-    }
     val effectiveMembers = if (nodeNameMatchingEnabled) {
         regexMemberTags
     } else {
         remember(state, memberReferences, targetChoices) {
             selectorEffectiveMemberTags(state, memberReferences, targetChoices)
         }
+    }
+    val displayMembers = remember(displayTargets, effectiveMembers) {
+        val members = effectiveMembers.toSet()
+        displayTargets.filter { it.kind != SelectorTargetKind.Group && it.tag in members }
     }
     val lockedOutboundTags = remember(state, memberReferences) {
         state.selectorGroupLockedOutboundTags(memberReferences)
@@ -832,7 +836,8 @@ internal fun SelectorEditorScaffold(
     val memberFadeOut = AsteriskMotion.fastEffects<Float>()
     val memberPlacement = AsteriskMotion.contentPlacement()
     val resolvedDefault = draft.default
-    val defaultOptionTags = selectorDefaultOptionTags(effectiveMembers)
+    val defaultMemberTags = remember(displayMembers) { displayMembers.map(SelectorTarget::tag) }
+    val defaultOptionTags = selectorDefaultOptionTags(defaultMemberTags)
     val toggleableState = when (selectionState) {
         SelectorTargetSelectionState.None -> ToggleableState.Off
         SelectorTargetSelectionState.Partial -> ToggleableState.Indeterminate
@@ -1148,17 +1153,13 @@ internal fun SelectorEditorScaffold(
                             targetsByTag[tag]?.displayLabel()
                         } ?: stringResource(R.string.common_unavailable)
                     },
-                    selectedIndex = if (effectiveMembers.isEmpty()) {
-                        0
-                    } else {
-                        selectorDefaultMemberIndex(effectiveMembers, resolvedDefault)
-                    },
+                    selectedIndex = selectorDefaultMemberIndex(defaultMemberTags, resolvedDefault),
                     onSelectedIndexChange = { index ->
                         defaultOptionTags.getOrNull(index)?.let { member ->
                             default = member
                         }
                     },
-                    enabled = effectiveMembers.isNotEmpty(),
+                    enabled = defaultMemberTags.isNotEmpty(),
                 )
             }
         }
@@ -1332,7 +1333,7 @@ internal fun SelectorEditorScaffold(
                 }
             }
             if (nodeNameMatchingEnabled) {
-                items(matchedTargets, key = { target -> "matched:${target.tag}" }) { target ->
+                items(displayMembers, key = { target -> "matched:${target.tag}" }) { target ->
                     SelectorMatchedMemberRow(
                         target = target,
                         modifier = Modifier.animateItem(
