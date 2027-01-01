@@ -115,8 +115,8 @@ internal object SingBoxDnsCompiler {
                 put(
                     "strategy",
                     when {
-                        appState.enableIpv6Prefer -> "prefer_ipv6"
                         !appState.enableIpv6 -> "ipv4_only"
+                        appState.enableIpv6Prefer -> "prefer_ipv6"
                         else -> "prefer_ipv4"
                     },
                 )

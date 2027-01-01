@@ -190,7 +190,7 @@ internal object SingBoxConfigCompiler {
             rootUidPolicy = rootUidPolicy,
             availableRuleSetTags = managedRuleSets.mapTo(linkedSetOf(), SingBoxManagedRuleSet::tag),
         )
-        val outboundResult = SingBoxOutboundCompiler.compile(appState)
+        val outboundResult = SingBoxOutboundCompiler.compile(appState, dnsResult?.defaultDomainResolver)
         val route = SingBoxRouteCompiler.compile(
             appState = appState,
             runMode = runMode,
